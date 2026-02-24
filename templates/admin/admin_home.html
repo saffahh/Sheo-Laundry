@@ -1,0 +1,116 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<div class="pb-5">
+  <div class="row g-4">
+    <div class="col-12 col-xxl-6">
+      <div class="mb-8">
+        <h2 class="mb-2">Shoe Laundry Dashboard</h2>
+        <h5 class="text-body-tertiary fw-semibold">Monitor your business performance and manager activity here.</h5>
+      </div>
+      
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <div class="card border border-200 shadow-none h-100">
+            <div class="card-body">
+              <div class="d-flex align-items-center">
+                <div class="icon-item icon-item-sm bg-primary-subtle text-primary me-3">
+                  <span class="fas fa-shopping-cart"></span>
+                </div>
+                <div>
+                  <h6 class="mb-1 text-body-tertiary">Total Orders</h6>
+                  <h3 class="mb-0">{{ stats.total_orders }}</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="card border border-200 shadow-none h-100">
+            <div class="card-body">
+              <div class="d-flex align-items-center">
+                <div class="icon-item icon-item-sm bg-success-subtle text-success me-3">
+                  <span class="fas fa-rupee-sign"></span>
+                </div>
+                <div>
+                  <h6 class="mb-1 text-body-tertiary">Revenue</h6>
+                  <h3 class="mb-0">{{ stats.revenue }}</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="card border border-200 shadow-none h-100">
+            <div class="card-body">
+              <div class="d-flex align-items-center">
+                <div class="icon-item icon-item-sm bg-info-subtle text-info me-3">
+                  <span class="fas fa-users"></span>
+                </div>
+                <div>
+                  <h6 class="mb-1 text-body-tertiary">Active Managers</h6>
+                  <h3 class="mb-0">{{ stats.active_managers }}</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="card border border-200 shadow-none h-100">
+            <div class="card-body">
+              <div class="d-flex align-items-center">
+                <div class="icon-item icon-item-sm bg-warning-subtle text-warning me-3">
+                  <span class="fas fa-clock"></span>
+                </div>
+                <div>
+                  <h6 class="mb-1 text-body-tertiary">Pending Pickups</h6>
+                  <h3 class="mb-0">{{ stats.pending_pickups }}</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-5">
+    <div class="pt-4 pb-3">
+        <h4 class="mb-1">Recent Activity</h4>
+        <p class="text-body-tertiary fs-9 mb-0">Latest orders submitted across the platform.</p>
+    </div>
+    <div class="table-responsive scrollbar">
+      <table class="table table-sm fs-9 mb-0">
+        <thead>
+          <tr>
+            <th class="white-space-nowrap align-middle" style="width:10%;">ORDER ID</th>
+            <th class="white-space-nowrap align-middle" style="width:30%;">CUSTOMER</th>
+            <th class="white-space-nowrap align-middle" style="width:20%;">STATUS</th>
+            <th class="white-space-nowrap align-middle text-end" style="width:20%;">AMOUNT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td class="align-middle fw-semibold text-primary">#{{ order.id }}</td>
+            <td class="align-middle text-body-emphasis fw-bold">{{ order.customer }}</td>
+            <td class="align-middle">
+                {% if order.status == 'Completed' %}
+                    <span class="badge badge-phoenix fs-10 badge-phoenix-success">Completed</span>
+                {% elif order.status == 'Processing' %}
+                    <span class="badge badge-phoenix fs-10 badge-phoenix-primary">Processing</span>
+                {% else %}
+                    <span class="badge badge-phoenix fs-10 badge-phoenix-warning">Pending</span>
+                {% endif %}
+            </td>
+            <td class="align-middle text-end fw-bold">{{ order.amount }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

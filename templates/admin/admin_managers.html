@@ -1,0 +1,258 @@
+{% extends 'admin/admin_navbar.html' %} 
+{% block content %} 
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item active">Managers</li>
+  </ol>
+</nav>
+
+<div class="mb-5">
+  <h2 class="text-bold text-body-emphasis">Managers</h2>
+  <p class="text-body-tertiary">Manage your staff and their access levels.</p>
+</div>
+
+<div id="members" data-list='{"valueNames":["customer","email","mobile_number"],"page":10,"pagination":true}'>
+  <div class="row align-items-center justify-content-between g-3 mb-4">
+    <div class="col col-auto">
+      <div class="search-box">
+        <form class="position-relative">
+          <input class="form-control search-input search" type="search" placeholder="Search managers" aria-label="Search" />
+          <span class="fas fa-search search-box-icon"></span>
+        </form>
+      </div>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addManagerModal">
+        <span class="fas fa-plus me-2"></span>Add Manager
+      </button>
+    </div>
+  </div>
+
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+    <div class="table-responsive scrollbar ms-n1 ps-1">
+      <table class="table table-sm fs-9 mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="sort align-middle ps-3" data-sort="customer" style="min-width: 200px">MANAGER NAME</th>
+            <th class="sort align-middle" data-sort="email" style="min-width: 200px">EMAIL</th>
+            <th class="sort align-middle" data-sort="mobile_number" style="min-width: 150px">PHONE</th>
+            <th class="sort align-middle" data-sort="credentials" style="min-width: 150px">CREDENTIALS</th>
+            <th class="sort align-middle text-center pe-0" style="min-width: 150px">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody id="members-table-body" class="list">
+          {% for manager in managers %}
+          <tr class="hover-actions-trigger position-static">
+            <td class="customer align-middle white-space-nowrap ps-3 py-3">
+              <div class="d-flex align-items-center">
+                <div class="avatar avatar-m">
+                  <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                    <span>{{ manager.full_name|slice:":1" }}</span>
+                  </div>
+                </div>
+                <p class="mb-0 ms-3 fw-bold text-body-emphasis">{{ manager.full_name }}</p>
+              </div>
+            </td>
+            <td class="email align-middle white-space-nowrap py-3">
+              <a class="fw-semibold text-body-highlight" href="mailto:{{ manager.email }}">{{ manager.email }}</a>
+            </td>
+            <td class="mobile_number align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ manager.phone }}</span>
+            </td>
+            <td class="credentials align-middle white-space-nowrap py-3">
+              <button type="button" class="btn btn-sm btn-outline-primary ms-2"
+                onclick="copyCredentials('{{ manager.username }}', '{{ manager.password }}')">
+                copy <i class="fas fa-copy"></i>
+              </button>
+            </td>
+            <td class="align-middle text-center white-space-nowrap pe-0 py-3">
+              <div class="d-flex justify-content-center gap-2">
+                <button class="btn btn-sm btn-phoenix-warning px-2" type="button"
+                  data-bs-toggle="modal" data-bs-target="#editManagerModal{{ manager.id }}">
+                  <span class="fas fa-edit"></span>
+                </button>
+                <button class="btn btn-sm btn-phoenix-danger px-2"
+                  onclick="confirmDelete('{% url 'delete_manager' manager.id %}')">
+                  <span class="fas fa-trash"></span>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Edit Manager Modal -->
+          <div class="modal fade" id="editManagerModal{{ manager.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+              <div class="modal-content">
+                <form method="POST" action="{% url 'update_manager' manager.id %}">
+                  {% csrf_token %}
+                  <div class="modal-header border-0 px-4 pt-4">
+                    <h4 class="mb-0">Edit Manager: {{ manager.full_name }}</h4>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body px-4">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Full Name</label>
+                        <input type="text" name="full_name" class="form-control" value="{{ manager.full_name }}">
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Email</label>
+                        <input type="email" name="email" class="form-control" value="{{ manager.email }}">
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Phone</label>
+                        <input type="text" name="phone" class="form-control" value="{{ manager.phone }}">
+                      </div>
+                      
+                    </div>
+                  </div>
+                  <div class="modal-footer border-0 px-4 pb-4">
+                    <button class="btn btn-link text-danger" type="button" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-warning text-white" type="submit">Update Manager</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-5">No managers found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Manager Modal -->
+<div class="modal fade" id="addManagerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border">
+      <div class="modal-header px-4 pt-4 border-0">
+        <h4 class="mb-0">Add New Manager</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'add_manager' %}">
+        {% csrf_token %}
+        <div class="modal-body px-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Full Name</label>
+              <input class="form-control" type="text" name="full_name" placeholder="Enter name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Email</label>
+              <input class="form-control" type="email" name="email" placeholder="name@example.com" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Phone</label>
+              <input class="form-control" type="tel" name="phone" placeholder="Phone number" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">DOB</label>
+              <input class="form-control" type="date" name="date_of_birth">
+            </div>
+            <!-- <div class="col-12">
+              <label class="fw-bold mb-2">Permissions</label>
+              <div class="row g-3">
+                <div class="col-md-3">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="permissions" value="Inventory">
+                    <label class="form-check-label">Inventory</label>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="permissions" value="Sales">
+                    <label class="form-check-label">Sales</label>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="permissions" value="Reports">
+                    <label class="form-check-label">Reports</label>
+                  </div>
+                </div>
+              </div>
+            </div> -->
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button type="button" class="btn btn-link text-danger" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-5">Create Manager</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<script>
+  // Copy credentials to clipboard
+  function copyCredentials(username, password) {
+    const text = `Username: ${username}\nPassword: ${password}`;
+    navigator.clipboard.writeText(text).then(() => {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: "Credentials copied!",
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true
+      });
+    }).catch(err => {
+      alert("Failed to copy: " + err);
+    });
+  }
+
+  // Delete confirmation with SweetAlert
+  function confirmDelete(url) {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "This manager will be permanently removed!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      confirmButtonText: "Yes, Delete",
+      cancelButtonText: "Cancel",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = url;
+      }
+    });
+  }
+
+  // Auto-dismiss toasts after 3 seconds
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll('.toast').forEach(function (toastEl) {
+      setTimeout(() => {
+        const bsToast = bootstrap.Toast.getOrCreateInstance(toastEl);
+        bsToast.hide();
+      }, 3000);
+    });
+  });
+</script>
+
+{% endblock %}

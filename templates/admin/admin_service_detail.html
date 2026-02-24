@@ -1,0 +1,213 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'services_list' %}">Services</a></li>
+    <li class="breadcrumb-item active">{{ service.get_service_name_display }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+
+  <!-- Left: Service Info Card -->
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header d-flex align-items-center justify-content-between py-3">
+        <h4 class="mb-0">Service Details</h4>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-phoenix-warning"
+            data-bs-toggle="modal" data-bs-target="#editServiceModal{{ service.id }}">
+            <span class="fas fa-edit me-1"></span> Edit
+          </button>
+          <button class="btn btn-sm btn-phoenix-danger"
+            onclick="confirmDelete('{% url 'delete_service' service.id %}')">
+            <span class="fas fa-trash me-1"></span> Delete
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+
+          <div class="col-md-6">
+            <p class="text-body-tertiary mb-1 fs-9 fw-semibold text-uppercase">Service Name</p>
+            <p class="fw-bold text-body-emphasis mb-0">{{ service.get_service_name_display }}</p>
+          </div>
+
+          <div class="col-md-6">
+            <p class="text-body-tertiary mb-1 fs-9 fw-semibold text-uppercase">Category</p>
+            <p class="fw-bold text-body-emphasis mb-0">{{ service.category.category_name }}</p>
+          </div>
+
+          <div class="col-md-6">
+            <p class="text-body-tertiary mb-1 fs-9 fw-semibold text-uppercase">Price</p>
+            <p class="fw-bold text-body-emphasis mb-0">₹{{ service.service_price }}</p>
+          </div>
+
+          <div class="col-md-6">
+            <p class="text-body-tertiary mb-1 fs-9 fw-semibold text-uppercase">Estimated Time</p>
+            <p class="fw-bold text-body-emphasis mb-0">{{ service.estimated_time }}</p>
+          </div>
+
+          <div class="col-md-6">
+            <p class="text-body-tertiary mb-1 fs-9 fw-semibold text-uppercase">Status</p>
+            {% if service.status %}
+              <span class="badge badge-phoenix badge-phoenix-success">Active</span>
+            {% else %}
+              <span class="badge badge-phoenix badge-phoenix-danger">Inactive</span>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <p class="text-body-tertiary mb-1 fs-9 fw-semibold text-uppercase">Created At</p>
+            <p class="fw-bold text-body-emphasis mb-0">{{ service.created_at|date:"M d, Y" }}</p>
+          </div>
+
+          <div class="col-12">
+            <p class="text-body-tertiary mb-1 fs-9 fw-semibold text-uppercase">Description</p>
+            <p class="text-body-emphasis mb-0">{{ service.service_description }}</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Summary Card -->
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-body text-center py-5">
+        <div class="avatar avatar-5xl mx-auto mb-3">
+          <div class="avatar-name rounded-circle bg-primary-subtle text-primary" style="width:80px;height:80px;font-size:2rem;display:flex;align-items:center;justify-content:center;">
+            <span>{{ service.get_service_name_display|slice:":1" }}</span>
+          </div>
+        </div>
+        <h4 class="mb-1">{{ service.get_service_name_display }}</h4>
+        <p class="text-body-tertiary mb-3">{{ service.category.category_name }}</p>
+        {% if service.status %}
+          <span class="badge badge-phoenix badge-phoenix-success fs-9">Active</span>
+        {% else %}
+          <span class="badge badge-phoenix badge-phoenix-danger fs-9">Inactive</span>
+        {% endif %}
+        <hr>
+        <div class="d-flex justify-content-between px-3 mb-2">
+          <span class="text-body-tertiary fw-semibold">Price</span>
+          <span class="fw-bold text-body-emphasis">₹{{ service.service_price }}</span>
+        </div>
+        <div class="d-flex justify-content-between px-3 mb-2">
+          <span class="text-body-tertiary fw-semibold">Est. Time</span>
+          <span class="fw-bold text-body-emphasis">{{ service.estimated_time }}</span>
+        </div>
+        <div class="d-flex justify-content-between px-3">
+          <span class="text-body-tertiary fw-semibold">Last Updated</span>
+          <span class="fw-bold text-body-emphasis">{{ service.updated_at|date:"M d, Y" }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editServiceModal{{ service.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{% url 'update_service' service.id %}">
+        {% csrf_token %}
+        <div class="modal-header border-0 px-4 pt-4">
+          <h4 class="mb-0">Edit Service: {{ service.get_service_name_display }}</h4>
+          <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Service Name</label>
+              <select name="service_name" class="form-select">
+                <option value="cleaning"    {% if service.service_name == 'cleaning'    %}selected{% endif %}>Cleaning</option>
+                <option value="repairing"   {% if service.service_name == 'repairing'   %}selected{% endif %}>Repairing</option>
+                <option value="polishing"   {% if service.service_name == 'polishing'   %}selected{% endif %}>Polishing</option>
+                <option value="restoration" {% if service.service_name == 'restoration' %}selected{% endif %}>Restoration</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Category</label>
+              <select name="category" class="form-select">
+                {% for category in categories %}
+                <option value="{{ category.id }}" {% if service.category.id == category.id %}selected{% endif %}>
+                  {{ category.category_name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Price (₹)</label>
+              <input type="number" name="service_price" class="form-control"
+                value="{{ service.service_price }}" step="0.01" min="0" required>
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Estimated Time</label>
+              <input type="text" name="estimated_time" class="form-control"
+                value="{{ service.estimated_time }}" placeholder="e.g. 2-3 days" required>
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Status</label>
+              <select name="status" class="form-select">
+                <option value="true"  {% if service.status %}selected{% endif %}>Active</option>
+                <option value="false" {% if not service.status %}selected{% endif %}>Inactive</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="fw-bold mb-2">Description</label>
+              <textarea name="service_description" class="form-control" rows="3" required>{{ service.service_description }}</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button class="btn btn-link text-danger" type="button" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-warning text-white" type="submit">Update Service</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- SweetAlert Messages -->
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<script>
+  function confirmDelete(url) {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "This service will be permanently deleted!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      confirmButtonText: "Yes, Delete",
+      cancelButtonText: "Cancel",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = url;
+      }
+    });
+  }
+</script>
+
+{% endblock %}

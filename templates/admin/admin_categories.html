@@ -1,0 +1,206 @@
+{% extends 'admin/admin_navbar.html' %} 
+{% block content %} 
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item active">Categories</li>
+  </ol>
+</nav>
+
+<div class="mb-5">
+  <h2 class="text-bold text-body-emphasis">Categories</h2>
+  <p class="text-body-tertiary">Manage your product categories.</p>
+</div>
+
+<div id="members" data-list='{"valueNames":["category_name","category_code","status"],"page":10,"pagination":true}'>
+  <div class="row align-items-center justify-content-between g-3 mb-4">
+    <div class="col col-auto">
+      <div class="search-box">
+        <form class="position-relative">
+          <input class="form-control search-input search" type="search" placeholder="Search categories" aria-label="Search" />
+          <span class="fas fa-search search-box-icon"></span>
+        </form>
+      </div>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+        <span class="fas fa-plus me-2"></span>Add Category
+      </button>
+    </div>
+  </div>
+
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+    <div class="table-responsive scrollbar ms-n1 ps-1">
+      <table class="table table-sm fs-9 mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="sort align-middle ps-3" data-sort="category_name" style="min-width: 200px">CATEGORY NAME</th>
+            <th class="sort align-middle" data-sort="category_code" style="min-width: 150px">CATEGORY CODE</th>
+            <th class="sort align-middle" data-sort="slug" style="min-width: 150px">SLUG</th>
+            <th class="sort align-middle" data-sort="status" style="min-width: 100px">STATUS</th>
+            <th class="sort align-middle" data-sort="created_on" style="min-width: 150px">CREATED ON</th>
+            <th class="sort align-middle text-center pe-0" style="min-width: 150px">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody id="members-table-body" class="list">
+          {% for category in categories %}
+          <tr class="hover-actions-trigger position-static">
+            <td class="category_name align-middle white-space-nowrap ps-3 py-3">
+              <div class="d-flex align-items-center">
+                <div class="avatar avatar-m">
+                  <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                    <span>{{ category.category_name|slice:":1" }}</span>
+                  </div>
+                </div>
+                <p class="mb-0 ms-3 fw-bold text-body-emphasis">{{ category.category_name }}</p>
+              </div>
+            </td>
+            <td class="category_code align-middle white-space-nowrap py-3">
+              <span class="fw-semibold text-body-highlight">{{ category.category_code }}</span>
+            </td>
+            <td class="slug align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ category.slug }}</span>
+            </td>
+            <td class="status align-middle white-space-nowrap py-3">
+              {% if category.status == 'active' %}
+                <span class="badge badge-phoenix badge-phoenix-success">Active</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-danger">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="created_on align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ category.created_on|date:"M d, Y" }}</span>
+            </td>
+            <td class="align-middle text-center white-space-nowrap pe-0 py-3">
+              <div class="d-flex justify-content-center gap-2">
+                <button class="btn btn-sm btn-phoenix-warning px-2" type="button"
+                  data-bs-toggle="modal" data-bs-target="#editCategoryModal{{ category.id }}">
+                  <span class="fas fa-edit"></span>
+                </button>
+                <button class="btn btn-sm btn-phoenix-danger px-2"
+                  onclick="confirmDelete('{% url 'delete_category' category.id %}')">
+                  <span class="fas fa-trash"></span>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Edit Category Modal -->
+          <div class="modal fade" id="editCategoryModal{{ category.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <form method="POST" action="{% url 'update_category' category.id %}">
+                  {% csrf_token %}
+                  <div class="modal-header border-0 px-4 pt-4">
+                    <h4 class="mb-0">Edit Category: {{ category.category_name }}</h4>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body px-4">
+                    <div class="row g-3">
+                      <div class="col-12">
+                        <label class="fw-bold mb-2">Category Name</label>
+                        <input type="text" name="category_name" class="form-control" value="{{ category.category_name }}" required>
+                      </div>
+                      <div class="col-12">
+                        <label class="fw-bold mb-2">Category Code</label>
+                        <input type="text" name="category_code" class="form-control" value="{{ category.category_code }}" required>
+                      </div>
+                      <div class="col-12">
+                        <label class="fw-bold mb-2">Status</label>
+                        <select name="status" class="form-select">
+                          <option value="active" {% if category.status == 'active' %}selected{% endif %}>Active</option>
+                          <option value="inactive" {% if category.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-0 px-4 pb-4">
+                    <button class="btn btn-link text-danger" type="button" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-warning text-white" type="submit">Update Category</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-5">No categories found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border">
+      <div class="modal-header px-4 pt-4 border-0">
+        <h4 class="mb-0">Add New Category</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'add_category' %}">
+        {% csrf_token %}
+        <div class="modal-body px-4">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-bold">Category Name</label>
+              <input class="form-control" type="text" name="category_name" placeholder="Enter category name" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">Category Code</label>
+              <input class="form-control" type="text" name="category_code" placeholder="Enter category code" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button type="button" class="btn btn-link text-danger" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-5">Create Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- SweetAlert Messages -->
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<script>
+  function confirmDelete(url) {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "This category will be permanently removed!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      confirmButtonText: "Yes, Delete",
+      cancelButtonText: "Cancel",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = url;
+      }
+    });
+  }
+</script>
+
+{% endblock %}

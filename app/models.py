@@ -1,0 +1,114 @@
+from django.db import models
+from django.utils.text import slugify
+from django.utils import timezone
+
+
+class Managers_db(models.Model):
+    manager_id = models.CharField(max_length=150)
+    username = models.CharField(max_length=150, unique=True)
+    password = models.CharField(max_length=255)
+    full_name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=15)
+    email = models.EmailField(unique=True)
+
+   
+    address = models.TextField(blank=True, null=True)
+    date_of_birth = models.DateField(blank=True, null=True)
+
+    status = models.CharField(
+        max_length=10,
+        choices=[('active', 'Active'), ('inactive', 'Inactive')],
+        default='active'
+    )
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    permissions = models.TextField(blank=True, null=True)
+
+    def __str__(self):
+        return self.full_name
+
+
+class ServiceCentre_db(models.Model):
+    service_centre_code = models.CharField(max_length=150, unique=True)
+    username = models.CharField(max_length=150, unique=True)
+    password = models.CharField(max_length=255)
+    operator_full_name = models.CharField(max_length=150)
+    operator_phone = models.CharField(max_length=15)
+    operator_email = models.EmailField(unique=True)
+    service_centre_name = models.CharField(max_length=150, blank=True, null=True)
+    location = models.CharField(max_length=150)
+    address = models.TextField(blank=True, null=True)
+    status = models.CharField(
+        max_length=10,
+        choices=[('active', 'Active'), ('inactive', 'Inactive')],
+        default='active'
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.service_centre_name or self.service_centre_code
+
+
+
+class Category_db(models.Model):
+    category_name = models.CharField(max_length=255)
+    category_code = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255, unique=True, blank=True)  
+    created_on = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=50, default='active')
+
+    def __str__(self):
+        return self.category_name
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.category_name)
+            slug = base_slug
+            counter = 1
+            while Category_db.objects.filter(slug=slug).exists():
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+
+
+class Service_db(models.Model):
+
+    SERVICE_NAME_CHOICES = [
+        ('cleaning', 'Cleaning'),
+        ('repairing', 'Repairing'),
+        ('polishing', 'Polishing'),
+        ('restoration', 'Restoration'),
+    ]
+
+    service_name = models.CharField(
+        max_length=50,
+        choices=SERVICE_NAME_CHOICES
+    )
+
+    service_description = models.TextField()
+
+    category = models.ForeignKey(
+        'Category_db',
+        on_delete=models.CASCADE,
+        related_name='services'
+    )
+
+    service_price = models.DecimalField(max_digits=10, decimal_places=2)
+    estimated_time = models.CharField(max_length=50)
+
+    status = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.get_service_name_display()} - {self.category.category_name}"
+
+# Create your models here.
