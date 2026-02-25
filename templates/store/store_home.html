@@ -1,0 +1,257 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<style>
+    .stat-card {
+        border: none;
+        border-radius: 12px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        overflow: hidden;
+    }
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important;
+    }
+    .bg-gradient-blue   { background: linear-gradient(135deg, #1e3a8a, #3b82f6); }
+    .bg-gradient-orange { background: linear-gradient(135deg, #c2410c, #fb923c); }
+    .bg-gradient-teal   { background: linear-gradient(135deg, #0f766e, #2dd4bf); }
+    .bg-gradient-indigo { background: linear-gradient(135deg, #4338ca, #818cf8); }
+
+    .icon-wrap {
+        width: 48px; height: 48px;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.18);
+        display: flex; align-items: center; justify-content: center;
+    }
+
+    .welcome-card {
+        background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 60%, #38bdf8 100%);
+        border-radius: 16px;
+        border: none;
+        color: white;
+    }
+
+    .order-row:hover { background: #f8fafc; }
+
+    .badge-status {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+    }
+
+    .section-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #1e293b;
+        letter-spacing: 0.3px;
+    }
+
+    .quick-action {
+        border: 1.5px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: #1e293b;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.2s;
+        background: white;
+    }
+    .quick-action:hover {
+        border-color: #3b82f6;
+        color: #2563eb;
+        background: #eff6ff;
+        transform: translateX(3px);
+    }
+    .quick-action .qa-icon {
+        width: 36px; height: 36px;
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+</style>
+
+<div class="p-3">
+
+    <!-- Welcome Banner -->
+    <div class="card welcome-card mb-4 p-4">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <div>
+                <h4 class="fw-bold mb-1 text-white">
+                    Good day, {{ request.session.owner_name|default:"Store Owner" }} 👋
+                </h4>
+                <p class="mb-0 text-white text-opacity-75">
+                    Welcome back to <strong>{{ request.session.store_name|default:"your store" }}</strong>. Here's what's happening today.
+                </p>
+            </div>
+            <a href="{}" class="btn btn-light fw-bold px-4" style="border-radius: 8px;">
+                <i class="fa fa-plus me-2 text-primary"></i> New Order
+            </a>
+        </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card bg-gradient-blue shadow-sm p-3">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="icon-wrap"><i class="fa fa-shopping-bag text-white"></i></div>
+                    <span class="text-white text-opacity-75 fs-12px">Today</span>
+                </div>
+                <h3 class="text-white fw-bold mb-0">{{ total_orders|default:"0" }}</h3>
+                <div class="text-white text-opacity-75 fs-13px">Total Orders</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card bg-gradient-orange shadow-sm p-3">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="icon-wrap"><i class="fa fa-clock text-white"></i></div>
+                    <span class="text-white text-opacity-75 fs-12px">Pending</span>
+                </div>
+                <h3 class="text-white fw-bold mb-0">{{ pending_orders|default:"0" }}</h3>
+                <div class="text-white text-opacity-75 fs-13px">Pending Orders</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card bg-gradient-teal shadow-sm p-3">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="icon-wrap"><i class="fa fa-users text-white"></i></div>
+                    <span class="text-white text-opacity-75 fs-12px">All time</span>
+                </div>
+                <h3 class="text-white fw-bold mb-0">{{ total_customers|default:"0" }}</h3>
+                <div class="text-white text-opacity-75 fs-13px">Total Customers</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="card stat-card bg-gradient-indigo shadow-sm p-3">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="icon-wrap"><i class="fa fa-rupee-sign text-white"></i></div>
+                    <span class="text-white text-opacity-75 fs-12px">This month</span>
+                </div>
+                <h3 class="text-white fw-bold mb-0">₹{{ total_revenue|default:"0.00" }}</h3>
+                <div class="text-white text-opacity-75 fs-13px">Total Revenue</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Orders + Quick Actions -->
+    <div class="row g-3">
+
+        <!-- Recent Orders -->
+        <div class="col-xl-8">
+            <div class="card border-0 shadow-sm" style="border-radius: 12px;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="section-title">Recent Orders</span>
+                        <a href="{}" class="btn btn-sm btn-light fw-600 fs-13px">View All</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 fs-13px">
+                            <thead>
+                                <tr class="text-muted text-uppercase" style="font-size: 11px; letter-spacing: 0.5px;">
+                                    <th class="border-0 ps-0">Order ID</th>
+                                    <th class="border-0">Customer</th>
+                                    <th class="border-0">Date</th>
+                                    <th class="border-0 text-end">Amount</th>
+                                    <th class="border-0 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                <tr class="order-row">
+                                    <td class="ps-0 fw-bold text-primary">#{{ order.order_id }}</td>
+                                    <td>{{ order.customer_name|default:"—" }}</td>
+                                    <td class="text-muted">{{ order.date|date:"d M, Y"|default:"—" }}</td>
+                                    <td class="text-end fw-bold">₹{{ order.total|default:"0.00" }}</td>
+                                    <td class="text-center">
+                                        {% if order.status == 'Delivered' %}
+                                            <span class="badge-status bg-success bg-opacity-10 text-success">Delivered</span>
+                                        {% elif order.status == 'Processing' %}
+                                            <span class="badge-status bg-warning bg-opacity-10 text-warning">Processing</span>
+                                        {% elif order.status == 'Pending' %}
+                                            <span class="badge-status bg-secondary bg-opacity-10 text-secondary">Pending</span>
+                                        {% else %}
+                                            <span class="badge-status bg-light text-muted">{{ order.status|default:"—" }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-muted">
+                                        <i class="fa fa-inbox fa-2x mb-2 d-block opacity-25"></i>
+                                        No orders yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-xl-4">
+            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
+                <div class="card-body">
+                    <span class="section-title d-block mb-3">Quick Actions</span>
+                    <div class="d-flex flex-column gap-2">
+
+                        <a href="{}" class="quick-action">
+                            <div class="qa-icon bg-primary bg-opacity-10">
+                                <i class="fa fa-plus text-primary"></i>
+                            </div>
+                            Place New Order
+                        </a>
+
+                        <a href="{}" class="quick-action">
+                            <div class="qa-icon bg-orange bg-opacity-10" style="background: #fff3e0;">
+                                <i class="fa fa-list text-warning"></i>
+                            </div>
+                            View Store Orders
+                        </a>
+
+                        <a href="{}" class="quick-action">
+                            <div class="qa-icon" style="background: #e0f7fa;">
+                                <i class="fa fa-users text-info"></i>
+                            </div>
+                            Manage Customers
+                        </a>
+
+                        <a href="{}" class="quick-action">
+                            <div class="qa-icon" style="background: #ede9fe;">
+                                <i class="fa fa-boxes-stacked" style="color: #6d28d9;"></i>
+                            </div>
+                            Browse Products
+                        </a>
+
+                        <a href="{}" class="quick-action">
+                            <div class="qa-icon" style="background: #ecfdf5;">
+                                <i class="fa fa-warehouse" style="color: #059669;"></i>
+                            </div>
+                            Check Stock
+                        </a>
+
+                        <a href="{}" class="quick-action">
+                            <div class="qa-icon" style="background: #fff1f2;">
+                                <i class="fa fa-file-invoice-dollar" style="color: #e11d48;"></i>
+                            </div>
+                            Order Reports
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

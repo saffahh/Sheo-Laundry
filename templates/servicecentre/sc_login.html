@@ -1,31 +1,123 @@
 <!DOCTYPE html>
-<html lang="en">
+{% load static %}
+<html lang="en-US" dir="ltr" data-navigation-type="default">
 <head>
-    <meta charset="UTF-8">
-    <title>Service Centre Login | Shoe Laundry</title>
-    <style>
-        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #2c3e50; }
-        .login-card { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); width: 300px; }
-        h2 { text-align: center; color: #333; }
-        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background: #27ae60; color: white; border: none; border-radius: 5px; cursor: pointer; }
-        button:hover { background: #219150; }
-    </style>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TAYVOR — Service Centre Login</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'admin/images/favicon-32x32.png' %}">
+    <script src="{% static 'admin/js/simplebar.min.js' %}"></script>
+    <script src="{% static 'admin/js/config.js' %}"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="{% static 'admin/css/simplebar.min.css' %}" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'admin/css/line.css' %}">
+    <link href="{% static 'admin/css/theme-rtl.min.css' %}" type="text/css" rel="stylesheet" id="style-rtl">
+    <link href="{% static 'admin/css/theme.min.css' %}"     type="text/css" rel="stylesheet" id="style-default">
+    <link href="{% static 'admin/css/user-rtl.min.css' %}"  type="text/css" rel="stylesheet" id="user-style-rtl">
+    <link href="{% static 'admin/css/user.min.css' %}"      type="text/css" rel="stylesheet" id="user-style-default">
+    <script>
+        var phoenixIsRTL = window.config.config.phoenixIsRTL;
+        if (phoenixIsRTL) {
+            document.getElementById('style-default').setAttribute('disabled', true);
+            document.getElementById('user-style-default').setAttribute('disabled', true);
+            document.querySelector('html').setAttribute('dir', 'rtl');
+        } else {
+            document.getElementById('style-rtl').setAttribute('disabled', true);
+            document.getElementById('user-style-rtl').setAttribute('disabled', true);
+        }
+    </script>
 </head>
 <body>
-    <div class="login-card">
-        <h2>Service Centre Login</h2>
-        <form method="POST">
-            {% csrf_token %}
-            <input type="text" name="username" placeholder="Username" required>
-            <input type="password" name="password" placeholder="Password" required>
-            <button type="submit">Login</button>
-        </form>
-        {% if messages %}
-            {% for message in messages %}
-                <p style="color: red; font-size: 0.8rem;">{{ message }}</p>
-            {% endfor %}
-        {% endif %}
+<main class="main" id="top">
+    <div class="container">
+        <div class="row flex-center min-vh-100 py-5">
+            <div class="col-sm-10 col-md-8 col-lg-5 col-xl-5 col-xxl-3">
+
+                <a class="d-flex flex-center text-decoration-none mb-4" href="#">
+                    <div class="d-flex align-items-center fw-bolder fs-3">
+                        <img src="{% static 'admin/images/logo.png' %}" alt="tayvor" width="40">
+                    </div>
+                </a>
+
+                <div class="text-center mb-7">
+                    <h3 class="text-body-highlight">Service Centre Login</h3>
+                    <p class="text-body-tertiary">Sign in to manage your service centre</p>
+
+                    {% if error %}
+                    <div id="alertMsg" class="alert alert-danger py-2 fs-9 mb-0">
+                        Invalid username or password.
+                    </div>
+                    <script>
+                        document.addEventListener("DOMContentLoaded", function () {
+                            setTimeout(function () {
+                                var el = document.getElementById("alertMsg");
+                                if (el) { el.style.transition = "opacity 0.5s"; el.style.opacity = "0"; }
+                            }, 3000);
+                        });
+                    </script>
+                    {% endif %}
+
+                    {% if inactive %}
+                    <div class="alert alert-warning py-2 fs-9 mb-0">
+                        Your account is inactive. Please contact the administrator.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="position-relative">
+                    <hr class="bg-body-secondary mt-4 mb-4">
+                    <div class="divider-content-center">use your credentials</div>
+                </div>
+
+                <form method="POST" action="{% url 'sc_login' %}">
+                    {% csrf_token %}
+
+                    <div class="mb-3 text-start">
+                        <label class="form-label" for="username">Username</label>
+                        <div class="form-icon-container">
+                            <input class="form-control form-icon-input" id="username" name="username"
+                                   type="text" placeholder="e.g. SC001" autofocus required>
+                            <span class="fas fa-user text-body fs-9 form-icon"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 text-start">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="form-icon-container" data-password="data-password">
+                            <input class="form-control form-icon-input pe-6" id="password" name="password"
+                                   type="password" placeholder="Password"
+                                   data-password-input="data-password-input" required>
+                            <span class="fas fa-key text-body fs-9 form-icon"></span>
+                            <button class="btn px-3 py-0 h-100 position-absolute top-0 end-0 fs-7 text-body-tertiary"
+                                    type="button" data-password-toggle="data-password-toggle">
+                                <span class="uil uil-eye show"></span>
+                                <span class="uil uil-eye-slash hide"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row flex-between-center mb-5">
+                        <div class="col-auto">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" id="rememberMe" type="checkbox" checked>
+                                <label class="form-check-label mb-0" for="rememberMe">Remember me</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mb-3">Sign In</button>
+                </form>
+
+            </div>
+        </div>
     </div>
+</main>
+<script src="{% static 'admin/js/popper.min.js' %}"></script>
+<script src="{% static 'admin/js/bootstrap.min.js' %}"></script>
+<script src="{% static 'admin/js/anchor.min.js' %}"></script>
+<script src="{% static 'admin/js/is.min.js' %}"></script>
+<script src="{% static 'admin/js/all.min.js' %}"></script>
+<script src="{% static 'admin/js/phoenix.js' %}"></script>
 </body>
 </html>

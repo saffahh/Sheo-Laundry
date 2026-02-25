@@ -24,5 +24,6 @@ urlpatterns = [
     path('web/', include('shoe_admin.urls')),
     path('web/',views.admin_login,name="admin_login"),
     path('', views.index, name='index'),
-     path('servicecentre/', include('servicecentre.urls')),
+    path('servicecentre/', include('servicecentre.urls')),
+    path('store/', include('store.urls')),
 ]
