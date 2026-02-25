@@ -1,0 +1,328 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center mb-3">
+    <div>
+        <h1 class="page-header mb-0">
+            Analytics <small>stats, overview & performance</small>
+        </h1>
+    </div>
+</div>
+
+<!-- Period Filter Dropdown -->
+<div class="dropdown mb-3">
+    <a href="#" class="btn btn-white border-0 shadow-sm bg-white"
+       data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="fa fa-fw fa-calendar ms-n1 text-primary"></i>
+        <span>
+            {% if current_period == 'today' %}Today
+            {% elif current_period == 'last_week' %}Last Week
+            {% elif current_period == 'last_15_days' %}Last 15 Days
+            {% elif current_period == 'last_month' %}Last Month
+            {% elif current_period == 'last_3_months' %}Last 3 Months
+            {% elif current_period == 'last_6_months' %}Last 6 Months
+            {% elif current_period == 'last_year' %}Last Year
+            {% else %}Last Month{% endif %}
+        </span>
+        <b class="caret text-muted ms-1"></b>
+    </a>
+    <ul class="dropdown-menu shadow-sm">
+        <li><a class="dropdown-item" href="?period=today">Today</a></li>
+        <li><a class="dropdown-item" href="?period=last_week">Last Week</a></li>
+        <li><a class="dropdown-item" href="?period=last_15_days">Last 15 Days</a></li>
+        <li><a class="dropdown-item" href="?period=last_month">Last Month</a></li>
+        <li><a class="dropdown-item" href="?period=last_3_months">Last 3 Months</a></li>
+        <li><a class="dropdown-item" href="?period=last_6_months">Last 6 Months</a></li>
+        <li><a class="dropdown-item" href="?period=last_year">Last Year</a></li>
+    </ul>
+</div>
+
+<div class="row">
+
+    <!-- ============ TOTAL SALES ============ -->
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-fill fw-600 fs-16px text-dark">Total Sales</div>
+                    <a href="{% url 'sc_order_report' %}" class="text-decoration-none small">View report</a>
+                </div>
+                <div class="d-flex align-items-center mb-4 h3 fw-700">
+                    <div>₹{{ total_sales|default:"0.00"|floatformat:2 }}</div>
+                    <small class="fw-600 ms-auto text-success fs-14px">+5%</small>
+                </div>
+                <div>
+                    <div class="fs-12px fw-700 mb-3 text-muted text-uppercase">Sales over time</div>
+                    <div class="chart mb-2" style="height: 190px">
+                        <canvas id="totalSalesChart"></canvas>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-center mt-3">
+                        <i class="fa fa-circle text-primary fs-10px me-2"></i>
+                        <span class="fs-12px text-muted">Total Sales</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ STORE SALES ============ -->
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-fill fw-600 fs-16px text-dark">Total Store Sales</div>
+                    <a href="{% url 'sc_store_orders' %}" class="text-decoration-none small">View report</a>
+                </div>
+                <div class="d-flex align-items-center mb-4 h3 fw-700">
+                    <div>₹{{ total_store_sales|default:"0.00"|floatformat:2 }}</div>
+                    <small class="fw-600 ms-auto text-success fs-14px">+5%</small>
+                </div>
+                <div>
+                    <div class="fs-12px fw-700 mb-3 text-muted text-uppercase">Store sales over time</div>
+                    <div class="chart mb-2" style="height: 190px">
+                        <canvas id="storeSalesChart"></canvas>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-center mt-3">
+                        <i class="fa fa-circle text-primary fs-10px me-2"></i>
+                        <span class="fs-12px text-muted">Store Orders</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ COLLECTION POINT SALES ============ -->
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-fill fw-600 fs-16px text-dark">Total Collection Point Sales</div>
+                    <a href="{% url 'sc_cp_orders' %}" class="text-decoration-none small">View report</a>
+                </div>
+                <div class="d-flex align-items-center mb-4 h3 fw-700">
+                    <div>₹{{ total_cp_sales|default:"0.00"|floatformat:2 }}</div>
+                    <small class="fw-600 ms-auto text-success fs-14px">+5%</small>
+                </div>
+                <div>
+                    <div class="fs-12px fw-700 mb-3 text-muted text-uppercase">Collection point sales over time</div>
+                    <div class="chart mb-2" style="height: 190px">
+                        <canvas id="cpSalesChart"></canvas>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-center mt-3">
+                        <i class="fa fa-circle text-primary fs-10px me-2"></i>
+                        <span class="fs-12px text-muted">Collection Point Orders</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ TOP CUSTOMERS ============ -->
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="fw-600 fs-16px text-dark">Top Customers</div>
+                    <small class="ms-auto text-muted text-capitalize">{{ current_period|default:"last_month" }}</small>
+                </div>
+                {% if top_customers %}
+                <div style="height: 260px;">
+                    <canvas id="topCustomersChart"></canvas>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">No customer data for this period</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ TOP STORES (DONUT) ============ -->
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="fw-600 fs-16px mb-3 text-dark">Top Stores</div>
+                <div class="chart d-flex justify-content-center mb-3" style="height: 220px;">
+                    <canvas id="topStoresChart"></canvas>
+                </div>
+                {% for label in store_labels %}
+                <div class="d-flex align-items-center fs-13px mb-1">
+                    <span class="text-muted">{{ label }}</span>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted">No store sales</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ TOP COLLECTION POINTS (DONUT) ============ -->
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="fw-600 fs-16px mb-3 text-dark">Top Collection Points</div>
+                <div class="chart d-flex justify-content-center mb-3" style="height: 220px;">
+                    <canvas id="topCPChart"></canvas>
+                </div>
+                {% for label in cp_labels %}
+                <div class="d-flex align-items-center fs-13px mb-1">
+                    <span class="text-muted">{{ label }}</span>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted">No collection point sales</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const lineOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: { callback: value => '₹' + value }
+            },
+            x: { grid: { display: false } }
+        }
+    };
+
+    // Total Sales Chart
+    new Chart(document.getElementById('totalSalesChart'), {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|default:"[]"|safe }},
+            datasets: [{
+                label: 'Sales Revenue',
+                data: {{ chart_values|default:"[]"|safe }},
+                borderColor: 'rgba(75, 192, 192, 1)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                fill: true,
+                tension: 0.3,
+                borderWidth: 2
+            }]
+        },
+        options: lineOptions
+    });
+
+    // Store Sales Chart
+    new Chart(document.getElementById('storeSalesChart'), {
+        type: 'line',
+        data: {
+            labels: {{ store_chart_labels|default:"[]"|safe }},
+            datasets: [{
+                label: 'Store Sales (₹)',
+                data: {{ store_chart_values|default:"[]"|safe }},
+                borderColor: 'rgba(54, 162, 235, 1)',
+                backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                fill: true,
+                tension: 0.4,
+                borderWidth: 2
+            }]
+        },
+        options: lineOptions
+    });
+
+    // Collection Point Sales Chart
+    new Chart(document.getElementById('cpSalesChart'), {
+        type: 'line',
+        data: {
+            labels: {{ cp_chart_labels|default:"[]"|safe }},
+            datasets: [{
+                label: 'CP Sales (₹)',
+                data: {{ cp_chart_values|default:"[]"|safe }},
+                borderColor: 'rgba(153, 102, 255, 1)',
+                backgroundColor: 'rgba(153, 102, 255, 0.2)',
+                fill: true,
+                tension: 0.4,
+                borderWidth: 2
+            }]
+        },
+        options: lineOptions
+    });
+
+    // Top Customers Bar Chart
+    const topCustCtx = document.getElementById('topCustomersChart');
+    if (topCustCtx) {
+        new Chart(topCustCtx, {
+            type: 'bar',
+            data: {
+                labels: [{% for c in top_customers %}"{{ c.customer_name }}",{% endfor %}],
+                datasets: [{
+                    label: 'Amount Spent (₹)',
+                    data: [{% for c in top_customers %}{{ c.total_spent }},{% endfor %}],
+                    borderRadius: 6,
+                    barThickness: 30,
+                    backgroundColor: 'rgba(54, 162, 235, 0.7)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: ctx => '₹ ' + ctx.parsed.y.toFixed(2) } }
+                },
+                scales: {
+                    x: { ticks: { maxRotation: 45, minRotation: 30 } },
+                    y: { beginAtZero: true, ticks: { callback: v => '₹' + v } }
+                }
+            }
+        });
+    }
+
+    // Top Stores Donut
+    const storeCtx = document.getElementById('topStoresChart');
+    if (storeCtx) {
+        new Chart(storeCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ store_labels|default:"[]"|safe }},
+                datasets: [{
+                    data: {{ store_values|default:"[]"|safe }},
+                    backgroundColor: {{ store_colors|default:"['#4dc9f6','#f67019','#f53794','#537bc4','#acc236']"|safe }},
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                cutout: '70%',
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+    // Top Collection Points Donut
+    const cpCtx = document.getElementById('topCPChart');
+    if (cpCtx) {
+        new Chart(cpCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ cp_labels|default:"[]"|safe }},
+                datasets: [{
+                    data: {{ cp_values|default:"[]"|safe }},
+                    backgroundColor: {{ cp_colors|default:"['#4dc9f6','#f67019','#f53794','#537bc4','#acc236']"|safe }},
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                cutout: '70%',
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+});
+</script>
+
+{% endblock %}

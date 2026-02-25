@@ -186,4 +186,109 @@ class CollectionPoint_db(models.Model):
     def __str__(self):
         return f"{self.collection_point_name} ({self.get_point_type_display()})"
 
+
+# ─────────────────────────────────────────────
+# CUSTOMER
+# ─────────────────────────────────────────────
+class Customer_db(models.Model):
+    store = models.ForeignKey(Store_db, on_delete=models.CASCADE, related_name='customers')
+    customer_name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=15)
+    email = models.EmailField(blank=True, null=True)
+    address = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.customer_name} ({self.phone})"
+
+
+# ─────────────────────────────────────────────
+# SERVICE ORDER
+# ─────────────────────────────────────────────
+class ServiceOrder_db(models.Model):
+
+    DELIVERY_TYPE_CHOICES = [
+    ('store', 'Store Pickup'),
+    ('home',  'Home Delivery'),
+    ]
+
+    STATUS_CHOICES = [
+        ('Pending', 'Pending'),
+        ('Processing', 'Processing'),
+        ('Ready', 'Ready'),
+        ('Delivered', 'Delivered'),
+        ('Cancelled', 'Cancelled'),
+    ]
+
+    ORDER_TYPE_CHOICES = [
+        ('store', 'Store'),
+        ('kiosk', 'Kiosk'),
+    ]
+
+    # Auto-generated order ID
+    order_id = models.CharField(max_length=50, unique=True, blank=True)
+
+    # Relations
+    store = models.ForeignKey(Store_db, on_delete=models.CASCADE, related_name='orders')
+    customer = models.ForeignKey(Customer_db, on_delete=models.CASCADE, related_name='orders')
+
+    # Product details
+    product_type = models.CharField(max_length=150)   # e.g. Sneakers, Boots, Sandals
+    product_brand = models.CharField(max_length=150, blank=True, null=True)
+    product_model = models.CharField(max_length=150, blank=True, null=True)
+    product_color = models.CharField(max_length=100, blank=True, null=True)
+    product_condition = models.TextField(blank=True, null=True)  # notes on condition
+
+    # Service
+    service = models.ForeignKey(Service_db, on_delete=models.SET_NULL, null=True, related_name='orders')
+    special_instructions = models.TextField(blank=True, null=True)
+
+    # Pricing
+    total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+
+    # Dates
+    pickup_date = models.DateField(blank=True, null=True)
+    delivery_date = models.DateField(blank=True, null=True)
+
+    # Status
+    order_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    order_type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='store')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    delivery_type    = models.CharField(max_length=10, choices=DELIVERY_TYPE_CHOICES, default='store')
+    delivery_city    = models.CharField(max_length=150, blank=True, null=True)
+    delivery_address = models.TextField(blank=True, null=True)
+    delivery_charge  = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+
+
+    def save(self, *args, **kwargs):
+        if not self.order_id:
+            last = ServiceOrder_db.objects.order_by('-id').first()
+            num = (last.id + 1) if last else 1
+            self.order_id = f"ORD{str(num).zfill(5)}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.order_id} - {self.customer.customer_name}"
+
+class ServiceOrderItem_db(models.Model):
+    order = models.ForeignKey(
+        'ServiceOrder_db',
+        on_delete=models.CASCADE,
+        related_name='items'
+    )
+    service = models.ForeignKey(
+        'Service_db',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='order_items'
+    )
+    price = models.DecimalField(max_digits=10, decimal_places=2)  # snapshot at time of order
+
+    def __str__(self):
+        return f"{self.order.order_id} – {self.service}"
+
+
 # Create your models here.

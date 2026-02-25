@@ -2,6 +2,29 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-   path('',  views.sc_login,  name='sc_login'),
-    path('logout/', views.sc_logout, name='sc_logout'),
+    # Auth
+    path('',        views.sc_login,   name='sc_login'),
+    path('logout/', views.sc_logout,  name='sc_logout'),
+
+    # Management
+    path('home/',              views.sc_home,             name='sc_home'),
+    path('analytics/',         views.sc_analytics,        name='sc_analytics'),
+    path('stores/',            views.sc_stores,           name='sc_stores'),
+    path('collection-points/', views.sc_collection_points, name='sc_collection_points'),
+
+    # Sales
+    path('orders/',            views.sc_all_orders,       name='sc_all_orders'),
+    path('orders/<int:pk>/', views.sc_order_detail, name='sc_order_detail'),
+    path('orders/store/',      views.sc_store_orders,     name='sc_store_orders'),
+    path('orders/cp/',         views.sc_cp_orders,        name='sc_cp_orders'),
+    path('customers/',         views.sc_customers,        name='sc_customers'),
+    path('reviews/',           views.sc_reviews,          name='sc_reviews'),
+
+    # Reports
+    path('reports/orders/',    views.sc_order_report,     name='sc_order_report'),
+    path('reports/customers/', views.sc_customer_report,  name='sc_customer_report'),
+    path('reports/products/',  views.sc_product_report,   name='sc_product_report'),
+
+    # Settings
+    path('profile/',           views.sc_profile,          name='sc_profile'),
 ]

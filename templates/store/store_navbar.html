@@ -143,31 +143,26 @@
                         </a>
                     </div>
 
-                    <div class="menu-item {% active 'store_products' %}">
-                        <a href="{}" class="menu-link">
-                            <span class="menu-icon"><i class="fa fa-boxes-stacked"></i></span>
-                            <span class="menu-text">Products</span>
-                        </a>
-                    </div>
+                    
 
                     <div class="menu-item {% active 'store_order_form' %}">
-                        <a href="{}" class="menu-link">
+                        <a href="{% url 'store_order_form' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-file-invoice"></i></span>
-                            <span class="menu-text">Order Form</span>
+                            <span class="menu-text">Service Form</span>
                         </a>
                     </div>
 
                     <div class="menu-header">Sales</div>
 
                     <div class="menu-item {% active 'all_orders' %}">
-                        <a href="{}" class="menu-link">
+                        <a href="{% url 'all_orders' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-list-ul"></i></span>
                             <span class="menu-text">All Orders</span>
                         </a>
                     </div>
 
-                    <div class="menu-item {% active 'store_orderss' %}">
-                        <a href="{}" class="menu-link">
+                    <div class="menu-item {% active 'store_orders' %}">
+                        <a href="{% url 'store_orders' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-shopping-basket"></i></span>
                             <span class="menu-text">Store Orders</span>
                         </a>
@@ -176,23 +171,18 @@
                     <div class="menu-item {% active 'store_kiosk_orderss' %}">
                         <a href="{}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-tablet-alt"></i></span>
-                            <span class="menu-text">Kiosk Orders</span>
+                            <span class="menu-text">Collection Point Orders</span>
                         </a>
                     </div>
 
                     <div class="menu-item {% active 'store_customers' %}">
-                        <a href="{}" class="menu-link">
+                        <a href="{% url 'store_customers' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-users"></i></span>
                             <span class="menu-text">Customers</span>
                         </a>
                     </div>
 
-                    <div class="menu-item {% active 'store_stock' %}">
-                        <a href="{}" class="menu-link">
-                            <span class="menu-icon"><i class="fa fa-boxes"></i></span>
-                            <span class="menu-text">Stock</span>
-                        </a>
-                    </div>
+                    
 
                     <div class="menu-item {% active 'store_reviews' %}">
                         <a href="{}" class="menu-link">
@@ -204,7 +194,7 @@
                     <div class="menu-header">Reports</div>
 
                     <div class="menu-item {% active 'store_order_report' %}">
-                        <a href="{}" class="menu-link">
+                        <a href="{% url 'store_order_report' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-file-invoice-dollar"></i></span>
                             <span class="menu-text">Order Report</span>
                         </a>

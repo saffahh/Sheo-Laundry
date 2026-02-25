@@ -1,0 +1,136 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}Store Orders{% endblock %}
+
+{% block content %}
+
+<div class="mb-3">
+    <ul class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="#">ORDERS</a></li>
+        <li class="breadcrumb-item active">STORE ORDERS</li>
+    </ul>
+    <h1 class="page-header mb-0">Store Orders</h1>
+    <p class="text-muted fw-semibold mb-0">Orders placed through stores under your service centre</p>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <!-- Search + filters row -->
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <div class="flex-fill position-relative" style="min-width:220px;">
+                <div class="input-group">
+                    <input type="text" id="tableSearch" class="form-control ps-35px"
+                           placeholder="Search by order ID, customer or store...">
+                    <div class="input-group-text position-absolute top-0 bottom-0 bg-none border-0" style="z-index:1020;">
+                        <i class="fa fa-search opacity-5"></i>
+                    </div>
+                </div>
+            </div>
+            <form method="get" class="d-flex gap-2 flex-wrap">
+                <select name="store" class="form-select" style="width:180px;">
+                    <option value="">All Stores</option>
+                    {% for store in stores %}
+                    <option value="{{ store.id }}" {% if request.GET.store == store.id|stringformat:"s" %}selected{% endif %}>
+                        {{ store.store_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <select name="status" class="form-select" style="width:150px;">
+                    <option value="">All Status</option>
+                    <option value="Pending"    {% if request.GET.status == 'Pending'    %}selected{% endif %}>Pending</option>
+                    <option value="Processing" {% if request.GET.status == 'Processing' %}selected{% endif %}>Processing</option>
+                    <option value="Ready"      {% if request.GET.status == 'Ready'      %}selected{% endif %}>Ready</option>
+                    <option value="Delivered"  {% if request.GET.status == 'Delivered'  %}selected{% endif %}>Delivered</option>
+                    <option value="Cancelled"  {% if request.GET.status == 'Cancelled'  %}selected{% endif %}>Cancelled</option>
+                </select>
+                <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}" style="width:150px;">
+                <input type="date" name="date_to"   class="form-control" value="{{ request.GET.date_to }}"   style="width:150px;">
+                <button type="submit" class="btn btn-primary px-3">Filter</button>
+                {% if request.GET.store or request.GET.status or request.GET.date_from %}
+                <a href="{% url 'sc_store_orders' %}" class="btn btn-outline-secondary px-3">Clear</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" id="mainTable">
+                <thead>
+                    <tr>
+                        <th class="border-top-0 pt-0 pb-2">Order</th>
+                        <th class="border-top-0 pt-0 pb-2">Customer</th>
+                        <th class="border-top-0 pt-0 pb-2">Store</th>
+                        <th class="border-top-0 pt-0 pb-2">Service</th>
+                        <th class="border-top-0 pt-0 pb-2">Amount</th>
+                        <th class="border-top-0 pt-0 pb-2">Status</th>
+                        <th class="border-top-0 pt-0 pb-2">Date</th>
+                        <th class="border-top-0 pt-0 pb-2"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="w-35px h-35px d-flex align-items-center justify-content-center bg-light rounded me-2">
+                                    <i class="fa fa-box text-muted small"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold text-primary">#{{ order.order_id }}</div>
+                                    <div class="small text-muted">{{ order.order_type|capfirst }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="small text-dark fw-semibold">{{ order.customer.customer_name }}</div>
+                            <div class="small text-muted">{{ order.customer.phone }}</div>
+                        </td>
+                        <td class="small text-muted">{{ order.store.store_name }}</td>
+                        <td class="small text-muted">{{ order.service.get_service_name_display|default:"—" }}</td>
+                        <td class="fw-semibold">₹{{ order.total_amount|floatformat:2 }}</td>
+                        <td>
+                            {% if order.order_status == 'Delivered' %}
+                                <span class="badge bg-success bg-opacity-15 text-success px-2 py-1">Delivered</span>
+                            {% elif order.order_status == 'Pending' %}
+                                <span class="badge bg-warning bg-opacity-15 text-warning px-2 py-1">Pending</span>
+                            {% elif order.order_status == 'Processing' %}
+                                <span class="badge bg-info bg-opacity-15 text-info px-2 py-1">Processing</span>
+                            {% elif order.order_status == 'Ready' %}
+                                <span class="badge bg-primary bg-opacity-15 text-primary px-2 py-1">Ready</span>
+                            {% elif order.order_status == 'Cancelled' %}
+                                <span class="badge bg-danger bg-opacity-15 text-danger px-2 py-1">Cancelled</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-15 text-secondary px-2 py-1">{{ order.order_status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-body-tertiary small">{{ order.created_at|date:"d M Y" }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'sc_order_detail' order.id %}" class="btn btn-sm btn-outline-primary px-3">
+                                <i class="fa fa-eye me-1"></i>View
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <div class="text-muted mb-1"><i class="fa fa-box-open fa-2x opacity-25"></i></div>
+                            <p class="text-muted mb-0">No store orders found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.getElementById('tableSearch').addEventListener('keyup', function () {
+    const filter = this.value.toLowerCase();
+    document.querySelectorAll('#mainTable tbody tr').forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(filter) ? '' : 'none';
+    });
+});
+</script>
+{% endblock %}

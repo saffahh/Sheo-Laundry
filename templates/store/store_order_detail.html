@@ -1,0 +1,450 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block title %}Order {{ order.order_id }}{% endblock %}
+
+{% block content %}
+
+<style>
+    .detail-card {
+        background: white;
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+        margin-bottom: 20px;
+    }
+    .detail-card-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .detail-card-header i { color: #3b82f6; }
+    .detail-card-body { padding: 20px; }
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 10px 0;
+        border-bottom: 1px solid #f8fafc;
+        font-size: 14px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: #94a3b8; font-weight: 500; min-width: 140px; }
+    .info-value { color: #1e293b; font-weight: 600; text-align: right; }
+    .badge-status { font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 20px; }
+
+    /* Service items table inside detail card */
+    .service-item-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 14px;
+    }
+    .service-item-row:last-child { border-bottom: none; }
+    .service-item-name {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .service-item-name .name {
+        font-weight: 600;
+        color: #1e293b;
+    }
+    .service-item-name .meta {
+        font-size: 12px;
+        color: #94a3b8;
+    }
+    .service-item-price {
+        font-weight: 700;
+        color: #2563eb;
+        font-size: 15px;
+        white-space: nowrap;
+    }
+    .service-badge {
+        display: inline-block;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 10px;
+        border-radius: 20px;
+    }
+
+    .timeline-item {
+        display: flex;
+        gap: 14px;
+        position: relative;
+        padding-bottom: 20px;
+    }
+    .timeline-item:last-child { padding-bottom: 0; }
+    .timeline-item:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 32px;
+        bottom: 0;
+        width: 2px;
+        background: #e2e8f0;
+    }
+    .timeline-dot {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 13px;
+        z-index: 1;
+    }
+    .timeline-dot.done    { background: #dcfce7; color: #16a34a; }
+    .timeline-dot.active  { background: #dbeafe; color: #2563eb; }
+    .timeline-dot.pending { background: #f1f5f9; color: #94a3b8; }
+
+    .delivery-type-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .delivery-type-badge.store { background: #eff6ff; color: #2563eb; }
+    .delivery-type-badge.home  { background: #f0fdf4; color: #16a34a; }
+
+    .billing-divider {
+        border: none;
+        border-top: 1.5px dashed #e2e8f0;
+        margin: 12px 0;
+    }
+    .billing-service-line {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        padding: 4px 0;
+        color: #374151;
+    }
+    .billing-service-line .svc-name { color: #64748b; }
+    .billing-service-line .svc-price { font-weight: 600; color: #1e293b; }
+</style>
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'store_home' %}">Store</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'store_orders' %}">Orders</a></li>
+            <li class="breadcrumb-item active fw-bold">{{ order.order_id }}</li>
+        </ul>
+        <h1 class="page-header mb-0 d-flex align-items-center gap-2">
+            Order #{{ order.order_id }}
+            {% if order.order_status == 'Delivered' %}
+                <span class="badge-status bg-success bg-opacity-10 text-success">Delivered</span>
+            {% elif order.order_status == 'Processing' %}
+                <span class="badge-status bg-warning bg-opacity-10 text-warning">Processing</span>
+            {% elif order.order_status == 'Pending' %}
+                <span class="badge-status bg-secondary bg-opacity-10 text-secondary">Pending</span>
+            {% elif order.order_status == 'Ready' %}
+                <span class="badge-status bg-info bg-opacity-10 text-info">Ready</span>
+            {% elif order.order_status == 'Cancelled' %}
+                <span class="badge-status bg-danger bg-opacity-10 text-danger">Cancelled</span>
+            {% endif %}
+        </h1>
+        <div class="text-muted fs-13px mt-1">Placed on {{ order.created_at|date:"d M Y, h:i A" }}</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'store_orders' %}" class="btn btn-light fw-600 fs-13px">
+            <i class="fa fa-arrow-left me-2"></i> Back
+        </a>
+        <a href="{% url 'store_edit_order' order.order_id %}" class="btn btn-warning fw-600 fs-13px">
+            <i class="fa fa-pen me-2"></i> Edit Order
+        </a>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} border-0 mb-3">
+        <i class="fa fa-check-circle me-2"></i> {{ message }}
+    </div>
+    {% endfor %}
+{% endif %}
+
+<div class="row g-3">
+
+    <!-- LEFT COLUMN -->
+    <div class="col-xl-8">
+
+        <!-- Customer Info -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-user"></i> Customer Information</div>
+            <div class="detail-card-body">
+                <div class="info-row">
+                    <span class="info-label">Full Name</span>
+                    <span class="info-value">{{ order.customer.customer_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Phone</span>
+                    <span class="info-value">{{ order.customer.phone }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Email</span>
+                    <span class="info-value">{{ order.customer.email|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Address</span>
+                    <span class="info-value">{{ order.customer.address|default:"—" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-shoe-prints"></i> Product Details</div>
+            <div class="detail-card-body">
+                <div class="info-row">
+                    <span class="info-label">Category</span>
+                    <span class="info-value">{{ order.product_type }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Brand</span>
+                    <span class="info-value">{{ order.product_brand|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Model</span>
+                    <span class="info-value">{{ order.product_model|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Color</span>
+                    <span class="info-value">{{ order.product_color|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Condition / Notes</span>
+                    <span class="info-value">{{ order.product_condition|default:"—" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Service Details — multi-service -->
+        <div class="detail-card">
+            <div class="detail-card-header">
+                <i class="fa fa-concierge-bell"></i> Service Details
+                {% with count=order.items.count %}
+                {% if count > 1 %}
+                    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary" style="font-size:11px; border-radius:20px; padding:3px 10px;">
+                        {{ count }} services
+                    </span>
+                {% endif %}
+                {% endwith %}
+            </div>
+            <div class="detail-card-body">
+
+                {% if order.items.all %}
+                    <!-- Multi-service items list -->
+                    {% for item in order.items.all %}
+                    <div class="service-item-row">
+                        <div class="service-item-name">
+                            <span class="name">
+                                <span class="service-badge me-1">{{ forloop.counter }}</span>
+                                {{ item.service.get_service_name_display }}
+                            </span>
+                            <span class="meta">
+                                {{ item.service.category.category_name }}
+                                &bull;
+                                <i class="fa fa-clock me-1" style="font-size:11px;"></i>{{ item.service.estimated_time }}
+                            </span>
+                        </div>
+                        <div class="service-item-price">₹{{ item.price|floatformat:2 }}</div>
+                    </div>
+                    {% endfor %}
+
+                {% else %}
+                    <!-- Fallback: legacy single service field -->
+                    {% if order.service %}
+                    <div class="service-item-row">
+                        <div class="service-item-name">
+                            <span class="name">{{ order.service.get_service_name_display }}</span>
+                            <span class="meta">
+                                {{ order.service.category.category_name }}
+                                &bull;
+                                <i class="fa fa-clock me-1" style="font-size:11px;"></i>{{ order.service.estimated_time }}
+                            </span>
+                        </div>
+                        <div class="service-item-price">₹{{ order.service.service_price|floatformat:2 }}</div>
+                    </div>
+                    {% else %}
+                    <div class="text-muted text-center py-3" style="font-size:13px;">
+                        <i class="fa fa-info-circle me-1"></i> No service information found.
+                    </div>
+                    {% endif %}
+                {% endif %}
+
+                <!-- Special instructions & dates always shown below -->
+                <div class="info-row mt-2">
+                    <span class="info-label">Special Instructions</span>
+                    <span class="info-value">{{ order.special_instructions|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Pickup Date</span>
+                    <span class="info-value">{{ order.pickup_date|date:"d M Y"|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Expected Delivery</span>
+                    <span class="info-value">{{ order.delivery_date|date:"d M Y"|default:"—" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delivery Info -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-truck"></i> Delivery Information</div>
+            <div class="detail-card-body">
+                <div class="info-row">
+                    <span class="info-label">Delivery Type</span>
+                    <span class="info-value">
+                        {% if order.delivery_type == 'home' %}
+                            <span class="delivery-type-badge home"><i class="fa fa-home"></i> Home Delivery</span>
+                        {% else %}
+                            <span class="delivery-type-badge store"><i class="fa fa-store"></i> Store Pickup</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">City</span>
+                    <span class="info-value">{{ order.delivery_city|default:"—" }}</span>
+                </div>
+                {% if order.delivery_type == 'home' %}
+                <div class="info-row">
+                    <span class="info-label">Delivery Address</span>
+                    <span class="info-value" style="max-width:260px;">{{ order.delivery_address|default:"—" }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col-xl-4">
+
+        <!-- Order Progress Timeline -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-list-check"></i> Order Progress</div>
+            <div class="detail-card-body">
+                {% with s=order.order_status %}
+                <div class="timeline-item">
+                    <div class="timeline-dot done"><i class="fa fa-check"></i></div>
+                    <div>
+                        <div class="fw-bold fs-14px">Order Placed</div>
+                        <div class="text-muted fs-12px">{{ order.created_at|date:"d M Y, h:i A" }}</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot {% if s == 'Processing' or s == 'Ready' or s == 'Delivered' %}done{% elif s == 'Pending' %}active{% else %}pending{% endif %}">
+                        <i class="fa {% if s == 'Processing' or s == 'Ready' or s == 'Delivered' %}fa-check{% else %}fa-clock{% endif %}"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-14px">Processing</div>
+                        <div class="text-muted fs-12px">Item being serviced</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot {% if s == 'Ready' or s == 'Delivered' %}done{% elif s == 'Processing' %}active{% else %}pending{% endif %}">
+                        <i class="fa {% if s == 'Ready' or s == 'Delivered' %}fa-check{% else %}fa-box{% endif %}"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-14px">Ready for Pickup</div>
+                        <div class="text-muted fs-12px">Service completed</div>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot {% if s == 'Delivered' %}done{% elif s == 'Ready' %}active{% else %}pending{% endif %}">
+                        <i class="fa {% if s == 'Delivered' %}fa-check{% else %}fa-truck{% endif %}"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-14px">Delivered</div>
+                        <div class="text-muted fs-12px">
+                            {% if order.delivery_date %}{{ order.delivery_date|date:"d M Y" }}{% else %}Pending{% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endwith %}
+            </div>
+        </div>
+
+        <!-- Billing Summary -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-receipt"></i> Billing Summary</div>
+            <div class="detail-card-body">
+                <div class="info-row">
+                    <span class="info-label">Order ID</span>
+                    <span class="info-value">#{{ order.order_id }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Order Type</span>
+                    <span class="info-value text-capitalize">{{ order.order_type }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Created</span>
+                    <span class="info-value">{{ order.created_at|date:"d M Y" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Last Updated</span>
+                    <span class="info-value">{{ order.updated_at|date:"d M Y" }}</span>
+                </div>
+
+                <hr class="billing-divider">
+
+                <!-- Service line items breakdown -->
+                {% if order.items.all %}
+                    {% for item in order.items.all %}
+                    <div class="billing-service-line">
+                        <span class="svc-name">{{ item.service.get_service_name_display }}</span>
+                        <span class="svc-price">₹{{ item.price|floatformat:2 }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    {% if order.service %}
+                    <div class="billing-service-line">
+                        <span class="svc-name">{{ order.service.get_service_name_display }}</span>
+                        <span class="svc-price">₹{{ order.service.service_price|floatformat:2 }}</span>
+                    </div>
+                    {% endif %}
+                {% endif %}
+
+                <div class="info-row mt-1">
+                    <span class="info-label" style="font-size:13px;">Delivery Charge</span>
+                    <span class="info-value" style="font-size:13px;">
+                        {% if order.delivery_charge %}
+                            ₹{{ order.delivery_charge|floatformat:2 }}
+                        {% else %}
+                            <span class="text-muted fw-500">Free</span>
+                        {% endif %}
+                    </span>
+                </div>
+
+                <hr class="billing-divider">
+
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
+                    <span class="fw-800 text-primary" style="font-size:22px;">₹{{ order.total_amount|floatformat:2 }}</span>
+                </div>
+            </div>
+        </div>
+
+       
+
+    </div>
+</div>
+
+{% endblock %}

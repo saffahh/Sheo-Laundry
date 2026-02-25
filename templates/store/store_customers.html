@@ -1,0 +1,239 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block title %}Customers{% endblock %}
+
+{% block content %}
+
+<style>
+    .nav-tabs-v2 .nav-link.active { border-bottom: 2px solid #0d6efd; font-weight: bold; color: #0d6efd; }
+    .nav-tabs-v2 .nav-link { color: #666; border: none; padding-bottom: 12px; }
+</style>
+
+<div class="d-flex align-items-center mb-4">
+    <div class="flex-grow-1">
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'store_home' %}">Store</a></li>
+            <li class="breadcrumb-item active fw-bold">CUSTOMERS</li>
+        </ul>
+        <h1 class="page-header mb-0">Customers</h1>
+    </div>
+    <a href="{% url 'store_order_form' %}" class="btn btn-primary fw-bold">
+        <i class="fa fa-plus me-2"></i> New Order
+    </a>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <div class="small fw-bold text-muted text-uppercase">Total Revenue</div>
+                        <h3 class="mb-0">₹{{ total_revenue|floatformat:2 }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 text-success p-3 rounded-pill">
+                        <i class="fa fa-chart-line fa-lg"></i>
+                    </div>
+                </div>
+                <div class="text-muted small">Lifetime customer value</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <div class="small fw-bold text-muted text-uppercase">Total Customers</div>
+                        <h3 class="mb-0">{{ total_customers }}</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-pill">
+                        <i class="fa fa-users fa-lg"></i>
+                    </div>
+                </div>
+                <div class="text-muted small">All registered customers</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <div class="small fw-bold text-muted text-uppercase">New This Month</div>
+                        <h3 class="mb-0 text-warning">{{ new_this_month }}</h3>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 text-warning p-3 rounded-pill">
+                        <i class="fa fa-user-plus fa-lg"></i>
+                    </div>
+                </div>
+                <div class="text-muted small">Joined in last 30 days</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <div class="small fw-bold text-muted text-uppercase">Returning</div>
+                        <h3 class="mb-0 text-success">{{ returning_count }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 text-success p-3 rounded-pill">
+                        <i class="fa fa-rotate fa-lg"></i>
+                    </div>
+                </div>
+                <div class="text-muted small">More than one order</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customers Table Card -->
+<div class="card border-0 shadow-sm">
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs nav-tabs-v2 px-4 border-bottom">
+        <li class="nav-item me-3">
+            <a href="?tab=all{% if query %}&q={{ query }}{% endif %}"
+               class="nav-link {% if active_tab == 'all' or not active_tab %}active{% endif %}">
+                All <span class="badge bg-secondary bg-opacity-15 text-secondary ms-1">{{ total_customers }}</span>
+            </a>
+        </li>
+        <li class="nav-item me-3">
+            <a href="?tab=new{% if query %}&q={{ query }}{% endif %}"
+               class="nav-link {% if active_tab == 'new' %}active{% endif %}">
+                New <span class="badge bg-warning bg-opacity-15 text-warning ms-1">{{ new_this_month }}</span>
+            </a>
+        </li>
+        <li class="nav-item me-3">
+            <a href="?tab=returning{% if query %}&q={{ query }}{% endif %}"
+               class="nav-link {% if active_tab == 'returning' %}active{% endif %}">
+                Returning <span class="badge bg-success bg-opacity-15 text-success ms-1">{{ returning_count }}</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="p-4">
+
+        <!-- Search -->
+        <form method="GET" action="{% url 'store_customers' %}" class="mb-4">
+            <input type="hidden" name="tab" value="{{ active_tab }}">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label small fw-bold">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fa fa-search text-muted"></i>
+                        </span>
+                        <input type="text" name="q" class="form-control border-start-0"
+                               placeholder="Search name, phone or email..." value="{{ query }}">
+                    </div>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="btn-group w-100">
+                        <button type="submit" class="btn btn-primary">Search</button>
+                        {% if query %}
+                        <a href="?tab={{ active_tab }}" class="btn btn-outline-secondary" title="Clear">
+                            <i class="fa fa-times"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Table -->
+        <div class="table-responsive">
+            <table class="table table-hover align-middle fs-13px">
+                <thead>
+                    <tr class="small text-muted text-uppercase">
+                        <th>Customer</th>
+                        <th>Contact</th>
+                        <th>Orders</th>
+                        <th class="text-end">Total Spent</th>
+                        <th>Address</th>
+                        <th class="text-end">Last Order</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in customers %}
+                    <tr style="cursor:pointer;" onclick="window.location='{% url 'store_customer_detail' customer.id %}';">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:36px; height:36px; border-radius:50%; background:#eff6ff; display:flex; align-items:center; justify-content:center; font-weight:700; color:#2563eb; font-size:14px; flex-shrink:0;">
+                                    {{ customer.customer_name|slice:":1"|upper }}
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark">{{ customer.customer_name }}</div>
+                                    <div class="text-muted" style="font-size:11px;">#{{ customer.id|stringformat:"04d" }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-dark">{{ customer.phone }}</div>
+                            <div class="text-muted" style="font-size:11px;">{{ customer.email|default:"No email" }}</div>
+                        </td>
+                        <td>
+                            <span class="badge {% if customer.order_count > 1 %}bg-success bg-opacity-10 text-success{% else %}bg-secondary bg-opacity-10 text-secondary{% endif %} px-2 py-1" style="font-size:11px; font-weight:600; border-radius:20px;">
+                                {% if customer.order_count > 1 %}<i class="fa fa-rotate me-1" style="font-size:10px;"></i>{% endif %}
+                                {{ customer.order_count }} order{{ customer.order_count|pluralize }}
+                            </span>
+                        </td>
+                        <td class="text-end fw-bold">₹{{ customer.actual_total_spent|default:0|floatformat:2 }}</td>
+                        <td>
+                            <div class="text-muted" style="font-size:12px; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                {{ customer.address|default:"—" }}
+                            </div>
+                        </td>
+                        <td class="text-end text-muted small">
+                            {% if customer.last_seen %}{{ customer.last_seen|timesince }} ago
+                            {% else %}—{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="fa fa-users fa-2x d-block mb-2 opacity-25"></i>
+                            {% if query %}No customers found for "<strong>{{ query }}</strong>".
+                            {% else %}No customer records yet.{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if customers.has_other_pages %}
+        <nav class="mt-3">
+            <ul class="pagination pagination-sm justify-content-end mb-0">
+                {% if customers.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?tab={{ active_tab }}&q={{ query }}&page={{ customers.previous_page_number }}">
+                        <i class="fa fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                {% for num in customers.paginator.page_range %}
+                <li class="page-item {% if customers.number == num %}active{% endif %}">
+                    <a class="page-link" href="?tab={{ active_tab }}&q={{ query }}&page={{ num }}">{{ num }}</a>
+                </li>
+                {% endfor %}
+                {% if customers.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?tab={{ active_tab }}&q={{ query }}&page={{ customers.next_page_number }}">
+                        <i class="fa fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}

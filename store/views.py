@@ -1,15 +1,36 @@
-from django.shortcuts import render, redirect
+from functools import wraps
+from django.shortcuts import render, redirect,get_object_or_404
 from django.contrib import messages
 from app.models import *
+from django.db.models import Q, Sum, Count, Max
+from django.core.paginator import Paginator
+from django.utils import timezone
+from datetime import timedelta
+from django.http import JsonResponse
 
 
+# ─────────────────────────────────────────────
+# LOGIN REQUIRED DECORATOR
+# ─────────────────────────────────────────────
+def store_login_required(view_func):
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if not request.session.get('store_id'):
+            return redirect('store_login')
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
+# ─────────────────────────────────────────────
+# AUTH
+# ─────────────────────────────────────────────
 def store_login(request):
     if request.session.get('store_id'):
         return redirect('store_home')
 
     if request.method == 'POST':
-        username = request.POST.get('username', '').strip()
-        password = request.POST.get('password', '').strip()
+        username    = request.POST.get('username', '').strip()
+        password    = request.POST.get('password', '').strip()
         remember_me = request.POST.get('remember_me')
 
         try:
@@ -17,43 +38,755 @@ def store_login(request):
         except Store_db.DoesNotExist:
             return render(request, 'store/store_login.html', {'error': 'Invalid username or password.'})
 
-        # Plain text comparison — matches how admin creates stores
         if store.password != password:
             return render(request, 'store/store_login.html', {'error': 'Invalid username or password.'})
 
         if store.status == 'inactive':
             return render(request, 'store/store_login.html', {'error': 'Your account is inactive. Contact support.'})
 
-        # Set session
-        request.session['store_id'] = store.id
+        request.session['store_id']       = store.id
         request.session['store_username'] = store.username
-        request.session['store_name'] = store.store_name
-        request.session['store_code'] = store.store_code
-        request.session['owner_name'] = store.owner_full_name  # used in navbar
+        request.session['store_name']     = store.store_name
+        request.session['store_code']     = store.store_code
+        request.session['owner_name']     = store.owner_full_name
 
         if remember_me:
-            request.session.set_expiry(60 * 60 * 24 * 30)  # 30 days
+            request.session.set_expiry(60 * 60 * 24 * 30)
         else:
-            request.session.set_expiry(0)  # closes with browser
+            request.session.set_expiry(0)
 
         return redirect('store_home')
 
     return render(request, 'store/store_login.html')
+
+
 def store_logout(request):
     request.session.flush()
     messages.success(request, 'You have been logged out.')
     return redirect('store_login')
 
 
+# ─────────────────────────────────────────────
+# MANAGEMENT
+# ─────────────────────────────────────────────
+@store_login_required
 def store_home(request):
-    # Replace these with real querysets once you have Order/Customer models
     context = {
-        'total_orders': 0,
-        'pending_orders': 0,
+        'total_orders':    0,
+        'pending_orders':  0,
         'total_customers': 0,
-        'total_revenue': '0.00',
-        'recent_orders': [],  # Replace with Order.objects.filter(store=...).order_by('-date')[:5]
+        'total_revenue':   '0.00',
+        'recent_orders':   [],
     }
     return render(request, 'store/store_home.html', context)
 
-# Create your views here.
+
+@store_login_required
+def store_analytics(request):
+    return render(request, 'store/store_analytics.html')
+
+
+@store_login_required
+def store_products(request):
+    return render(request, 'store/store_products.html')
+
+
+@store_login_required
+def customer_lookup(request):
+    """
+    AJAX endpoint: GET /store/customer-lookup/?phone=9876543210
+    Returns JSON with customer details if found in this store.
+    """
+    store_id = request.session.get('store_id')
+    phone    = request.GET.get('phone', '').strip()
+
+    if not phone or len(phone) != 10:
+        return JsonResponse({'found': False})
+
+    try:
+        store    = Store_db.objects.get(id=store_id)
+        customer = Customer_db.objects.get(store=store, phone=phone)
+        return JsonResponse({
+            'found':         True,
+            'customer_name': customer.customer_name,
+            'phone':         customer.phone,
+            'email':         customer.email or '',
+            'address':       customer.address or '',
+        })
+    except Customer_db.DoesNotExist:
+        return JsonResponse({'found': False})
+
+
+# ─────────────────────────────────────────────
+# ORDER FORM (Create) — multi-service
+# ─────────────────────────────────────────────
+@store_login_required
+def store_order_form(request):
+    store_id   = request.session.get('store_id')
+    store      = Store_db.objects.get(id=store_id)
+    services   = Service_db.objects.filter(status=True).select_related('category')
+    categories = Category_db.objects.filter(status='active').order_by('category_name')
+
+    if request.method == 'POST':
+
+        # ── Customer fields ──────────────────────────────────────
+        customer_name = request.POST.get('customer_name', '').strip()
+        phone         = request.POST.get('phone', '').strip()
+        email         = request.POST.get('email', '').strip() or None
+        address       = request.POST.get('address', '').strip() or None
+
+        # ── Product fields ───────────────────────────────────────
+        product_type      = request.POST.get('product_type', '').strip()
+        product_brand     = request.POST.get('product_brand', '').strip() or None
+        product_model     = request.POST.get('product_model', '').strip() or None
+        product_color     = request.POST.get('product_color', '').strip() or None
+        product_condition = request.POST.get('product_condition', '').strip() or None
+
+        # ── Service fields — MULTIPLE ────────────────────────────
+        service_ids          = request.POST.getlist('service_id')
+        special_instructions = request.POST.get('special_instructions', '').strip() or None
+
+        # ── Date fields ──────────────────────────────────────────
+        pickup_date   = request.POST.get('pickup_date') or None
+        delivery_date = request.POST.get('delivery_date') or None
+
+        # ── Delivery fields ──────────────────────────────────────
+        delivery_type    = request.POST.get('delivery_type', 'store')
+        delivery_city    = request.POST.get('delivery_city', '').strip() or None
+        delivery_address = request.POST.get('delivery_address', '').strip() or None
+
+        try:
+            delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
+        except ValueError:
+            delivery_charge = 0.00
+
+        # ── Validation ───────────────────────────────────────────
+        errors = []
+
+        if not customer_name:
+            errors.append('Customer name is required.')
+
+        if not phone or len(phone.replace(' ', '')) != 10 or not phone.isdigit():
+            errors.append('A valid 10-digit phone number is required.')
+
+        if email:
+            import re
+            if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+                errors.append('Please enter a valid email address.')
+
+        if not product_type:
+            errors.append('Product category is required.')
+
+        if not service_ids:
+            errors.append('Please select at least one service.')
+
+        if not delivery_city:
+            errors.append('City is required.')
+
+        if delivery_type == 'home' and not delivery_address:
+            errors.append('Delivery address is required for home delivery.')
+
+        if errors:
+            for err in errors:
+                messages.error(request, err)
+            return render(request, 'store/store_order_form.html', {
+                'services':            services,
+                'categories':          categories,
+                'form_data':           request.POST,
+                'selected_service_ids': service_ids,
+            })
+
+        # ── Fetch services ────────────────────────────────────────
+        selected_services = Service_db.objects.filter(id__in=service_ids)
+        if not selected_services.exists():
+            messages.error(request, 'Selected services are invalid.')
+            return render(request, 'store/store_order_form.html', {
+                'services':   services,
+                'categories': categories,
+                'form_data':  request.POST,
+            })
+
+        # ── Get or create customer ───────────────────────────────
+        customer, created = Customer_db.objects.get_or_create(
+            store=store,
+            phone=phone,
+            defaults={
+                'customer_name': customer_name,
+                'email':         email,
+                'address':       address,
+            }
+        )
+
+        if not created:
+            customer.customer_name = customer_name
+            if email:
+                customer.email = email
+            if address:
+                customer.address = address
+            customer.save()
+
+        # ── Calculate total ──────────────────────────────────────
+        service_total = sum(float(s.service_price) for s in selected_services)
+        total_amount  = service_total + delivery_charge
+
+        # ── Create order ─────────────────────────────────────────
+        order = ServiceOrder_db.objects.create(
+            store                = store,
+            customer             = customer,
+            product_type         = product_type,
+            product_brand        = product_brand,
+            product_model        = product_model,
+            product_color        = product_color,
+            product_condition    = product_condition,
+            service              = selected_services.first(),   # legacy field
+            special_instructions = special_instructions,
+            total_amount         = total_amount,
+            pickup_date          = pickup_date,
+            delivery_date        = delivery_date,
+            delivery_type        = delivery_type,
+            delivery_city        = delivery_city,
+            delivery_address     = delivery_address,
+            delivery_charge      = delivery_charge,
+            order_status         = 'Pending',
+            order_type           = 'store',
+        )
+
+        # ── Create order items ────────────────────────────────────
+        for svc in selected_services:
+            ServiceOrderItem_db.objects.create(
+                order   = order,
+                service = svc,
+                price   = svc.service_price,
+            )
+
+        messages.success(request, f'Order {order.order_id} created successfully!')
+        return redirect('store_orders')
+
+    # ── GET ──────────────────────────────────────────────────────
+    return render(request, 'store/store_order_form.html', {
+        'services':            services,
+        'categories':          categories,
+        'selected_service_ids': [],
+    })
+
+
+# ─────────────────────────────────────────────
+# SALES
+# ─────────────────────────────────────────────
+@store_login_required
+def all_orders(request):
+    from django.db.models import Q, Sum
+    from django.core.paginator import Paginator
+
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+
+    active_status = request.GET.get('status', 'all')
+    query         = request.GET.get('q', '').strip()
+    from_date     = request.GET.get('from_date', '')
+    to_date       = request.GET.get('to_date', '')
+
+    orders = ServiceOrder_db.objects.filter(store=store).select_related('customer', 'service').order_by('-created_at')
+
+    if active_status != 'all':
+        orders = orders.filter(order_status=active_status)
+
+    if query:
+        orders = orders.filter(
+            Q(order_id__icontains=query) |
+            Q(customer__customer_name__icontains=query) |
+            Q(customer__phone__icontains=query)
+        )
+
+    if from_date:
+        orders = orders.filter(created_at__date__gte=from_date)
+
+    if to_date:
+        orders = orders.filter(created_at__date__lte=to_date)
+
+    all_store_orders = ServiceOrder_db.objects.filter(store=store)
+    total_revenue    = all_store_orders.aggregate(total=Sum('total_amount'))['total'] or 0
+    total_orders     = all_store_orders.count()
+    pending_count    = all_store_orders.filter(order_status='Pending').count()
+    delivered_count  = all_store_orders.filter(order_status='Delivered').count()
+
+    paginator   = Paginator(orders, 15)
+    page_number = request.GET.get('page')
+    orders      = paginator.get_page(page_number)
+
+    return render(request, 'store/store_all_orders.html', {
+        'orders':          orders,
+        'active_status':   active_status,
+        'query':           query,
+        'from_date':       from_date,
+        'to_date':         to_date,
+        'total_revenue':   total_revenue,
+        'total_orders':    total_orders,
+        'pending_count':   pending_count,
+        'delivered_count': delivered_count,
+    })
+
+
+@store_login_required
+def store_orderss(request):
+    from django.db.models import Q, Sum
+    from django.core.paginator import Paginator
+
+    store_id = request.session.get("store_id")
+    store    = Store_db.objects.get(id=store_id)
+
+    active_status = request.GET.get("status", "all")
+    query         = request.GET.get("q", "").strip()
+    from_date     = request.GET.get("from_date", "")
+    to_date       = request.GET.get("to_date", "")
+
+    orders = ServiceOrder_db.objects.filter(
+        store=store, order_type="store"
+    ).select_related("customer", "service", "service__category").order_by("-created_at")
+
+    if active_status != "all":
+        orders = orders.filter(order_status=active_status)
+
+    if query:
+        orders = orders.filter(
+            Q(order_id__icontains=query) |
+            Q(customer__customer_name__icontains=query) |
+            Q(customer__phone__icontains=query)
+        )
+
+    if from_date:
+        orders = orders.filter(created_at__date__gte=from_date)
+
+    if to_date:
+        orders = orders.filter(created_at__date__lte=to_date)
+
+    base_qs         = ServiceOrder_db.objects.filter(store=store, order_type="store")
+    total_revenue   = base_qs.aggregate(total=Sum("total_amount"))["total"] or 0
+    total_orders    = base_qs.count()
+    pending_count   = base_qs.filter(order_status="Pending").count()
+    delivered_count = base_qs.filter(order_status="Delivered").count()
+
+    paginator   = Paginator(orders, 15)
+    page_number = request.GET.get("page")
+    orders      = paginator.get_page(page_number)
+
+    return render(request, "store/store_orders.html", {
+        "orders":          orders,
+        "active_status":   active_status,
+        "query":           query,
+        "from_date":       from_date,
+        "to_date":         to_date,
+        "total_revenue":   total_revenue,
+        "total_orders":    total_orders,
+        "pending_count":   pending_count,
+        "delivered_count": delivered_count,
+    })
+
+
+@store_login_required
+def store_order_detail(request, order_id):
+    store_id = request.session.get("store_id")
+    store    = Store_db.objects.get(id=store_id)
+    order    = ServiceOrder_db.objects.select_related(
+        "customer", "service", "service__category"
+    ).prefetch_related(
+        "items__service", "items__service__category"
+    ).get(order_id=order_id, store=store)
+    return render(request, "store/store_order_detail.html", {"order": order})
+
+
+@store_login_required
+def store_update_order_status(request, order_id):
+    if request.method == "POST":
+        store_id = request.session.get("store_id")
+        store    = Store_db.objects.get(id=store_id)
+        order    = ServiceOrder_db.objects.get(order_id=order_id, store=store)
+        new_status = request.POST.get("status")
+        valid = ["Pending", "Processing", "Ready", "Delivered", "Cancelled"]
+        if new_status in valid:
+            order.order_status = new_status
+            order.save()
+            messages.success(request, f"Order {order.order_id} marked as {new_status}.")
+        else:
+            messages.error(request, "Invalid status.")
+    return redirect("store_order_detail", order_id=order_id)
+
+
+# ─────────────────────────────────────────────
+# EDIT ORDER — multi-service
+# ─────────────────────────────────────────────
+@store_login_required
+def store_edit_order(request, order_id):
+    store_id   = request.session.get('store_id')
+    store      = Store_db.objects.get(id=store_id)
+    order      = ServiceOrder_db.objects.select_related(
+        'customer', 'service', 'service__category'
+    ).prefetch_related(
+        'items__service'
+    ).get(order_id=order_id, store=store)
+
+    services   = Service_db.objects.filter(status=True).select_related('category')
+    categories = Category_db.objects.filter(status='active').order_by('category_name')
+
+    # Current service IDs attached to this order
+    current_service_ids = list(order.items.values_list('service_id', flat=True))
+    # Fallback: if no items yet (old orders), use legacy service field
+    if not current_service_ids and order.service_id:
+        current_service_ids = [order.service_id]
+
+    if request.method == 'POST':
+
+        # ── Customer fields ──────────────────────────────────────
+        customer_name = request.POST.get('customer_name', '').strip()
+        phone         = request.POST.get('phone', '').strip()
+        email         = request.POST.get('email', '').strip() or None
+        address       = request.POST.get('address', '').strip() or None
+
+        # ── Product fields ───────────────────────────────────────
+        product_type      = request.POST.get('product_type', '').strip()
+        product_brand     = request.POST.get('product_brand', '').strip() or None
+        product_model     = request.POST.get('product_model', '').strip() or None
+        product_color     = request.POST.get('product_color', '').strip() or None
+        product_condition = request.POST.get('product_condition', '').strip() or None
+
+        # ── Service fields — MULTIPLE ────────────────────────────
+        service_ids          = request.POST.getlist('service_id')
+        special_instructions = request.POST.get('special_instructions', '').strip() or None
+
+        # ── Date fields ──────────────────────────────────────────
+        pickup_date   = request.POST.get('pickup_date') or None
+        delivery_date = request.POST.get('delivery_date') or None
+
+        # ── Delivery fields ──────────────────────────────────────
+        delivery_type    = request.POST.get('delivery_type', 'store')
+        delivery_city    = request.POST.get('delivery_city', '').strip() or None
+        delivery_address = request.POST.get('delivery_address', '').strip() or None
+
+        try:
+            delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
+        except ValueError:
+            delivery_charge = 0.00
+
+        # ── Validation ───────────────────────────────────────────
+        errors = []
+
+        if not customer_name:
+            errors.append('Customer name is required.')
+
+        if not phone or len(phone) != 10 or not phone.isdigit():
+            errors.append('A valid 10-digit phone number is required.')
+
+        if email:
+            import re
+            if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+                errors.append('Please enter a valid email address.')
+
+        if not product_type:
+            errors.append('Product category is required.')
+
+        if not service_ids:
+            errors.append('Please select at least one service.')
+
+        if not delivery_city:
+            errors.append('City is required.')
+
+        if delivery_type == 'home' and not delivery_address:
+            errors.append('Delivery address is required for home delivery.')
+
+        if errors:
+            for err in errors:
+                messages.error(request, err)
+            return render(request, 'store/store_edit_order.html', {
+                'order':               order,
+                'services':            services,
+                'categories':          categories,
+                'selected_service_ids': [int(i) for i in service_ids],
+            })
+
+        # ── Fetch services ────────────────────────────────────────
+        selected_services = Service_db.objects.filter(id__in=service_ids)
+        if not selected_services.exists():
+            messages.error(request, 'Selected services are invalid.')
+            return render(request, 'store/store_edit_order.html', {
+                'order':               order,
+                'services':            services,
+                'categories':          categories,
+                'selected_service_ids': current_service_ids,
+            })
+
+        # ── Update customer ──────────────────────────────────────
+        customer = order.customer
+
+        if customer.phone != phone:
+            existing = Customer_db.objects.filter(store=store, phone=phone).exclude(id=customer.id).first()
+            if existing:
+                order.customer = existing
+                customer = existing
+            else:
+                customer.phone = phone
+
+        customer.customer_name = customer_name
+        if email:
+            customer.email = email
+        if address:
+            customer.address = address
+        customer.save()
+
+        # ── Calculate total ──────────────────────────────────────
+        service_total = sum(float(s.service_price) for s in selected_services)
+        total_amount  = service_total + delivery_charge
+
+        # ── Update order ─────────────────────────────────────────
+        order.customer             = customer
+        order.product_type         = product_type
+        order.product_brand        = product_brand
+        order.product_model        = product_model
+        order.product_color        = product_color
+        order.product_condition    = product_condition
+        order.service              = selected_services.first()  # legacy field
+        order.special_instructions = special_instructions
+        order.total_amount         = total_amount
+        order.pickup_date          = pickup_date
+        order.delivery_date        = delivery_date
+        order.delivery_type        = delivery_type
+        order.delivery_city        = delivery_city
+        order.delivery_address     = delivery_address
+        order.delivery_charge      = delivery_charge
+        order.save()
+
+        # ── Replace order items ───────────────────────────────────
+        order.items.all().delete()
+        for svc in selected_services:
+            ServiceOrderItem_db.objects.create(
+                order   = order,
+                service = svc,
+                price   = svc.service_price,
+            )
+
+        messages.success(request, f'Order {order.order_id} updated successfully.')
+        return redirect('store_order_detail', order_id=order.order_id)
+
+    # ── GET ──────────────────────────────────────────────────────
+    return render(request, 'store/store_edit_order.html', {
+        'order':               order,
+        'services':            services,
+        'categories':          categories,
+        'selected_service_ids': current_service_ids,
+    })
+
+    # ─────────────────────────────────────────────
+# CUSTOMER LIST
+# ─────────────────────────────────────────────
+@store_login_required
+def store_customers(request):
+    store_id   = request.session.get('store_id')
+    store      = Store_db.objects.get(id=store_id)
+    active_tab = request.GET.get('tab', 'all')
+    query      = request.GET.get('q', '').strip()
+
+    # Base queryset — annotate total spent and order count
+    customers = Customer_db.objects.filter(store=store).annotate(
+        actual_total_spent=Sum('orders__total_amount'),
+        order_count=Count('orders'),
+        last_seen=Max('orders__created_at'),
+    ).order_by('-last_seen')
+
+    # Tab filtering
+    thirty_days_ago = timezone.now() - timedelta(days=30)
+    if active_tab == 'new':
+        customers = customers.filter(created_at__gte=thirty_days_ago)
+    elif active_tab == 'returning':
+        customers = customers.filter(order_count__gt=1)
+
+    # Search
+    if query:
+        customers = customers.filter(
+            Q(customer_name__icontains=query) |
+            Q(email__icontains=query) |
+            Q(phone__icontains=query) |
+            Q(address__icontains=query)
+        )
+
+    # Stats for header cards
+    total_customers    = Customer_db.objects.filter(store=store).count()
+    new_this_month     = Customer_db.objects.filter(store=store, created_at__gte=thirty_days_ago).count()
+    returning_count    = Customer_db.objects.filter(store=store).annotate(
+        oc=Count('orders')
+    ).filter(oc__gt=1).count()
+    total_revenue      = ServiceOrder_db.objects.filter(store=store).aggregate(
+        t=Sum('total_amount')
+    )['t'] or 0
+
+    paginator   = Paginator(customers, 15)
+    page_number = request.GET.get('page')
+    customers   = paginator.get_page(page_number)
+
+    return render(request, 'store/store_customers.html', {
+        'customers':        customers,
+        'active_tab':       active_tab,
+        'query':            query,
+        'total_customers':  total_customers,
+        'new_this_month':   new_this_month,
+        'returning_count':  returning_count,
+        'total_revenue':    total_revenue,
+    })
+
+
+# ─────────────────────────────────────────────
+# CUSTOMER DETAIL
+# ─────────────────────────────────────────────
+@store_login_required
+def store_customer_detail(request, customer_id):
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+    customer = get_object_or_404(Customer_db, id=customer_id, store=store)
+
+    orders = ServiceOrder_db.objects.filter(
+        store=store, customer=customer
+    ).prefetch_related('items__service').order_by('-created_at')
+
+    total_spent    = orders.aggregate(t=Sum('total_amount'))['t'] or 0
+    total_orders   = orders.count()
+    pending_orders = orders.filter(order_status='Pending').count()
+    completed      = orders.filter(order_status='Delivered').count()
+
+    paginator   = Paginator(orders, 10)
+    page_number = request.GET.get('page')
+    orders_page = paginator.get_page(page_number)
+
+    return render(request, 'store/store_customer_detail.html', {
+        'customer':      customer,
+        'orders':        orders_page,
+        'total_spent':   total_spent,
+        'total_orders':  total_orders,
+        'pending_orders': pending_orders,
+        'completed':     completed,
+    })
+
+# ─────────────────────────────────────────────
+# ORDER REPORT
+# ─────────────────────────────────────────────
+@store_login_required
+def store_order_report(request):
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+
+    # ── Filters from GET ─────────────────────
+    date_range     = request.GET.get('date_range', 'all')
+    payment_status = request.GET.get('payment_status', '')
+    order_status   = request.GET.get('order_status', '')
+    start_date     = request.GET.get('start_date', '')
+    end_date       = request.GET.get('end_date', '')
+    search         = request.GET.get('search', '').strip()
+
+    orders_qs = ServiceOrder_db.objects.filter(store=store).select_related(
+        'customer', 'service'
+    ).prefetch_related('items__service').order_by('-created_at')
+
+    # ── Date filtering ────────────────────────
+    today = timezone.now().date()
+
+    if start_date or end_date:
+        # Explicit date range overrides dropdown
+        if start_date:
+            orders_qs = orders_qs.filter(created_at__date__gte=start_date)
+        if end_date:
+            orders_qs = orders_qs.filter(created_at__date__lte=end_date)
+    else:
+        if date_range == 'today':
+            orders_qs = orders_qs.filter(created_at__date=today)
+        elif date_range == '7d':
+            orders_qs = orders_qs.filter(created_at__date__gte=today - timedelta(days=7))
+        elif date_range == '30d':
+            orders_qs = orders_qs.filter(created_at__date__gte=today - timedelta(days=30))
+
+    # ── Order status filter ───────────────────
+    if order_status:
+        orders_qs = orders_qs.filter(order_status=order_status)
+
+    # ── Search ────────────────────────────────
+    if search:
+        orders_qs = orders_qs.filter(
+            Q(order_id__icontains=search) |
+            Q(customer__customer_name__icontains=search) |
+            Q(customer__phone__icontains=search) |
+            Q(product_type__icontains=search)
+        )
+
+    # ── Build order rows with payment info ────
+    # Since we don't have a Payment model yet, we derive payment status
+    # from order_status: Delivered = Paid, else Pending.
+    # Replace this logic when you add a Payment model.
+    order_rows = []
+    for order in orders_qs:
+        total      = float(order.total_amount or 0)
+        # Simple derivation — swap for real payment data when available
+        if order.order_status == 'Delivered':
+            amount_paid = total
+        elif order.order_status == 'Cancelled':
+            amount_paid = 0.0
+        else:
+            amount_paid = 0.0
+
+        balance_due = round(total - amount_paid, 2)
+
+        # Derive payment label
+        if balance_due <= 0 and total > 0:
+            pay_label = 'Paid'
+        elif amount_paid > 0:
+            pay_label = 'Advance'
+        else:
+            pay_label = 'Pending'
+
+        # Apply payment_status filter
+        if payment_status and pay_label != payment_status:
+            continue
+
+        # Services summary
+        items = order.items.all()
+        if items:
+            services_str = ', '.join(
+                i.service.get_service_name_display() for i in items if i.service
+            )
+        elif order.service:
+            services_str = order.service.get_service_name_display()
+        else:
+            services_str = '—'
+
+        order_rows.append({
+            'order_id':    order.order_id,
+            'customer':    order.customer,
+            'product_type': order.product_type,
+            'services_str': services_str,
+            'order_status': order.order_status,
+            'pay_label':   pay_label,
+            'total':       total,
+            'amount_paid': amount_paid,
+            'balance_due': balance_due,
+            'date':        order.created_at,
+            'delivery_type': order.delivery_type,
+        })
+
+    # ── KPIs (based on filtered rows) ────────
+    total_revenue = sum(r['total'] for r in order_rows)
+    total_paid    = sum(r['amount_paid'] for r in order_rows)
+    total_balance = sum(r['balance_due'] for r in order_rows)
+    total_orders  = len(order_rows)
+
+    kpis = {
+        'total_revenue': total_revenue,
+        'total_paid':    total_paid,
+        'total_balance': total_balance,
+        'total_orders':  total_orders,
+    }
+
+    return render(request, 'store/store_order_report.html', {
+        'orders':         order_rows,
+        'kpis':           kpis,
+        'date_range':     date_range,
+        'payment_status': payment_status,
+        'order_status':   order_status,
+        'start_date':     start_date,
+        'end_date':       end_date,
+        'search':         search,
+    })

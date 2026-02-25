@@ -1,0 +1,103 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}Collection Points{% endblock %}
+
+{% block content %}
+
+<div class="mb-3">
+    <ul class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="#">MANAGEMENT</a></li>
+        <li class="breadcrumb-item active">COLLECTION POINTS</li>
+    </ul>
+    <h1 class="page-header mb-0">Collection Points</h1>
+    <p class="text-muted fw-semibold mb-0">All collection points under your service centre</p>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <div class="input-group mb-4">
+            <div class="flex-fill position-relative">
+                <div class="input-group">
+                    <input type="text" id="tableSearch" class="form-control ps-35px"
+                           placeholder="Search by name, code, operator or location...">
+                    <div class="input-group-text position-absolute top-0 bottom-0 bg-none border-0" style="z-index:1020;">
+                        <i class="fa fa-search opacity-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" id="mainTable">
+                <thead>
+                    <tr>
+                        <th class="border-top-0 pt-0 pb-2">Collection Point</th>
+                        <th class="border-top-0 pt-0 pb-2">Type</th>
+                        <th class="border-top-0 pt-0 pb-2">Linked Store</th>
+                        <th class="border-top-0 pt-0 pb-2">Operator</th>
+                        <th class="border-top-0 pt-0 pb-2">Location</th>
+                        <th class="border-top-0 pt-0 pb-2">Status</th>
+                        <th class="border-top-0 pt-0 pb-2">Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cp in collection_points %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="w-35px h-35px d-flex align-items-center justify-content-center bg-light rounded me-2">
+                                    <i class="fa fa-location-dot text-muted small"></i>
+                                </div>
+                                <div>
+                                    <div class="text-primary fw-semibold">{{ cp.collection_point_name }}</div>
+                                    <div class="small text-muted">{{ cp.collection_point_code }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if cp.point_type == 'store' %}
+                                <span class="badge bg-primary bg-opacity-15 text-primary px-2 py-1">Store</span>
+                            {% else %}
+                                <span class="badge bg-info bg-opacity-15 text-info px-2 py-1">Independent</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ cp.store.store_name|default:"—" }}</td>
+                        <td>
+                            <div class="small text-dark fw-semibold">{{ cp.operator_full_name }}</div>
+                            <div class="small text-muted">{{ cp.operator_phone }}</div>
+                        </td>
+                        <td class="text-body-tertiary small">{{ cp.location }}</td>
+                        <td>
+                            {% if cp.status == 'active' %}
+                                <span class="badge bg-success bg-opacity-15 text-success px-2 py-1">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-15 text-secondary px-2 py-1">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-body-tertiary small">{{ cp.created_at|date:"d M Y" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <div class="text-muted mb-1"><i class="fa fa-location-dot fa-2x opacity-25"></i></div>
+                            <p class="text-muted mb-0">No collection points found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.getElementById('tableSearch').addEventListener('keyup', function () {
+    const filter = this.value.toLowerCase();
+    document.querySelectorAll('#mainTable tbody tr').forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(filter) ? '' : 'none';
+    });
+});
+</script>
+{% endblock %}

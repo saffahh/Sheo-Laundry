@@ -1,123 +1,133 @@
 <!DOCTYPE html>
 {% load static %}
-<html lang="en-US" dir="ltr" data-navigation-type="default">
+<html lang="en">
+
 <head>
     <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Service Centre | TAYVOR</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TAYVOR — Service Centre Login</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'admin/images/favicon-32x32.png' %}">
-    <script src="{% static 'admin/js/simplebar.min.js' %}"></script>
-    <script src="{% static 'admin/js/config.js' %}"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
-    <link href="{% static 'admin/css/simplebar.min.css' %}" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'admin/css/line.css' %}">
-    <link href="{% static 'admin/css/theme-rtl.min.css' %}" type="text/css" rel="stylesheet" id="style-rtl">
-    <link href="{% static 'admin/css/theme.min.css' %}"     type="text/css" rel="stylesheet" id="style-default">
-    <link href="{% static 'admin/css/user-rtl.min.css' %}"  type="text/css" rel="stylesheet" id="user-style-rtl">
-    <link href="{% static 'admin/css/user.min.css' %}"      type="text/css" rel="stylesheet" id="user-style-default">
-    <script>
-        var phoenixIsRTL = window.config.config.phoenixIsRTL;
-        if (phoenixIsRTL) {
-            document.getElementById('style-default').setAttribute('disabled', true);
-            document.getElementById('user-style-default').setAttribute('disabled', true);
-            document.querySelector('html').setAttribute('dir', 'rtl');
-        } else {
-            document.getElementById('style-rtl').setAttribute('disabled', true);
-            document.getElementById('user-style-rtl').setAttribute('disabled', true);
-        }
-    </script>
+    <meta name="description" content="Service Centre access portal">
+    <meta name="author" content="">
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'sc/images/favicon.ico' %}">
+
+    <link href="{% static 'sc/css/vendor.min.css' %}" rel="stylesheet">
+    <link href="{% static 'sc/css/app.min.css' %}" rel="stylesheet">
 </head>
+
 <body>
-<main class="main" id="top">
-    <div class="container">
-        <div class="row flex-center min-vh-100 py-5">
-            <div class="col-sm-10 col-md-8 col-lg-5 col-xl-5 col-xxl-3">
 
-                <a class="d-flex flex-center text-decoration-none mb-4" href="#">
-                    <div class="d-flex align-items-center fw-bolder fs-3">
-                        <img src="{% static 'admin/images/logo.png' %}" alt="tayvor" width="40">
+    <div id="app" class="app app-full-height app-without-header">
+        <div class="login">
+            <div class="login-content">
+                <form action="{% url 'sc_login' %}" method="POST" name="login_form">
+                    {% csrf_token %}
+
+                    <div class="text-center">
+                        <img src="{% static 'admin/images/logo.png' %}" alt="TAYVOR Logo" width="50">
                     </div>
-                </a>
-
-                <div class="text-center mb-7">
-                    <h3 class="text-body-highlight">Service Centre Login</h3>
-                    <p class="text-body-tertiary">Sign in to manage your service centre</p>
+                    <h1 class="text-center">Service Centre Sign In</h1>
+                    <div class="text-muted text-center mb-4">
+                        Please enter your service centre credentials to continue.
+                    </div>
 
                     {% if error %}
-                    <div id="alertMsg" class="alert alert-danger py-2 fs-9 mb-0">
-                        Invalid username or password.
+                    <div class="alert alert-danger border-0 mb-3">
+                        <i class="fa fa-exclamation-triangle me-2"></i> Invalid username or password.
                     </div>
-                    <script>
-                        document.addEventListener("DOMContentLoaded", function () {
-                            setTimeout(function () {
-                                var el = document.getElementById("alertMsg");
-                                if (el) { el.style.transition = "opacity 0.5s"; el.style.opacity = "0"; }
-                            }, 3000);
-                        });
-                    </script>
                     {% endif %}
 
                     {% if inactive %}
-                    <div class="alert alert-warning py-2 fs-9 mb-0">
-                        Your account is inactive. Please contact the administrator.
+                    <div class="alert alert-warning border-0 mb-3">
+                        <i class="fa fa-exclamation-triangle me-2"></i> Your account is inactive. Please contact admin.
                     </div>
                     {% endif %}
-                </div>
 
-                <div class="position-relative">
-                    <hr class="bg-body-secondary mt-4 mb-4">
-                    <div class="divider-content-center">use your credentials</div>
-                </div>
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} border-0 mb-3">
+                        <i class="fa fa-exclamation-triangle me-2"></i> {{ message }}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
 
-                <form method="POST" action="{% url 'sc_login' %}">
-                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" name="username" class="form-control form-control-lg fs-15px"
+                            placeholder="Enter username" required autofocus>
+                    </div>
 
-                    <div class="mb-3 text-start">
-                        <label class="form-label" for="username">Username</label>
-                        <div class="form-icon-container">
-                            <input class="form-control form-icon-input" id="username" name="username"
-                                   type="text" placeholder="e.g. SC001" autofocus required>
-                            <span class="fas fa-user text-body fs-9 form-icon"></span>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <div class="position-relative">
+                            <input type="password" name="password" id="passwordInput"
+                                class="form-control form-control-lg fs-15px pe-5"
+                                placeholder="Enter password" required>
+                            <span class="position-absolute top-50 end-0 translate-middle-y me-3"
+                                style="cursor:pointer; z-index:10;" onclick="togglePassword()">
+                                <i class="fa fa-eye text-muted" id="eyeIcon"></i>
+                            </span>
                         </div>
                     </div>
 
-                    <div class="mb-3 text-start">
-                        <label class="form-label" for="password">Password</label>
-                        <div class="form-icon-container" data-password="data-password">
-                            <input class="form-control form-icon-input pe-6" id="password" name="password"
-                                   type="password" placeholder="Password"
-                                   data-password-input="data-password-input" required>
-                            <span class="fas fa-key text-body fs-9 form-icon"></span>
-                            <button class="btn px-3 py-0 h-100 position-absolute top-0 end-0 fs-7 text-body-tertiary"
-                                    type="button" data-password-toggle="data-password-toggle">
-                                <span class="uil uil-eye show"></span>
-                                <span class="uil uil-eye-slash hide"></span>
-                            </button>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="remember_me" id="rememberMe">
+                            <label class="form-check-label fw-500" for="rememberMe">Remember me</label>
                         </div>
                     </div>
 
-                    <div class="row flex-between-center mb-5">
-                        <div class="col-auto">
-                            <div class="form-check mb-0">
-                                <input class="form-check-input" id="rememberMe" type="checkbox" checked>
-                                <label class="form-check-label mb-0" for="rememberMe">Remember me</label>
-                            </div>
-                        </div>
-                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg d-block w-100 fw-500 mb-3">Sign In</button>
 
-                    <button type="submit" class="btn btn-primary w-100 mb-3">Sign In</button>
                 </form>
+            </div>
+        </div>
 
+        <a href="#" data-click="scroll-top" class="btn-scroll-top fade"><i class="fa fa-arrow-up"></i></a>
+
+        <div class="theme-panel">
+            <a href="javascript:;" data-click="theme-panel-expand" class="theme-collapse-btn">
+                <i class="fa fa-cog"></i>
+            </a>
+            <div class="theme-panel-content">
+                <ul class="theme-list clearfix">
+                    <li class="active">
+                        <a href="javascript:;" class="bg-blue" data-theme="" data-click="theme-selector"
+                            data-bs-toggle="tooltip" data-bs-title="Default">&nbsp;</a>
+                    </li>
+                    <li>
+                        <a href="javascript:;" class="bg-teal" data-theme="theme-teal" data-click="theme-selector"
+                            data-bs-toggle="tooltip" data-bs-title="Teal">&nbsp;</a>
+                    </li>
+                </ul>
+                <hr class="mb-0">
+                <div class="row mt-10px pt-3px">
+                    <div class="col-9 control-label text-body-emphasis fw-bold">Dark Mode</div>
+                    <div class="col-3 d-flex">
+                        <div class="form-check form-switch ms-auto mb-0">
+                            <input type="checkbox" class="form-check-input" name="app-theme-dark-mode"
+                                id="appThemeDarkMode" value="1">
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</main>
-<script src="{% static 'admin/js/popper.min.js' %}"></script>
-<script src="{% static 'admin/js/bootstrap.min.js' %}"></script>
-<script src="{% static 'admin/js/anchor.min.js' %}"></script>
-<script src="{% static 'admin/js/is.min.js' %}"></script>
-<script src="{% static 'admin/js/all.min.js' %}"></script>
-<script src="{% static 'admin/js/phoenix.js' %}"></script>
+
+    <script src="{% static 'sc/js/vendor.min.js' %}"></script>
+    <script src="{% static 'sc/js/app.min.js' %}"></script>
+    <script>
+        function togglePassword() {
+            const input = document.getElementById('passwordInput');
+            const icon  = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+    </script>
+
 </body>
 </html>

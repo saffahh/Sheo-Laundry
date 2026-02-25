@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'app',
     'store',
     'servicecentre',
+     'django.contrib.humanize',
     
 ]
 

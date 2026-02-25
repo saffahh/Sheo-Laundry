@@ -1,0 +1,345 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}Order {{ order.order_id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4">
+
+    <!-- ================= ORDER HEADER ================= -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <a href="{% url 'sc_all_orders' %}" class="btn btn-sm btn-outline-secondary mb-2">
+                <i class="fa fa-arrow-left me-1"></i> Back to Orders
+            </a>
+            <h4 class="fw-bold mb-0">Order {{ order.order_id }}</h4>
+            <small class="text-muted">Placed on {{ order.created_at|date:"d M Y, h:i A" }}</small>
+        </div>
+
+        <div class="d-flex gap-2">
+            <span class="badge p-2
+                {% if order.payment_status == 'Paid' %}bg-success
+                {% elif order.payment_status == 'Advance' %}bg-warning text-dark
+                {% elif order.payment_status == 'Failed' %}bg-danger
+                {% else %}bg-secondary{% endif %}">
+                {{ order.payment_status }}
+            </span>
+            <span class="badge p-2
+                {% if order.order_status == 'Delivered' %}bg-success
+                {% elif order.order_status == 'Processing' %}bg-warning text-dark
+                {% else %}bg-secondary{% endif %}">
+                {{ order.order_status }}
+            </span>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- ================= LEFT SIDE ================= -->
+        <div class="col-lg-8">
+
+            <!-- UPDATE STATUS -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold">Update Order</h6>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="#" class="row g-3">
+                        {% csrf_token %}
+                        <div class="col-md-6">
+                            <label class="fw-bold mb-1">Payment Status</label>
+                            <select name="payment_status" class="form-select" id="payment_status">
+                                <option value="Pending" {% if order.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="Paid" {% if order.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
+                                <option value="Advance" {% if order.payment_status == 'Advance' %}selected{% endif %}>Advance</option>
+                                <option value="Failed" {% if order.payment_status == 'Failed' %}selected{% endif %}>Failed</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6" id="advance_div" style="display:none;">
+                            <label class="fw-bold mb-1">Advance Amount</label>
+                            <input type="number" step="0.01" name="advance_amount" class="form-control" placeholder="Enter advance amount">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="fw-bold mb-1">Order Status</label>
+                            <select name="order_status" class="form-select">
+                                <option value="Pending" {% if order.order_status == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="Processing" {% if order.order_status == 'Processing' %}selected{% endif %}>Processing</option>
+                                <option value="Ready" {% if order.order_status == 'Ready' %}selected{% endif %}>Ready</option>
+                                <option value="Delivered" {% if order.order_status == 'Delivered' %}selected{% endif %}>Delivered</option>
+                                <option value="Cancelled" {% if order.order_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="fw-bold mb-1">Order Notes</label>
+                            <textarea name="notes" class="form-control" rows="3">{{ order.notes }}</textarea>
+                        </div>
+
+                        <div class="col-12 text-end">
+                            <button type="submit" class="btn btn-dark px-4">Update Status</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ORDER ITEMS -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold">Order Items ({{ order_items.count }})</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr class="small text-uppercase text-muted">
+                                    <th class="ps-4">Image</th>
+                                    <th>Service / Product</th>
+                                    <th>Unit Price</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-end pe-4">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order_items %}
+                                <tr>
+                                    <td class="ps-4">
+                                        {% if item.image %}
+                                            <img src="{{ item.image.url }}" class="rounded shadow-sm border"
+                                                 style="width:60px;height:60px;object-fit:cover;">
+                                        {% else %}
+                                            <div class="bg-light rounded border d-flex align-items-center justify-content-center"
+                                                 style="width:60px;height:60px;">
+                                                <i class="fa fa-image text-muted"></i>
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">{{ item.name }}</div>
+                                        {% if item.category %}
+                                            <small class="text-muted">{{ item.category }}</small>
+                                        {% endif %}
+                                        {% if item.notes %}
+                                            <div class="mt-2 p-2 rounded small text-muted"
+                                                 style="background:#fff9e6; border-left:3px solid #ffc107;">
+                                                <strong>Notes:</strong> {{ item.notes }}
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                    <td>₹{{ item.price|floatformat:2 }}</td>
+                                    <td class="text-center">{{ item.quantity }}</td>
+                                    <td class="text-end pe-4 fw-bold">₹{{ item.total_price|floatformat:2 }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">No items found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PRICE SUMMARY -->
+                <div class="card-footer bg-white">
+                    <div class="col-md-5 ms-auto">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal</span>
+                            <span>₹{{ subtotal|default:"0.00" }}</span>
+                        </div>
+                        {% if discount > 0 %}
+                        <div class="d-flex justify-content-between text-primary mb-2">
+                            <span>Discount</span>
+                            <span>-₹{{ discount }}</span>
+                        </div>
+                        {% endif %}
+                        {% if delivery_charge > 0 %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Delivery Charge</span>
+                            <span>₹{{ delivery_charge }}</span>
+                        </div>
+                        {% endif %}
+                        {% if amount_paid > 0 %}
+                        <div class="d-flex justify-content-between text-success mb-2">
+                            <span>Paid / Advance</span>
+                            <span>{% if balance_due == 0 %}Fully Paid{% else %}₹{{ amount_paid }}{% endif %}</span>
+                        </div>
+                        {% endif %}
+                        <hr>
+                        <div class="d-flex justify-content-between fw-bold fs-6">
+                            <span>Total</span>
+                            <span>₹{{ order.total|default:"0.00"|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between fw-bold mt-1">
+                            <span>Pending Amount</span>
+                            <span class="{% if balance_due == 0 %}text-success{% else %}text-danger{% endif %}">
+                                ₹{{ balance_due|default:"0.00" }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATUS HISTORY -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold">Order Status History</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Date</th>
+                                    <th>Payment</th>
+                                    <th>Order Status</th>
+                                    <th>Note</th>
+                                    <th>Updated By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in status_logs %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ log.created_at|date:"d M Y H:i" }}</td>
+                                    <td>{{ log.payment_status }}</td>
+                                    <td>{{ log.order_status }}</td>
+                                    <td>{{ log.note|default:"-" }}</td>
+                                    <td>{{ log.updated_by }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-3">No status updates yet</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================= RIGHT SIDE ================= -->
+        <div class="col-lg-4">
+
+            <!-- SOURCE INFO (Store or Collection Point) -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    {% if order.store %}
+                        <h6 class="fw-bold mb-3 text-uppercase small text-muted">Store</h6>
+                        <p class="mb-1 fw-bold">{{ order.store.store_name }}</p>
+                        <p class="mb-1 small text-muted"><i class="fa fa-id-badge me-2"></i>{{ order.store.store_code }}</p>
+                        <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.store.owner_phone }}</p>
+                        <p class="mb-0 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.store.location }}</p>
+                    {% elif order.collection_point %}
+                        <h6 class="fw-bold mb-3 text-uppercase small text-muted">Collection Point</h6>
+                        <p class="mb-1 fw-bold">{{ order.collection_point.collection_point_name }}</p>
+                        <p class="mb-1 small text-muted"><i class="fa fa-id-badge me-2"></i>{{ order.collection_point.collection_point_code }}</p>
+                        <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.collection_point.operator_phone }}</p>
+                        <p class="mb-0 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.collection_point.location }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- CUSTOMER INFO -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">Customer Information</h6>
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-light rounded-circle p-2 me-3 d-flex align-items-center justify-content-center"
+                             style="width:42px; height:42px; flex-shrink:0;">
+                            <i class="fa fa-user text-dark"></i>
+                        </div>
+                        <div>
+                            <p class="mb-0 fw-bold">{{ order.customer_name|default:"—" }}</p>
+                            <small class="text-muted">{{ order.customer_email|default:"No email" }}</small>
+                        </div>
+                    </div>
+                    <p class="mb-1 small"><i class="fa fa-phone me-2 text-muted"></i>{{ order.customer_phone|default:"—" }}</p>
+                    {% if order.city %}
+                    <p class="mb-1 small"><i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.city }}</p>
+                    {% endif %}
+                    {% if order.address %}
+                    <p class="small text-muted ps-4 mb-0">{{ order.address }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- DELIVERY INFO -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">Delivery Info</h6>
+                    <p class="mb-1 fw-bold small">
+                        <i class="fa fa-shipping-fast me-2 text-muted"></i>
+                        {{ order.delivery_method|default:"Standard Delivery" }}
+                    </p>
+                    {% if order.estimated_delivery %}
+                    <p class="mb-0 small text-muted">
+                        <i class="fa fa-calendar me-2"></i>Est. {{ order.estimated_delivery|date:"d M Y" }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- CALL CUSTOMER -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Call Customer</h6>
+                    <form method="POST" action="#">
+                        {% csrf_token %}
+                        <select name="call_status" class="form-select mb-2">
+                            <option>Calling</option>
+                            <option>Connected</option>
+                            <option>Not Answered</option>
+                            <option>Busy</option>
+                        </select>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fa fa-phone me-1"></i> Log Call
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- CALL HISTORY -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-bold">Call History</div>
+                <div class="card-body p-2">
+                    <table class="table table-sm mb-0">
+                        {% for log in call_logs %}
+                        <tr>
+                            <td>{{ log.call_status }}</td>
+                            <td class="text-end text-muted small">{{ log.called_at|date:"d M H:i" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td class="text-center text-muted py-2">No calls logged</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .card { border-radius: 12px; }
+</style>
+
+<script>
+    const paymentStatus = document.getElementById('payment_status');
+    const advanceDiv = document.getElementById('advance_div');
+
+    function toggleAdvance() {
+        advanceDiv.style.display = paymentStatus.value === 'Advance' ? 'block' : 'none';
+    }
+
+    toggleAdvance();
+    paymentStatus.addEventListener('change', toggleAdvance);
+</script>
+
+{% endblock %}

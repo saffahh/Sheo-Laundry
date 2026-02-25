@@ -1,0 +1,639 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block title %}New Service Order{% endblock %}
+
+{% block content %}
+
+<style>
+    .form-section {
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 20px;
+        border: none;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .form-section-title {
+        font-size: 14px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: #64748b;
+        margin-bottom: 18px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #f1f5f9;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .form-section-title i { color: #3b82f6; font-size: 15px; }
+    .form-label { font-weight: 600; font-size: 13px; color: #374151; margin-bottom: 5px; }
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1.5px solid #e2e8f0;
+        font-size: 14px;
+        padding: 9px 12px;
+        transition: border-color 0.2s;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+    }
+    .form-control.is-invalid { border-color: #ef4444; }
+    .form-control.is-valid   { border-color: #22c55e; }
+    .invalid-feedback { font-size: 12px; color: #ef4444; display: none; margin-top: 4px; }
+    .form-control.is-invalid ~ .invalid-feedback { display: block; }
+
+    /* Customer mode toggle */
+    .customer-mode-toggle { display: flex; gap: 10px; margin-bottom: 18px; }
+    .mode-btn {
+        flex: 1; padding: 10px 14px; border-radius: 8px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .mode-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
+
+    /* Customer lookup status */
+    #lookup-status { font-size: 13px; margin-top: 6px; min-height: 20px; }
+    .lookup-found    { color: #16a34a; }
+    .lookup-notfound { color: #dc2626; }
+    .lookup-loading  { color: #94a3b8; }
+    .auto-filled { background: #f0fdf4 !important; border-color: #86efac !important; }
+
+    /* Service cards — checkbox style */
+    .service-card {
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+        display: block;
+    }
+    .service-card:hover   { border-color: #3b82f6; background: #f8fbff; }
+    .service-card.selected { border-color: #3b82f6; background: #eff6ff; }
+    .service-card.selected::after {
+        content: '\f00c';
+        font-family: 'Font Awesome 5 Free';
+        font-weight: 900;
+        position: absolute;
+        top: 8px; right: 10px;
+        color: #3b82f6; font-size: 13px;
+    }
+    .service-card input[type="checkbox"] { display: none; }
+    .service-price-tag  { font-size: 15px; font-weight: 700; color: #2563eb; }
+    .service-name-label { font-weight: 600; font-size: 14px; color: #1e293b; }
+    .service-desc       { font-size: 12px; color: #94a3b8; }
+    .service-no-results { border: 2px dashed #e2e8f0; border-radius: 10px; }
+
+    /* Delivery type toggle */
+    .delivery-type-wrap { display: flex; gap: 10px; margin-bottom: 18px; }
+    .delivery-btn {
+        flex: 1; padding: 12px 14px; border-radius: 10px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .delivery-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
+    .delivery-btn i { display: block; font-size: 20px; margin-bottom: 6px; }
+
+    /* Summary */
+    .summary-row {
+        display: flex; justify-content: space-between;
+        margin-bottom: 8px; font-size: 13px;
+    }
+    .summary-row .label { color: #94a3b8; }
+    .summary-row .value { font-weight: 600; color: #1e293b; }
+    .summary-total {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-top: 10px; padding-top: 12px; border-top: 2px solid #f1f5f9;
+    }
+
+    /* Selected services list in summary */
+    #summary-services-list { list-style: none; padding: 0; margin: 0; }
+    #summary-services-list li {
+        display: flex; justify-content: space-between;
+        font-size: 13px; padding: 5px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    #summary-services-list li:last-child { border-bottom: none; }
+    #summary-services-list .svc-name  { color: #374151; font-weight: 500; }
+    #summary-services-list .svc-price { color: #2563eb; font-weight: 600; }
+
+    .service-error { color: #ef4444; font-size: 13px; margin-top: 8px; display: none; }
+    .service-error.visible { display: block; }
+</style>
+
+<div class="p-3">
+
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h4 class="fw-bold mb-0">New Service Order</h4>
+            <p class="text-muted mb-0" style="font-size:13px;">Fill in the details to create a new service order.</p>
+        </div>
+        <a href="{% url 'store_orders' %}" class="btn btn-light fw-600" style="font-size:13px;">
+            <i class="fa fa-arrow-left me-2"></i> Back to Orders
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} border-0 mb-3">
+            <i class="fa fa-exclamation-triangle me-2"></i> {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="{% url 'store_order_form' %}" id="orderForm" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="delivery_type" id="input_delivery_type" value="store">
+
+        <div class="row g-3">
+            <div class="col-xl-8">
+
+                <!-- ── CUSTOMER INFORMATION ── -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-user"></i> Customer Information</div>
+
+                    <div class="customer-mode-toggle">
+                        <div class="mode-btn active" id="btn-new" onclick="setMode('new')">
+                            <i class="fa fa-user-plus me-1"></i> New Customer
+                        </div>
+                        <div class="mode-btn" id="btn-existing" onclick="setMode('existing')">
+                            <i class="fa fa-search me-1"></i> Existing Customer
+                        </div>
+                    </div>
+
+                    <div id="lookup-section" style="display:none;" class="mb-3">
+                        <label class="form-label">Enter Phone Number to Lookup</label>
+                        <div class="input-group">
+                            <input type="tel" id="lookup-phone" class="form-control" maxlength="10"
+                                   placeholder="10-digit mobile number"
+                                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); handleLookup(this.value)">
+                            <span class="input-group-text bg-white" style="border-left:0;">
+                                <i class="fa fa-search text-muted"></i>
+                            </span>
+                        </div>
+                        <div id="lookup-status"></div>
+                    </div>
+
+                    <div class="row g-3" id="customer-fields">
+                        <div class="col-md-6">
+                            <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" name="customer_name" id="field-name" class="form-control"
+                                   placeholder="e.g. John Doe" required
+                                   value="{{ form_data.customer_name|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                            <input type="tel" name="phone" id="field-phone" class="form-control"
+                                   placeholder="10-digit number" required maxlength="10"
+                                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); validatePhone(this)"
+                                   value="{{ form_data.phone|default:'' }}">
+                            <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" id="field-email" class="form-control"
+                                   placeholder="e.g. john@email.com"
+                                   oninput="validateEmail(this)"
+                                   value="{{ form_data.email|default:'' }}">
+                            <div class="invalid-feedback">Please enter a valid email address.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Address</label>
+                            <input type="text" name="address" id="field-address" class="form-control"
+                                   placeholder="Customer address"
+                                   value="{{ form_data.address|default:'' }}">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── PRODUCT DETAILS ── -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-shoe-prints"></i> Product Details</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Product Category <span class="text-danger">*</span></label>
+                            <select name="product_type" class="form-select" required>
+                                <option value="" disabled selected>Select category</option>
+                                {% for category in categories %}
+                                <option value="{{ category.category_name }}"
+                                    {% if form_data.product_type == category.category_name %}selected{% endif %}>
+                                    {{ category.category_name }}
+                                </option>
+                                {% empty %}
+                                <option disabled>No categories found</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Brand</label>
+                            <input type="text" name="product_brand" class="form-control"
+                                   placeholder="e.g. Nike, Adidas"
+                                   value="{{ form_data.product_brand|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Model</label>
+                            <input type="text" name="product_model" class="form-control"
+                                   placeholder="e.g. Air Max 90"
+                                   value="{{ form_data.product_model|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Color</label>
+                            <input type="text" name="product_color" class="form-control"
+                                   placeholder="e.g. White, Black"
+                                   value="{{ form_data.product_color|default:'' }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Condition / Notes</label>
+                            <textarea name="product_condition" class="form-control" rows="2"
+                                      placeholder="Describe the current condition of the product...">{{ form_data.product_condition|default:'' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── SERVICE SELECTION (multi-checkbox) ── -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fa fa-concierge-bell"></i> Select Services
+                        <span class="ms-auto badge bg-primary" id="service-count-badge" style="display:none;"></span>
+                    </div>
+                    <p class="text-muted mb-3" style="font-size:12px;">
+                        <i class="fa fa-info-circle me-1"></i> You can select multiple services for this order.
+                    </p>
+
+                    {% if services %}
+                        <div class="row g-2">
+                            {% for service in services %}
+                            <div class="col-md-6">
+                                <label class="service-card w-100" id="card-{{ service.id }}">
+                                    <input type="checkbox" name="service_id" value="{{ service.id }}"
+                                           data-price="{{ service.service_price }}"
+                                           data-name="{{ service.get_service_name_display }}"
+                                           data-time="{{ service.estimated_time }}"
+                                           {% if service.id|stringformat:"s" in selected_service_ids %}checked{% endif %}>
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <div class="service-name-label">{{ service.get_service_name_display }}</div>
+                                            <div class="service-desc">{{ service.category.category_name }} &bull; {{ service.estimated_time }}</div>
+                                        </div>
+                                        <div class="service-price-tag">₹{{ service.service_price }}</div>
+                                    </div>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted service-no-results">
+                            <i class="fa fa-exclamation-circle fa-2x mb-2 d-block opacity-25"></i>
+                            No active services found.
+                        </div>
+                    {% endif %}
+
+                    <div class="service-error" id="service-error">
+                        <i class="fa fa-exclamation-circle me-1"></i> Please select at least one service.
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label">Special Instructions</label>
+                        <textarea name="special_instructions" class="form-control" rows="2"
+                                  placeholder="Any special requests or instructions...">{{ form_data.special_instructions|default:'' }}</textarea>
+                    </div>
+                </div>
+
+                <!-- ── DELIVERY SECTION ── -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-truck"></i> Delivery Details</div>
+
+                    <div class="delivery-type-wrap">
+                        <div class="delivery-btn active" id="delivery-store" onclick="setDelivery('store')">
+                            <i class="fa fa-store"></i> Store Pickup
+                        </div>
+                        <div class="delivery-btn" id="delivery-home" onclick="setDelivery('home')">
+                            <i class="fa fa-home"></i> Home Delivery
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">City <span class="text-danger">*</span></label>
+                        <input type="text" name="delivery_city" id="delivery_city" class="form-control"
+                               placeholder="e.g. Mumbai" required
+                               value="{{ form_data.delivery_city|default:'' }}">
+                    </div>
+
+                    <div id="home-address-section" style="display:none;">
+                        <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
+                        <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2"
+                                  placeholder="Full delivery address...">{{ form_data.delivery_address|default:'' }}</textarea>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ── RIGHT COLUMN ── -->
+            <div class="col-xl-4">
+
+                <!-- Dates -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-calendar-alt"></i> Dates</div>
+                    <div class="mb-3">
+                        <label class="form-label">Pickup Date</label>
+                        <input type="date" name="pickup_date" id="pickup_date" class="form-control"
+                               value="{{ form_data.pickup_date|default:'' }}"
+                               onchange="autoSetDeliveryDate()">
+                    </div>
+                    <div>
+                        <label class="form-label">Expected Delivery Date</label>
+                        <input type="date" name="delivery_date" id="delivery_date" class="form-control"
+                               value="{{ form_data.delivery_date|default:'' }}">
+                        <div class="mt-1" style="font-size:12px; color:#94a3b8;" id="delivery-date-hint"></div>
+                    </div>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
+
+                    <!-- Dynamic selected services breakdown -->
+                    <div id="summary-services-section" style="display:none; margin-bottom:10px;">
+                        <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
+                        <ul id="summary-services-list"></ul>
+                    </div>
+
+                    <div class="summary-row" id="no-service-row">
+                        <span class="label">Services</span>
+                        <span class="value" id="summary-service-empty">— None selected</span>
+                    </div>
+
+                    <div class="summary-row mt-1">
+                        <span class="label">Services Total</span>
+                        <span class="value" id="summary-price">₹0.00</span>
+                    </div>
+
+                    <div class="summary-row align-items-center mt-2">
+                        <span class="label">Delivery Charge (₹)</span>
+                        <div style="width:110px;">
+                            <input type="number" name="delivery_charge" id="delivery_charge"
+                                   class="form-control form-control-sm text-end"
+                                   placeholder="0.00" min="0" step="0.01" value="0"
+                                   oninput="updateTotal()">
+                        </div>
+                    </div>
+
+                    <div class="summary-total">
+                        <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
+                        <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="form-section">
+                    <button type="submit" class="btn btn-primary w-100 fw-bold py-2"
+                            style="border-radius:8px; font-size:15px;">
+                        <i class="fa fa-check-circle me-2"></i> Place Order
+                    </button>
+                    <a href="{% url 'store_home' %}" class="btn btn-light w-100 mt-2 fw-600">Cancel</a>
+                </div>
+
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+// ─── Service data from Django ─────────────────────────────────────────────────
+const serviceData = {
+    {% for service in services %}
+    "{{ service.id }}": {
+        name:  "{{ service.get_service_name_display }}",
+        price: {{ service.service_price }},
+        time:  "{{ service.estimated_time }}"
+    },
+    {% endfor %}
+};
+
+// ─── Globals ──────────────────────────────────────────────────────────────────
+let selectedServicePrice = 0;
+let lookupTimer = null;
+let currentMode = 'new';
+
+// ─── Customer Mode ─────────────────────────────────────────────────────────────
+function setMode(mode) {
+    currentMode = mode;
+    document.getElementById('btn-new').classList.toggle('active', mode === 'new');
+    document.getElementById('btn-existing').classList.toggle('active', mode === 'existing');
+    document.getElementById('lookup-section').style.display = mode === 'existing' ? 'block' : 'none';
+
+    if (mode === 'new') {
+        clearCustomerFields(false);
+        document.getElementById('lookup-status').innerHTML = '';
+        document.getElementById('lookup-phone').value = '';
+    } else {
+        clearCustomerFields(true);
+    }
+}
+
+function clearCustomerFields(lock) {
+    ['field-name','field-phone','field-email','field-address'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('auto-filled','is-valid','is-invalid');
+        el.readOnly = lock;
+    });
+}
+
+// ─── Phone Lookup ─────────────────────────────────────────────────────────────
+function handleLookup(phone) {
+    const statusEl = document.getElementById('lookup-status');
+    clearTimeout(lookupTimer);
+    if (phone.length < 10) { statusEl.innerHTML = ''; clearCustomerFields(true); return; }
+    statusEl.innerHTML = '<span class="lookup-loading"><i class="fa fa-spinner fa-spin me-1"></i> Searching...</span>';
+
+    lookupTimer = setTimeout(() => {
+        fetch(`/store/customer-lookup/?phone=${phone}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(r => r.json())
+        .then(data => {
+            if (data.found) {
+                statusEl.innerHTML = `<span class="lookup-found"><i class="fa fa-check-circle me-1"></i> Customer found: <strong>${data.customer_name}</strong></span>`;
+                fillCustomerFields(data);
+            } else {
+                statusEl.innerHTML = `<span class="lookup-notfound"><i class="fa fa-times-circle me-1"></i> Not found — will be registered as new.</span>`;
+                clearCustomerFields(false);
+                document.getElementById('field-phone').value = phone;
+            }
+        })
+        .catch(() => { statusEl.innerHTML = '<span class="lookup-notfound">Lookup failed. Try again.</span>'; });
+    }, 500);
+}
+
+function fillCustomerFields(data) {
+    const map = { 'field-name': data.customer_name||'', 'field-phone': data.phone||'', 'field-email': data.email||'', 'field-address': data.address||'' };
+    Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        el.value = val; el.readOnly = true; el.classList.add('auto-filled');
+    });
+}
+
+// ─── Validation helpers ───────────────────────────────────────────────────────
+function validatePhone(input) {
+    const val = input.value.replace(/\D/g, '');
+    input.classList.toggle('is-valid',   val.length === 10);
+    input.classList.toggle('is-invalid', val.length > 0 && val.length !== 10);
+}
+
+function validateEmail(input) {
+    const val = input.value.trim();
+    if (!val) { input.classList.remove('is-valid','is-invalid'); return true; }
+    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    input.classList.toggle('is-valid', ok);
+    input.classList.toggle('is-invalid', !ok);
+    return ok;
+}
+
+// ─── Service Selection (multi-checkbox) ──────────────────────────────────────
+function updateSummary() {
+    const checked = document.querySelectorAll('input[name="service_id"]:checked');
+    const listEl  = document.getElementById('summary-services-list');
+    const svcSect = document.getElementById('summary-services-section');
+    const noSvcRow = document.getElementById('no-service-row');
+    const badge   = document.getElementById('service-count-badge');
+
+    listEl.innerHTML = '';
+    selectedServicePrice = 0;
+
+    if (checked.length === 0) {
+        svcSect.style.display  = 'none';
+        noSvcRow.style.display = 'flex';
+        badge.style.display    = 'none';
+        document.getElementById('summary-price').innerText = '₹0.00';
+        updateTotal();
+        return;
+    }
+
+    checked.forEach(cb => {
+        const d = serviceData[cb.value];
+        if (!d) return;
+        selectedServicePrice += d.price;
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="svc-name">${d.name}</span><span class="svc-price">₹${d.price.toFixed(2)}</span>`;
+        listEl.appendChild(li);
+    });
+
+    svcSect.style.display  = 'block';
+    noSvcRow.style.display = 'none';
+    badge.style.display    = 'inline-block';
+    badge.textContent      = checked.length + ' selected';
+    document.getElementById('summary-price').innerText = '₹' + selectedServicePrice.toFixed(2);
+    updateTotal();
+}
+
+// Attach checkbox listeners
+document.querySelectorAll('input[name="service_id"]').forEach(cb => {
+    // Init state on page load
+    if (cb.checked) cb.closest('.service-card').classList.add('selected');
+
+    cb.addEventListener('change', function () {
+        this.closest('.service-card').classList.toggle('selected', this.checked);
+        document.getElementById('service-error').classList.remove('visible');
+        updateSummary();
+    });
+});
+
+// Init summary on load
+updateSummary();
+
+// ─── Auto Delivery Date ───────────────────────────────────────────────────────
+function autoSetDeliveryDate(estimatedTime) {
+    const pickupInput = document.getElementById('pickup_date');
+    if (!pickupInput.value) return;
+
+    if (!estimatedTime) {
+        // Use first checked service's time as reference
+        const checked = document.querySelector('input[name="service_id"]:checked');
+        if (checked) estimatedTime = serviceData[checked.value]?.time;
+    }
+    if (!estimatedTime) return;
+
+    let days = 0;
+    const dayMatch  = estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i);
+    const hourMatch = estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
+
+    if (dayMatch) {
+        days = dayMatch[2] ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2) : parseInt(dayMatch[1]);
+    } else if (hourMatch) {
+        const hours = hourMatch[2] ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2) : parseInt(hourMatch[1]);
+        days = Math.ceil(hours / 24);
+    }
+
+    if (days > 0) {
+        const pickup = new Date(pickupInput.value);
+        pickup.setDate(pickup.getDate() + days);
+        const yyyy = pickup.getFullYear();
+        const mm   = String(pickup.getMonth() + 1).padStart(2, '0');
+        const dd   = String(pickup.getDate()).padStart(2, '0');
+        document.getElementById('delivery_date').value = `${yyyy}-${mm}-${dd}`;
+        document.getElementById('delivery-date-hint').innerText = `Auto-set based on estimated time: ${estimatedTime}`;
+    }
+}
+
+document.getElementById('delivery_date').addEventListener('input', () => {
+    document.getElementById('delivery-date-hint').innerText = 'Manually set';
+});
+
+// ─── Delivery Type ────────────────────────────────────────────────────────────
+function setDelivery(type) {
+    document.getElementById('input_delivery_type').value = type;
+    document.getElementById('delivery-store').classList.toggle('active', type === 'store');
+    document.getElementById('delivery-home').classList.toggle('active',  type === 'home');
+    const homeSection  = document.getElementById('home-address-section');
+    const addressField = document.getElementById('delivery_address');
+    homeSection.style.display = type === 'home' ? 'block' : 'none';
+    addressField.required     = type === 'home';
+}
+
+// ─── Total Calculation ────────────────────────────────────────────────────────
+function updateTotal() {
+    const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
+    document.getElementById('summary-total').innerText = '₹' + (selectedServicePrice + charge).toFixed(2);
+}
+
+// ─── Form Submission Validation ───────────────────────────────────────────────
+document.getElementById('orderForm').addEventListener('submit', function (e) {
+    let valid = true;
+
+    // Phone
+    const phoneField = document.getElementById('field-phone');
+    if (currentMode === 'new' && phoneField.value.replace(/\D/g,'').length !== 10) {
+        phoneField.classList.add('is-invalid');
+        valid = false;
+    }
+
+    // Email
+    const emailField = document.getElementById('field-email');
+    if (emailField.value.trim() !== '' && !validateEmail(emailField)) valid = false;
+
+    // Services — at least one required
+    const checkedServices = document.querySelectorAll('input[name="service_id"]:checked');
+    if (checkedServices.length === 0) {
+        document.getElementById('service-error').classList.add('visible');
+        document.querySelector('.form-section:has(input[name="service_id"])').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        valid = false;
+    }
+
+    // Home delivery address
+    if (document.getElementById('input_delivery_type').value === 'home') {
+        const addr = document.getElementById('delivery_address').value.trim();
+        if (!addr) {
+            document.getElementById('delivery_address').classList.add('is-invalid');
+            valid = false;
+        }
+    }
+
+    if (!valid) e.preventDefault();
+});
+</script>
+
+{% endblock %}

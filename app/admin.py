@@ -6,6 +6,8 @@ from .models import (
     Service_db,
     Store_db,
     Category_db,
+    Customer_db,
+    ServiceOrder_db,
 
 )
 
@@ -14,6 +16,8 @@ admin.site.register(Service_db)
 admin.site.register(ServiceCentre_db)
 admin.site.register(Store_db)
 admin.site.register(Category_db)
+admin.site.register(Customer_db)
+admin.site.register(ServiceOrder_db)
 
 
 # Register your models here.
