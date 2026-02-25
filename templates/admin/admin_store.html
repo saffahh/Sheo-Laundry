@@ -1,0 +1,300 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item active">Stores</li>
+  </ol>
+</nav>
+
+<div class="mb-5">
+  <h2 class="text-bold text-body-emphasis">Stores</h2>
+  <p class="text-body-tertiary">Manage stores under service centres.</p>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<div id="members" data-list='{"valueNames":["owner","store","centre","email","mobile","location"],"page":10,"pagination":true}'>
+  <div class="row align-items-center justify-content-between g-3 mb-4">
+    <div class="col col-auto">
+      <div class="search-box">
+        <form class="position-relative">
+          <input class="form-control search-input search" type="search" placeholder="Search stores" aria-label="Search" />
+          <span class="fas fa-search search-box-icon"></span>
+        </form>
+      </div>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addStoreModal">
+        <span class="fas fa-plus me-2"></span>Add Store
+      </button>
+    </div>
+  </div>
+
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+    <div class="table-responsive scrollbar ms-n1 ps-1">
+      <table class="table table-sm fs-9 mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="sort align-middle ps-3" data-sort="owner" style="min-width: 200px">OWNER NAME</th>
+            <th class="sort align-middle" data-sort="store" style="min-width: 180px">STORE NAME</th>
+            <th class="sort align-middle" data-sort="centre" style="min-width: 200px">SERVICE CENTRE</th>
+            <th class="sort align-middle" data-sort="email" style="min-width: 200px">EMAIL</th>
+            <th class="sort align-middle" data-sort="mobile" style="min-width: 150px">PHONE</th>
+            <th class="sort align-middle" data-sort="location" style="min-width: 150px">LOCATION</th>
+            <th class="sort align-middle" style="min-width: 100px">STATUS</th>
+            <th class="sort align-middle" style="min-width: 150px">CREDENTIALS</th>
+            <th class="sort align-middle text-center pe-0" style="min-width: 150px">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody id="members-table-body" class="list">
+          {% for store in stores %}
+          <tr class="hover-actions-trigger position-static">
+            <td class="owner align-middle white-space-nowrap ps-3 py-3">
+              <div class="d-flex align-items-center">
+                <div class="avatar avatar-m">
+                  <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                    <span>{{ store.owner_full_name|slice:":1" }}</span>
+                  </div>
+                </div>
+                <p class="mb-0 ms-3 fw-bold text-body-emphasis">{{ store.owner_full_name }}</p>
+              </div>
+            </td>
+            <td class="store align-middle white-space-nowrap py-3">
+              <span class="fw-semibold text-body-highlight">{{ store.store_name }}</span>
+            </td>
+            <td class="centre align-middle white-space-nowrap py-3">
+              <span class="fw-semibold text-body-highlight">{{ store.service_centre.service_centre_name }}</span>
+            </td>
+            <td class="email align-middle white-space-nowrap py-3">
+              <a class="fw-semibold text-body-highlight" href="mailto:{{ store.owner_email }}">{{ store.owner_email }}</a>
+            </td>
+            <td class="mobile align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ store.owner_phone }}</span>
+            </td>
+            <td class="location align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ store.location }}</span>
+            </td>
+            <td class="align-middle white-space-nowrap py-3">
+              {% if store.status == 'active' %}
+                <span class="badge badge-phoenix badge-phoenix-success">Active</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-danger">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="align-middle white-space-nowrap py-3">
+              <button type="button" class="btn btn-sm btn-outline-primary ms-2"
+                onclick="copyCredentials('{{ store.username }}', '{{ store.password }}')">
+                copy <i class="fas fa-copy"></i>
+              </button>
+            </td>
+            <td class="align-middle text-center white-space-nowrap pe-0 py-3">
+              <div class="d-flex justify-content-center gap-2">
+                <button class="btn btn-sm btn-phoenix-warning px-2" type="button"
+                  data-bs-toggle="modal" data-bs-target="#editStoreModal{{ store.id }}">
+                  <span class="fas fa-edit"></span>
+                </button>
+                <button class="btn btn-sm btn-phoenix-danger px-2"
+                  onclick="confirmDelete('{% url 'delete_store' store.id %}')">
+                  <span class="fas fa-trash"></span>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Edit Store Modal -->
+          <div class="modal fade" id="editStoreModal{{ store.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+              <div class="modal-content">
+                <form method="POST" action="{% url 'update_store' store.id %}">
+                  {% csrf_token %}
+                  <div class="modal-header border-0 px-4 pt-4">
+                    <h4 class="mb-0">Edit Store: {{ store.store_name }}</h4>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body px-4">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Owner Name</label>
+                        <input type="text" name="owner_full_name" class="form-control" value="{{ store.owner_full_name }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Email</label>
+                        <input type="email" name="owner_email" class="form-control" value="{{ store.owner_email }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Phone</label>
+                        <input type="text" name="owner_phone" class="form-control" value="{{ store.owner_phone }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Store Name</label>
+                        <input type="text" name="store_name" class="form-control" value="{{ store.store_name }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Location</label>
+                        <input type="text" name="location" class="form-control" value="{{ store.location }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Status</label>
+                        <select name="status" class="form-select">
+                          <option value="active" {% if store.status == 'active' %}selected{% endif %}>Active</option>
+                          <option value="inactive" {% if store.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                      </div>
+                      <div class="col-12">
+                        <label class="fw-bold mb-2">Address</label>
+                        <textarea name="address" class="form-control" rows="2">{{ store.address }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-0 px-4 pb-4">
+                    <button class="btn btn-link text-danger" type="button" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-warning text-white" type="submit">Update Store</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          {% empty %}
+          <tr>
+            <td colspan="9" class="text-center py-5">No stores found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Store Modal -->
+<div class="modal fade" id="addStoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border">
+      <div class="modal-header px-4 pt-4 border-0">
+        <h4 class="mb-0">Add New Store</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'add_store' %}">
+        {% csrf_token %}
+        <div class="modal-body px-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Owner Name</label>
+              <input class="form-control" type="text" name="owner_full_name" placeholder="Full name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Email</label>
+              <input class="form-control" type="email" name="owner_email" placeholder="email@example.com" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Phone</label>
+              <input class="form-control" type="tel" name="owner_phone" placeholder="Phone number" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Store Name</label>
+              <input class="form-control" type="text" name="store_name" placeholder="Store name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Service Centre</label>
+              <select class="form-select" name="service_centre" required>
+                <option value="" disabled selected>Select service centre</option>
+                {% for centre in service_centres %}
+                <option value="{{ centre.id }}">{{ centre.service_centre_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Location</label>
+              <input class="form-control" type="text" name="location" placeholder="City / Area" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">Address</label>
+              <textarea class="form-control" name="address" rows="2" placeholder="Full address"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button type="button" class="btn btn-link text-danger" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-5">Create Store</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  function copyCredentials(username, password) {
+    const text = `Username: ${username}\nPassword: ${password}`;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(showCopiedToast).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      document.execCommand('copy') ? showCopiedToast() : alert("Copy failed. Please copy manually:\n\n" + text);
+    } catch (err) {
+      alert("Copy failed: " + err);
+    }
+    document.body.removeChild(textarea);
+  }
+
+  function showCopiedToast() {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: "Credentials copied!",
+      showConfirmButton: false,
+      timer: 2000,
+      timerProgressBar: true
+    });
+  }
+
+  function confirmDelete(url) {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "This store will be permanently removed!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      confirmButtonText: "Yes, Delete",
+      cancelButtonText: "Cancel",
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = url;
+      }
+    });
+  }
+</script>
+
+{% endblock %}

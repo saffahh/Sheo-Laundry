@@ -1,0 +1,370 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item active">Collection Points</li>
+  </ol>
+</nav>
+
+<div class="mb-5">
+  <h2 class="text-bold text-body-emphasis">Collection Points</h2>
+  <p class="text-body-tertiary">Manage collection points attached to stores or operating independently.</p>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<div id="members" data-list='{"valueNames":["operator","point","store","centre","email","mobile","location","type"],"page":10,"pagination":true}'>
+  <div class="row align-items-center justify-content-between g-3 mb-4">
+    <div class="col col-auto">
+      <div class="search-box">
+        <form class="position-relative">
+          <input class="form-control search-input search" type="search" placeholder="Search collection points" aria-label="Search" />
+          <span class="fas fa-search search-box-icon"></span>
+        </form>
+      </div>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addCollectionPointModal">
+        <span class="fas fa-plus me-2"></span>Add Collection Point
+      </button>
+    </div>
+  </div>
+
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+    <div class="table-responsive scrollbar ms-n1 ps-1">
+      <table class="table table-sm fs-9 mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="sort align-middle ps-3" data-sort="operator" style="min-width: 200px">OPERATOR NAME</th>
+            <th class="sort align-middle" data-sort="point" style="min-width: 180px">POINT NAME</th>
+            <th class="sort align-middle" data-sort="type" style="min-width: 130px">TYPE</th>
+            <th class="sort align-middle" data-sort="store" style="min-width: 180px">STORE</th>
+            <th class="sort align-middle" data-sort="centre" style="min-width: 200px">SERVICE CENTRE</th>
+            <th class="sort align-middle" data-sort="email" style="min-width: 200px">EMAIL</th>
+            <th class="sort align-middle" data-sort="mobile" style="min-width: 150px">PHONE</th>
+            <th class="sort align-middle" data-sort="location" style="min-width: 150px">LOCATION</th>
+            <th class="sort align-middle" style="min-width: 100px">STATUS</th>
+            <th class="sort align-middle" style="min-width: 150px">CREDENTIALS</th>
+            <th class="sort align-middle text-center pe-0" style="min-width: 150px">ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody id="members-table-body" class="list">
+          {% for cp in collection_points %}
+          <tr class="hover-actions-trigger position-static">
+            <td class="operator align-middle white-space-nowrap ps-3 py-3">
+              <div class="d-flex align-items-center">
+                <div class="avatar avatar-m">
+                  <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                    <span>{{ cp.operator_full_name|slice:":1" }}</span>
+                  </div>
+                </div>
+                <p class="mb-0 ms-3 fw-bold text-body-emphasis">{{ cp.operator_full_name }}</p>
+              </div>
+            </td>
+            <td class="point align-middle white-space-nowrap py-3">
+              <span class="fw-semibold text-body-highlight">{{ cp.collection_point_name }}</span>
+            </td>
+            <td class="type align-middle white-space-nowrap py-3">
+              {% if cp.point_type == 'store' %}
+                <span class="badge badge-phoenix badge-phoenix-primary">Store</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-warning">Independent</span>
+              {% endif %}
+            </td>
+            <td class="store align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ cp.store.store_name|default:"—" }}</span>
+            </td>
+            <td class="centre align-middle white-space-nowrap py-3">
+              <span class="fw-semibold text-body-highlight">{{ cp.service_centre.service_centre_name|default:"—" }}</span>
+            </td>
+            <td class="email align-middle white-space-nowrap py-3">
+              <a class="fw-semibold text-body-highlight" href="mailto:{{ cp.operator_email }}">{{ cp.operator_email }}</a>
+            </td>
+            <td class="mobile align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ cp.operator_phone }}</span>
+            </td>
+            <td class="location align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ cp.location }}</span>
+            </td>
+            <td class="align-middle white-space-nowrap py-3">
+              {% if cp.status == 'active' %}
+                <span class="badge badge-phoenix badge-phoenix-success">Active</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-danger">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="align-middle white-space-nowrap py-3">
+              <button type="button" class="btn btn-sm btn-outline-primary ms-2"
+                onclick="copyCredentials('{{ cp.username }}', '{{ cp.password }}')">
+                copy <i class="fas fa-copy"></i>
+              </button>
+            </td>
+            <td class="align-middle text-center white-space-nowrap pe-0 py-3">
+              <div class="d-flex justify-content-center gap-2">
+                <button class="btn btn-sm btn-phoenix-warning px-2" type="button"
+                  data-bs-toggle="modal" data-bs-target="#editCPModal{{ cp.id }}">
+                  <span class="fas fa-edit"></span>
+                </button>
+                <button class="btn btn-sm btn-phoenix-danger px-2"
+                  onclick="confirmDelete('{% url 'delete_collection_point' cp.id %}')">
+                  <span class="fas fa-trash"></span>
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Edit Collection Point Modal -->
+          <div class="modal fade" id="editCPModal{{ cp.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+              <div class="modal-content">
+                <form method="POST" action="{% url 'update_collection_point' cp.id %}">
+                  {% csrf_token %}
+                  <div class="modal-header border-0 px-4 pt-4">
+                    <h4 class="mb-0">Edit Collection Point: {{ cp.collection_point_name }}</h4>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body px-4">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Operator Name</label>
+                        <input type="text" name="operator_full_name" class="form-control" value="{{ cp.operator_full_name }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Operator Email</label>
+                        <input type="email" name="operator_email" class="form-control" value="{{ cp.operator_email }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Operator Phone</label>
+                        <input type="text" name="operator_phone" class="form-control" value="{{ cp.operator_phone }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Collection Point Name</label>
+                        <input type="text" name="collection_point_name" class="form-control" value="{{ cp.collection_point_name }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Point Type</label>
+                        <select name="point_type" class="form-select" onchange="toggleEditFields(this, {{ cp.id }})">
+                          <option value="store" {% if cp.point_type == 'store' %}selected{% endif %}>Store</option>
+                          <option value="independent" {% if cp.point_type == 'independent' %}selected{% endif %}>Independent</option>
+                        </select>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Status</label>
+                        <select name="status" class="form-select">
+                          <option value="active" {% if cp.status == 'active' %}selected{% endif %}>Active</option>
+                          <option value="inactive" {% if cp.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+                      </div>
+
+                      <!-- Store field (shown when type = store) -->
+                      <div class="col-md-6 edit-store-field-{{ cp.id }}" {% if cp.point_type != 'store' %}style="display:none"{% endif %}>
+                        <label class="fw-bold mb-2">Store</label>
+                        <select name="store" class="form-select">
+                          <option value="" disabled>Select store</option>
+                          {% for store in stores %}
+                          <option value="{{ store.id }}" {% if cp.store_id == store.id %}selected{% endif %}>{{ store.store_name }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+
+                      <!-- Service Centre field (always shown, required for independent) -->
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Service Centre</label>
+                        <select name="service_centre" class="form-select">
+                          <option value="" disabled>Select service centre</option>
+                          {% for centre in service_centres %}
+                          <option value="{{ centre.id }}" {% if cp.service_centre_id == centre.id %}selected{% endif %}>{{ centre.service_centre_name }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Location</label>
+                        <input type="text" name="location" class="form-control" value="{{ cp.location }}" required>
+                      </div>
+                      <div class="col-12">
+                        <label class="fw-bold mb-2">Address</label>
+                        <textarea name="address" class="form-control" rows="2">{{ cp.address }}</textarea>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-0 px-4 pb-4">
+                    <button class="btn btn-link text-danger" type="button" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-warning text-white" type="submit">Update Collection Point</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          {% empty %}
+          <tr>
+            <td colspan="11" class="text-center py-5">No collection points found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Collection Point Modal -->
+<div class="modal fade" id="addCollectionPointModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border">
+      <div class="modal-header px-4 pt-4 border-0">
+        <h4 class="mb-0">Add New Collection Point</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{% url 'add_collection_point' %}">
+        {% csrf_token %}
+        <div class="modal-body px-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Operator Name</label>
+              <input class="form-control" type="text" name="operator_full_name" placeholder="Full name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Operator Email</label>
+              <input class="form-control" type="email" name="operator_email" placeholder="email@example.com" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Operator Phone</label>
+              <input class="form-control" type="tel" name="operator_phone" placeholder="Phone number" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Collection Point Name</label>
+              <input class="form-control" type="text" name="collection_point_name" placeholder="Point name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Point Type</label>
+              <select class="form-select" name="point_type" id="addPointType" onchange="toggleAddFields()">
+                <option value="store">Store</option>
+                <option value="independent">Independent</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Service Centre</label>
+              <select class="form-select" name="service_centre">
+                <option value="" disabled selected>Select service centre</option>
+                {% for centre in service_centres %}
+                <option value="{{ centre.id }}">{{ centre.service_centre_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Store dropdown — shown only when type = store -->
+            <div class="col-md-6" id="addStoreField">
+              <label class="form-label fw-bold">Store</label>
+              <select class="form-select" name="store">
+                <option value="" disabled selected>Select store</option>
+                {% for store in stores %}
+                <option value="{{ store.id }}">{{ store.store_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Location</label>
+              <input class="form-control" type="text" name="location" placeholder="City / Area" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold">Address</label>
+              <textarea class="form-control" name="address" rows="2" placeholder="Full address"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button type="button" class="btn btn-link text-danger" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary px-5">Create Collection Point</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Show/hide Store field in Add modal based on type ──────────────────────
+  function toggleAddFields() {
+    const type = document.getElementById('addPointType').value;
+    const storeField = document.getElementById('addStoreField');
+    storeField.style.display = type === 'store' ? 'block' : 'none';
+  }
+
+  // ── Show/hide Store field in Edit modals ──────────────────────────────────
+  function toggleEditFields(select, cpId) {
+    const storeField = document.querySelector(`.edit-store-field-${cpId}`);
+    storeField.style.display = select.value === 'store' ? 'block' : 'none';
+  }
+
+  // ── Copy credentials ──────────────────────────────────────────────────────
+  function copyCredentials(username, password) {
+    const text = `Username: ${username}\nPassword: ${password}`;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(showCopiedToast).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      document.execCommand('copy') ? showCopiedToast() : alert("Copy failed. Please copy manually:\n\n" + text);
+    } catch (err) {
+      alert("Copy failed: " + err);
+    }
+    document.body.removeChild(textarea);
+  }
+
+  function showCopiedToast() {
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'success',
+      title: "Credentials copied!", showConfirmButton: false,
+      timer: 2000, timerProgressBar: true
+    });
+  }
+
+  // ── Delete confirmation ───────────────────────────────────────────────────
+  function confirmDelete(url) {
+    Swal.fire({
+      title: "Are you sure?",
+      text: "This collection point will be permanently removed!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      confirmButtonText: "Yes, Delete",
+      cancelButtonText: "Cancel",
+    }).then((result) => {
+      if (result.isConfirmed) window.location.href = url;
+    });
+  }
+</script>
+
+{% endblock %}

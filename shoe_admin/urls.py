@@ -25,5 +25,20 @@ urlpatterns = [
     path('services/delete/<int:service_id>/',  views.delete_service,  name='delete_service'),
     path('services/view/<int:service_id>/', views.view_service, name='view_service'),
 
+    path('stores/', views.stores_list, name='stores_list'),
+    path('stores/add/', views.add_store, name='add_store'),
+    path('stores/update/<int:store_id>/', views.update_store, name='update_store'),
+    path('stores/delete/<int:store_id>/', views.delete_store, name='delete_store'),
+
+    path('stores/', views.stores_list, name='stores_list'),
+    path('stores/add/', views.add_store, name='add_store'),
+    path('stores/update/<int:store_id>/', views.update_store, name='update_store'),
+    path('stores/delete/<int:store_id>/', views.delete_store, name='delete_store'),
+
+    path('collection-points/',               views.collection_points_list,    name='collection_points_list'),
+    path('collection-points/add/',           views.add_collection_point,      name='add_collection_point'),
+    path('collection-points/update/<int:cp_id>/', views.update_collection_point, name='update_collection_point'),
+    path('collection-points/delete/<int:cp_id>/', views.delete_collection_point, name='delete_collection_point'),
+
 
 ] 

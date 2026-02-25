@@ -2,34 +2,31 @@ import random
 import string
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from app.models import * 
+from app.models import *
 from .utils import generate_manager_id, generate_centre_code, generate_username, generate_password
+
 
 def home(request):
     return render(request, 'admin/admin_home.html')
 
 
-
 # ─────────────────────────────────────────────
-# LIST MANAGERS
+# MANAGERS
 # ─────────────────────────────────────────────
 def managers_list(request):
     managers = Managers_db.objects.filter(is_active=True).order_by('-created_at')
     return render(request, 'admin/admin_managers.html', {'managers': managers})
 
 
-# ─────────────────────────────────────────────
-# ADD MANAGER
-# ─────────────────────────────────────────────
 def add_manager(request):
     if request.method == 'POST':
-        full_name       = request.POST.get('full_name', '').strip()
-        email           = request.POST.get('email', '').strip()
-        phone           = request.POST.get('phone', '').strip()
-        date_of_birth   = request.POST.get('date_of_birth') or None
-        permissions     = ', '.join(request.POST.getlist('permissions'))
+        full_name     = request.POST.get('full_name', '').strip()
+        email         = request.POST.get('email', '').strip()
+        phone         = request.POST.get('phone', '').strip()
+        date_of_birth = request.POST.get('date_of_birth') or None
+        address       = request.POST.get('address', '').strip()
+        permissions   = ', '.join(request.POST.getlist('permissions'))
 
-        # Validation
         if not full_name or not email or not phone:
             messages.error(request, 'Name, email and phone are required.')
             return redirect('managers_list')
@@ -38,22 +35,21 @@ def add_manager(request):
             messages.error(request, 'A manager with this email already exists.')
             return redirect('managers_list')
 
-        # Auto-generate credentials
         username = generate_username(full_name)
         password = generate_password()
 
-        # Ensure username is unique
         while Managers_db.objects.filter(username=username).exists():
             username = generate_username(full_name)
 
         Managers_db.objects.create(
             manager_id    = generate_manager_id(),
             username      = username,
-            password      = password,          # store plain for copy-credential feature
+            password      = password,
             full_name     = full_name,
             email         = email,
             phone         = phone,
             date_of_birth = date_of_birth,
+            address       = address,
             permissions   = permissions,
         )
 
@@ -63,29 +59,31 @@ def add_manager(request):
     return redirect('managers_list')
 
 
-# ─────────────────────────────────────────────
-# UPDATE MANAGER
-# ─────────────────────────────────────────────
 def update_manager(request, manager_id):
     manager = get_object_or_404(Managers_db, id=manager_id)
 
     if request.method == 'POST':
-        full_name   = request.POST.get('full_name', '').strip()
-        email       = request.POST.get('email', '').strip()
-        permissions = ', '.join(request.POST.getlist('permissions'))
+        full_name     = request.POST.get('full_name', '').strip()
+        email         = request.POST.get('email', '').strip()
+        phone         = request.POST.get('phone', '').strip()
+        address       = request.POST.get('address', '').strip()
+        date_of_birth = request.POST.get('date_of_birth') or None
+        permissions   = ', '.join(request.POST.getlist('permissions'))
 
         if not full_name or not email:
             messages.error(request, 'Name and email are required.')
             return redirect('managers_list')
 
-        # Check email uniqueness excluding current manager
         if Managers_db.objects.filter(email=email).exclude(id=manager_id).exists():
             messages.error(request, 'Another manager already uses this email.')
             return redirect('managers_list')
 
-        manager.full_name   = full_name
-        manager.email       = email
-        manager.permissions = permissions
+        manager.full_name     = full_name
+        manager.email         = email
+        manager.phone         = phone
+        manager.address       = address
+        manager.date_of_birth = date_of_birth
+        manager.permissions   = permissions
         manager.save()
 
         messages.success(request, f'Manager "{full_name}" updated successfully.')
@@ -94,9 +92,6 @@ def update_manager(request, manager_id):
     return redirect('managers_list')
 
 
-# ─────────────────────────────────────────────
-# DELETE MANAGER  (soft delete)
-# ─────────────────────────────────────────────
 def delete_manager(request, manager_id):
     manager = get_object_or_404(Managers_db, id=manager_id)
     manager.is_active = False
@@ -106,19 +101,27 @@ def delete_manager(request, manager_id):
     return redirect('managers_list')
 
 
-# ------------------------------------------
-# SERVICE CENTER
-# -----------------------------------------
-
-
-# LIST
+# ─────────────────────────────────────────────
+# SERVICE CENTRES
+# ─────────────────────────────────────────────
 def service_centres_list(request):
     service_centres = ServiceCentre_db.objects.filter(is_active=True).order_by('-created_at')
     return render(request, 'admin/admin_service_center.html', {'service_centres': service_centres})
 
 
+def generate_sc_username():
+    """Generates sequential usernames: SC001, SC002, ..."""
+    last = ServiceCentre_db.objects.order_by('-id').first()
+    if last:
+        try:
+            num = int(last.username.replace('SC', '')) + 1
+        except ValueError:
+            num = ServiceCentre_db.objects.count() + 1
+    else:
+        num = 1
+    return f"SC{str(num).zfill(3)}"
 
-# ADD
+
 def add_service_centre(request):
     if request.method == 'POST':
         operator_full_name  = request.POST.get('operator_full_name', '').strip()
@@ -136,10 +139,7 @@ def add_service_centre(request):
             messages.error(request, 'A service centre with this email already exists.')
             return redirect('service_centres_list')
 
-        username = generate_username(operator_full_name)
-        while ServiceCentre_db.objects.filter(username=username).exists():
-            username = generate_username(operator_full_name)
-
+        username = generate_sc_username()
         password = generate_password()
 
         ServiceCentre_db.objects.create(
@@ -154,13 +154,12 @@ def add_service_centre(request):
             address             = address,
         )
 
-        messages.success(request, 'Service centre created successfully.')
+        messages.success(request, f'Service centre created successfully. Username: {username}')
         return redirect('service_centres_list')
 
     return redirect('service_centres_list')
 
 
-# UPDATE
 def update_service_centre(request, centre_id):
     centre = get_object_or_404(ServiceCentre_db, id=centre_id)
 
@@ -196,19 +195,18 @@ def update_service_centre(request, centre_id):
     return redirect('service_centres_list')
 
 
-# DELETE (soft)
 def delete_service_centre(request, centre_id):
     centre = get_object_or_404(ServiceCentre_db, id=centre_id)
     centre.is_active = False
-    centre.status = 'inactive'
+    centre.status    = 'inactive'
     centre.save()
     messages.success(request, f'Service centre "{centre.service_centre_name}" has been removed.')
     return redirect('service_centres_list')
 
-# -------------------------------
-# CATEGORIES
-# --------------------------------
 
+# ─────────────────────────────────────────────
+# CATEGORIES
+# ─────────────────────────────────────────────
 def categories_list(request):
     categories = Category_db.objects.all().order_by('-created_on')
     return render(request, 'admin/admin_categories.html', {'categories': categories})
@@ -262,7 +260,6 @@ def update_category(request, category_id):
             messages.error(request, 'Another category with this code already exists.')
             return redirect('categories_list')
 
-        # Reset slug so model regenerates it from new name
         category.category_name = category_name
         category.category_code = category_code
         category.status        = status
@@ -282,12 +279,9 @@ def delete_category(request, category_id):
     return redirect('categories_list')
 
 
-
-# ------------------------
+# ─────────────────────────────────────────────
 # SERVICES
-# -------------------------
-
-
+# ─────────────────────────────────────────────
 def services_list(request):
     services   = Service_db.objects.select_related('category').order_by('-created_at')
     categories = Category_db.objects.filter(status='active')
@@ -369,11 +363,261 @@ def delete_service(request, service_id):
     messages.success(request, f'Service "{service.get_service_name_display()}" has been deleted.')
     return redirect('services_list')
 
+
 def view_service(request, service_id):
     service    = get_object_or_404(Service_db, id=service_id)
     categories = Category_db.objects.filter(status='active')
     return render(request, 'admin/admin_service_detail.html', {'service': service, 'categories': categories})
 
 
+# ─────────────────────────────────────────────
+# STORES
+# ─────────────────────────────────────────────
+def generate_store_username():
+    """Generates sequential usernames: STORE001, STORE002, ..."""
+    last_store = Store_db.objects.order_by('-id').first()
+    if last_store:
+        try:
+            last_num = int(last_store.username.replace('STORE', ''))
+            new_num  = last_num + 1
+        except ValueError:
+            new_num = Store_db.objects.count() + 1
+    else:
+        new_num = 1
+    return f"STORE{str(new_num).zfill(3)}"
 
-# Create your views here.
+
+def stores_list(request):
+    stores          = Store_db.objects.select_related('service_centre').order_by('-created_at')
+    service_centres = ServiceCentre_db.objects.filter(status='active')
+    return render(request, 'admin/admin_store.html', {
+        'stores': stores,
+        'service_centres': service_centres,
+    })
+
+
+def add_store(request):
+    if request.method == 'POST':
+        owner_full_name   = request.POST.get('owner_full_name', '').strip()
+        owner_email       = request.POST.get('owner_email', '').strip()
+        owner_phone       = request.POST.get('owner_phone', '').strip()
+        store_name        = request.POST.get('store_name', '').strip()
+        location          = request.POST.get('location', '').strip()
+        address           = request.POST.get('address', '').strip()
+        service_centre_id = request.POST.get('service_centre', '').strip()
+
+        if not all([owner_full_name, owner_email, owner_phone, store_name, location, service_centre_id]):
+            messages.error(request, 'All required fields must be filled.')
+            return redirect('stores_list')
+
+        if Store_db.objects.filter(owner_email=owner_email).exists():
+            messages.error(request, 'A store with this email already exists.')
+            return redirect('stores_list')
+
+        service_centre = get_object_or_404(ServiceCentre_db, id=service_centre_id)
+
+        username = generate_store_username()
+        password = generate_password()
+
+        Store_db.objects.create(
+            service_centre  = service_centre,
+            store_code      = f"STR-{username}",
+            username        = username,
+            password        = password,
+            owner_full_name = owner_full_name,
+            owner_phone     = owner_phone,
+            owner_email     = owner_email,
+            store_name      = store_name,
+            location        = location,
+            address         = address,
+            status          = 'active',
+            is_active       = True,
+        )
+
+        messages.success(request, f'Store "{store_name}" created successfully. Username: {username}')
+        return redirect('stores_list')
+
+    return redirect('stores_list')
+
+
+def update_store(request, store_id):
+    store = get_object_or_404(Store_db, id=store_id)
+
+    if request.method == 'POST':
+        owner_full_name = request.POST.get('owner_full_name', '').strip()
+        owner_email     = request.POST.get('owner_email', '').strip()
+        owner_phone     = request.POST.get('owner_phone', '').strip()
+        store_name      = request.POST.get('store_name', '').strip()
+        location        = request.POST.get('location', '').strip()
+        address         = request.POST.get('address', '').strip()
+        status          = request.POST.get('status', 'active')
+
+        if not all([owner_full_name, owner_email, owner_phone, store_name, location]):
+            messages.error(request, 'All required fields must be filled.')
+            return redirect('stores_list')
+
+        if Store_db.objects.filter(owner_email=owner_email).exclude(id=store_id).exists():
+            messages.error(request, 'Another store already uses this email.')
+            return redirect('stores_list')
+
+        store.owner_full_name = owner_full_name
+        store.owner_email     = owner_email
+        store.owner_phone     = owner_phone
+        store.store_name      = store_name
+        store.location        = location
+        store.address         = address
+        store.status          = status
+        store.save()
+
+        messages.success(request, f'Store "{store_name}" updated successfully.')
+        return redirect('stores_list')
+
+    return redirect('stores_list')
+
+
+def delete_store(request, store_id):
+    store = get_object_or_404(Store_db, id=store_id)
+    store.delete()
+    messages.success(request, 'Store deleted successfully.')
+    return redirect('stores_list')
+
+
+# ─────────────────────────────────────────────
+# COLLECTION POINTS
+# ─────────────────────────────────────────────
+def generate_cp_code():
+    """Generates sequential codes: CP001, CP002, ..."""
+    last = CollectionPoint_db.objects.order_by('-id').first()
+    if last:
+        try:
+            num = int(last.collection_point_code.replace('CP', '')) + 1
+        except ValueError:
+            num = CollectionPoint_db.objects.count() + 1
+    else:
+        num = 1
+    return f"CP{str(num).zfill(3)}"
+
+
+def generate_cp_username():
+    """Generates sequential usernames: CPOINT001, CPOINT002, ..."""
+    last = CollectionPoint_db.objects.order_by('-id').first()
+    if last:
+        try:
+            num = int(last.username.replace('CPOINT', '')) + 1
+        except ValueError:
+            num = CollectionPoint_db.objects.count() + 1
+    else:
+        num = 1
+    return f"CPOINT{str(num).zfill(3)}"
+
+
+def collection_points_list(request):
+    collection_points = CollectionPoint_db.objects.select_related(
+        'store', 'service_centre'
+    ).filter(is_active=True).order_by('-created_at')
+    stores          = Store_db.objects.filter(status='active')
+    service_centres = ServiceCentre_db.objects.filter(status='active')
+    return render(request, 'admin/admin_collection_point.html', {
+        'collection_points': collection_points,
+        'stores':            stores,
+        'service_centres':   service_centres,
+    })
+
+
+def add_collection_point(request):
+    if request.method == 'POST':
+        operator_full_name     = request.POST.get('operator_full_name', '').strip()
+        operator_email         = request.POST.get('operator_email', '').strip()
+        operator_phone         = request.POST.get('operator_phone', '').strip()
+        collection_point_name  = request.POST.get('collection_point_name', '').strip()
+        point_type             = request.POST.get('point_type', 'store')
+        location               = request.POST.get('location', '').strip()
+        address                = request.POST.get('address', '').strip()
+        store_id               = request.POST.get('store') or None
+        service_centre_id      = request.POST.get('service_centre') or None
+
+        if not all([operator_full_name, operator_email, operator_phone, collection_point_name, location]):
+            messages.error(request, 'All required fields must be filled.')
+            return redirect('collection_points_list')
+
+        if CollectionPoint_db.objects.filter(operator_email=operator_email).exists():
+            messages.error(request, 'A collection point with this email already exists.')
+            return redirect('collection_points_list')
+
+        store          = get_object_or_404(Store_db, id=store_id) if store_id else None
+        service_centre = get_object_or_404(ServiceCentre_db, id=service_centre_id) if service_centre_id else None
+
+        username = generate_cp_username()
+        password = generate_password()
+
+        CollectionPoint_db.objects.create(
+            collection_point_code = generate_cp_code(),
+            username              = username,
+            password              = password,
+            operator_full_name    = operator_full_name,
+            operator_email        = operator_email,
+            operator_phone        = operator_phone,
+            collection_point_name = collection_point_name,
+            point_type            = point_type,
+            store                 = store,
+            service_centre        = service_centre,
+            location              = location,
+            address               = address,
+            status                = 'active',
+            is_active             = True,
+        )
+
+        messages.success(request, f'Collection point "{collection_point_name}" created successfully. Username: {username}')
+        return redirect('collection_points_list')
+
+    return redirect('collection_points_list')
+
+
+def update_collection_point(request, cp_id):
+    cp = get_object_or_404(CollectionPoint_db, id=cp_id)
+
+    if request.method == 'POST':
+        operator_full_name     = request.POST.get('operator_full_name', '').strip()
+        operator_email         = request.POST.get('operator_email', '').strip()
+        operator_phone         = request.POST.get('operator_phone', '').strip()
+        collection_point_name  = request.POST.get('collection_point_name', '').strip()
+        point_type             = request.POST.get('point_type', 'store')
+        location               = request.POST.get('location', '').strip()
+        address                = request.POST.get('address', '').strip()
+        status                 = request.POST.get('status', 'active')
+        store_id               = request.POST.get('store') or None
+        service_centre_id      = request.POST.get('service_centre') or None
+
+        if not all([operator_full_name, operator_email, operator_phone, collection_point_name, location]):
+            messages.error(request, 'All required fields must be filled.')
+            return redirect('collection_points_list')
+
+        if CollectionPoint_db.objects.filter(operator_email=operator_email).exclude(id=cp_id).exists():
+            messages.error(request, 'Another collection point already uses this email.')
+            return redirect('collection_points_list')
+
+        cp.operator_full_name    = operator_full_name
+        cp.operator_email        = operator_email
+        cp.operator_phone        = operator_phone
+        cp.collection_point_name = collection_point_name
+        cp.point_type            = point_type
+        cp.location              = location
+        cp.address               = address
+        cp.status                = status
+        cp.store                 = get_object_or_404(Store_db, id=store_id) if store_id else None
+        cp.service_centre        = get_object_or_404(ServiceCentre_db, id=service_centre_id) if service_centre_id else None
+        cp.save()
+
+        messages.success(request, f'Collection point "{collection_point_name}" updated successfully.')
+        return redirect('collection_points_list')
+
+    return redirect('collection_points_list')
+
+
+def delete_collection_point(request, cp_id):
+    cp = get_object_or_404(CollectionPoint_db, id=cp_id)
+    cp.is_active = False
+    cp.status    = 'inactive'
+    cp.save()
+    messages.success(request, f'Collection point "{cp.collection_point_name}" has been removed.')
+    return redirect('collection_points_list')

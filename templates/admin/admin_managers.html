@@ -106,7 +106,14 @@
                         <label class="fw-bold mb-2">Phone</label>
                         <input type="text" name="phone" class="form-control" value="{{ manager.phone }}">
                       </div>
-                      
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Date of Birth</label>
+                        <input type="date" name="date_of_birth" class="form-control" value="{{ manager.date_of_birth|date:'Y-m-d' }}">
+                      </div>
+                      <div class="col-12">
+                        <label class="fw-bold mb-2">Address</label>
+                        <textarea name="address" class="form-control" rows="2">{{ manager.address }}</textarea>
+                      </div>
                     </div>
                   </div>
                   <div class="modal-footer border-0 px-4 pb-4">
@@ -153,32 +160,13 @@
               <input class="form-control" type="tel" name="phone" placeholder="Phone number" required>
             </div>
             <div class="col-md-6">
-              <label class="form-label fw-bold">DOB</label>
+              <label class="form-label fw-bold">Date of Birth</label>
               <input class="form-control" type="date" name="date_of_birth">
             </div>
-            <!-- <div class="col-12">
-              <label class="fw-bold mb-2">Permissions</label>
-              <div class="row g-3">
-                <div class="col-md-3">
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="permissions" value="Inventory">
-                    <label class="form-check-label">Inventory</label>
-                  </div>
-                </div>
-                <div class="col-md-3">
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="permissions" value="Sales">
-                    <label class="form-check-label">Sales</label>
-                  </div>
-                </div>
-                <div class="col-md-3">
-                  <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="permissions" value="Reports">
-                    <label class="form-check-label">Reports</label>
-                  </div>
-                </div>
-              </div>
-            </div> -->
+            <div class="col-12">
+              <label class="form-label fw-bold">Address</label>
+              <textarea class="form-control" name="address" rows="2" placeholder="Enter address"></textarea>
+            </div>
           </div>
         </div>
         <div class="modal-footer border-0 px-4 pb-4">
@@ -209,25 +197,58 @@
 {% endif %}
 
 <script>
-  // Copy credentials to clipboard
+  // ── Copy credentials ──────────────────────────────────────────────────────
   function copyCredentials(username, password) {
     const text = `Username: ${username}\nPassword: ${password}`;
-    navigator.clipboard.writeText(text).then(() => {
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: "Credentials copied!",
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true
+
+    if (navigator.clipboard && window.isSecureContext) {
+      // HTTPS / localhost — use modern Clipboard API
+      navigator.clipboard.writeText(text).then(() => {
+        showCopiedToast();
+      }).catch(err => {
+        fallbackCopy(text);
       });
-    }).catch(err => {
-      alert("Failed to copy: " + err);
+    } else {
+      // HTTP dev server — use execCommand fallback
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      const success = document.execCommand('copy');
+      if (success) {
+        showCopiedToast();
+      } else {
+        alert("Copy failed. Please copy manually:\n\n" + text);
+      }
+    } catch (err) {
+      alert("Copy failed: " + err);
+    }
+    document.body.removeChild(textarea);
+  }
+
+  function showCopiedToast() {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: "Credentials copied!",
+      showConfirmButton: false,
+      timer: 2000,
+      timerProgressBar: true
     });
   }
 
-  // Delete confirmation with SweetAlert
+  // ── Delete confirmation ───────────────────────────────────────────────────
   function confirmDelete(url) {
     Swal.fire({
       title: "Are you sure?",
@@ -244,7 +265,7 @@
     });
   }
 
-  // Auto-dismiss toasts after 3 seconds
+  // ── Auto-dismiss toasts ───────────────────────────────────────────────────
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll('.toast').forEach(function (toastEl) {
       setTimeout(() => {

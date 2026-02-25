@@ -14,6 +14,24 @@
   <p class="text-body-tertiary">Manage your service centres and their operators.</p>
 </div>
 
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
 <div id="members" data-list='{"valueNames":["customer","email","mobile_number","location"],"page":10,"pagination":true}'>
   <div class="row align-items-center justify-content-between g-3 mb-4">
     <div class="col col-auto">
@@ -79,8 +97,10 @@
               {% endif %}
             </td>
             <td class="credentials align-middle white-space-nowrap py-3">
-              <button type="button" class="btn btn-sm btn-outline-primary ms-2"
-                onclick="copyCredentials('{{ centre.username }}', '{{ centre.password }}')">
+              <button type="button"
+                class="btn btn-sm btn-outline-primary ms-2 copy-credentials-btn"
+                data-username="{{ centre.username }}"
+                data-password="{{ centre.password }}">
                 copy <i class="fas fa-copy"></i>
               </button>
             </td>
@@ -209,40 +229,43 @@
   </div>
 </div>
 
-<!-- SweetAlert Messages -->
-{% if messages %}
-{% for message in messages %}
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    Swal.fire({
-      toast: true,
-      position: 'top-end',
-      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
-      title: "{{ message }}",
-      showConfirmButton: false,
-      timer: 3000,
-      timerProgressBar: true
-    });
-  });
-</script>
-{% endfor %}
-{% endif %}
-
-<script>
-  function copyCredentials(username, password) {
+  // ── Copy credentials (data-attribute approach — safe for special chars) ───
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.copy-credentials-btn');
+    if (!btn) return;
+    const username = btn.dataset.username;
+    const password = btn.dataset.password;
     const text = `Username: ${username}\nPassword: ${password}`;
-    navigator.clipboard.writeText(text).then(() => {
-      Swal.fire({
-        toast: true,
-        position: 'top-end',
-        icon: 'success',
-        title: "Credentials copied!",
-        showConfirmButton: false,
-        timer: 2000,
-        timerProgressBar: true
-      });
-    }).catch(err => {
-      alert("Failed to copy: " + err);
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(showCopiedToast).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  });
+
+  function fallbackCopy(text) {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    try {
+      document.execCommand('copy') ? showCopiedToast() : alert("Copy failed. Please copy manually:\n\n" + text);
+    } catch (err) {
+      alert("Copy failed: " + err);
+    }
+    document.body.removeChild(textarea);
+  }
+
+  function showCopiedToast() {
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'success',
+      title: "Credentials copied!", showConfirmButton: false,
+      timer: 2000, timerProgressBar: true
     });
   }
 

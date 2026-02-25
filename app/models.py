@@ -111,4 +111,79 @@ class Service_db(models.Model):
     def __str__(self):
         return f"{self.get_service_name_display()} - {self.category.category_name}"
 
+class Store_db(models.Model):
+    service_centre = models.ForeignKey(ServiceCentre_db, on_delete=models.SET_NULL, null=True)
+    store_code = models.CharField(max_length=150)
+    username = models.CharField(max_length=150, unique=True)
+    password = models.CharField(max_length=255)
+    owner_full_name = models.CharField(max_length=150)
+    owner_phone = models.CharField(max_length=15)
+    owner_email = models.EmailField(unique=True)
+    store_name = models.TextField(blank=True, null=True) 
+    location = models.CharField(max_length=150)
+    address = models.TextField(blank=True, null=True) 
+    status = models.CharField(max_length=10, choices=[('active','Active'), ('inactive','Inactive')], default='active')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.store_name
+
+class CollectionPoint_db(models.Model):
+
+    COLLECTION_POINT_TYPE_CHOICES = [
+        ('store', 'Store'),
+        ('independent', 'Independent'),
+    ]
+
+    collection_point_code = models.CharField(max_length=150, unique=True)
+    username = models.CharField(max_length=150, unique=True)
+    password = models.CharField(max_length=255)
+
+    # Linked to store (optional — independent points won't have one)
+    store = models.ForeignKey(
+        'Store_db',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='collection_points'
+    )
+
+    # Also optionally linked to a service centre directly
+    service_centre = models.ForeignKey(
+        'ServiceCentre_db',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='collection_points'
+    )
+
+    point_type = models.CharField(
+        max_length=20,
+        choices=COLLECTION_POINT_TYPE_CHOICES,
+        default='store'
+    )
+
+    operator_full_name = models.CharField(max_length=150)
+    operator_phone = models.CharField(max_length=15)
+    operator_email = models.EmailField(unique=True)
+
+    collection_point_name = models.CharField(max_length=150)
+    location = models.CharField(max_length=150)
+    address = models.TextField(blank=True, null=True)
+
+    status = models.CharField(
+        max_length=10,
+        choices=[('active', 'Active'), ('inactive', 'Inactive')],
+        default='active'
+    )
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.collection_point_name} ({self.get_point_type_display()})"
+
 # Create your models here.
