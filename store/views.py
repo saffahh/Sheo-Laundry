@@ -489,13 +489,16 @@ def store_order_detail(request, order_id):
     store_id = request.session.get("store_id")
     store    = Store_db.objects.get(id=store_id)
     order    = ServiceOrder_db.objects.select_related(
-        "customer", "service", "service__category"
+        "customer",
+        "service",
+        "service__category",
     ).prefetch_related(
-        "items__service", "items__service__category",
-        "media"   # ← add this
+        "items__service",
+        "items__service__category",
+        "media",
     ).get(order_id=order_id, store=store)
+
     return render(request, "store/store_order_detail.html", {"order": order})
-    
 
 @store_login_required
 def store_update_order_status(request, order_id):

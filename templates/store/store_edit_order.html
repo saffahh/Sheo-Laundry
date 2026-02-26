@@ -45,30 +45,23 @@
     .invalid-feedback { font-size: 12px; color: #ef4444; display: none; margin-top: 4px; }
     .form-control.is-invalid ~ .invalid-feedback { display: block; }
 
-    /* Service cards */
     .service-card {
-        border: 2px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px;
-        cursor: pointer;
-        transition: all 0.2s;
-        position: relative;
-        display: block;
+        border: 2px solid #e2e8f0; border-radius: 10px;
+        padding: 14px; cursor: pointer; transition: all 0.2s;
+        position: relative; display: block;
     }
     .service-card:hover    { border-color: #3b82f6; background: #f8fbff; }
     .service-card.selected { border-color: #3b82f6; background: #eff6ff; }
     .service-card.selected::after {
-        content: '\f00c';
-        font-family: 'Font Awesome 5 Free';
-        font-weight: 900;
-        position: absolute;
-        top: 8px; right: 10px;
-        color: #3b82f6; font-size: 13px;
+        content: '\f00c'; font-family: 'Font Awesome 5 Free'; font-weight: 900;
+        position: absolute; top: 8px; right: 10px; color: #3b82f6; font-size: 13px;
     }
     .service-card input[type="checkbox"] { display: none; }
     .service-price-tag  { font-size: 15px; font-weight: 700; color: #2563eb; }
     .service-name-label { font-weight: 600; font-size: 14px; color: #1e293b; }
     .service-desc       { font-size: 12px; color: #94a3b8; }
+    .service-error { color: #ef4444; font-size: 13px; margin-top: 8px; display: none; }
+    .service-error.visible { display: block; }
 
     .delivery-btn {
         flex: 1; padding: 12px 14px; border-radius: 10px;
@@ -92,17 +85,13 @@
     #summary-services-list { list-style: none; padding: 0; margin: 0; }
     #summary-services-list li {
         display: flex; justify-content: space-between;
-        font-size: 13px; padding: 5px 0;
-        border-bottom: 1px solid #f1f5f9;
+        font-size: 13px; padding: 5px 0; border-bottom: 1px solid #f1f5f9;
     }
     #summary-services-list li:last-child { border-bottom: none; }
     #summary-services-list .svc-name  { color: #374151; font-weight: 500; }
     #summary-services-list .svc-price { color: #2563eb; font-weight: 600; }
 
-    .service-error { color: #ef4444; font-size: 13px; margin-top: 8px; display: none; }
-    .service-error.visible { display: block; }
-
-    /* ── Media Upload ── */
+    /* ── Media styles ── */
     .media-section-label {
         font-size: 11px; font-weight: 700; text-transform: uppercase;
         letter-spacing: 0.6px; color: #94a3b8; margin-bottom: 8px;
@@ -110,13 +99,9 @@
     .upload-zone {
         border: 2px dashed #cbd5e1; border-radius: 12px;
         padding: 28px 20px; text-align: center; cursor: pointer;
-        transition: all 0.2s; background: #f8fafc; position: relative;
+        transition: all 0.2s; background: #f8fafc;
     }
     .upload-zone:hover, .upload-zone.drag-over { border-color: #3b82f6; background: #eff6ff; }
-    .upload-zone input[type="file"] {
-        position: absolute; inset: 0; opacity: 0;
-        cursor: pointer; width: 100%; height: 100%;
-    }
     .upload-zone-icon { font-size: 28px; color: #94a3b8; margin-bottom: 8px; }
     .upload-zone-text { font-size: 14px; font-weight: 600; color: #374151; }
     .upload-zone-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
@@ -126,7 +111,6 @@
         padding: 1px 7px; font-size: 11px; color: #64748b;
     }
 
-    /* Media grids */
     .media-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
@@ -134,7 +118,7 @@
         margin-top: 12px;
     }
 
-    /* Existing media items */
+    /* Existing media */
     .existing-media-item {
         position: relative; border-radius: 10px; overflow: hidden;
         background: #f1f5f9; aspect-ratio: 1;
@@ -152,7 +136,6 @@
         display: flex; align-items: center; justify-content: center;
         font-size: 24px; color: rgba(255,255,255,0.85); pointer-events: none;
     }
-    /* Delete toggle */
     .existing-media-item .delete-overlay {
         position: absolute; inset: 0;
         background: rgba(239,68,68,0.75);
@@ -171,7 +154,7 @@
     .existing-media-item:not(.marked-delete) .toggle-delete-btn { background: rgba(239,68,68,0.85); color: white; }
     .existing-media-item.marked-delete .toggle-delete-btn       { background: white; color: #374151; }
 
-    /* New upload preview items */
+    /* New preview items */
     .preview-item {
         position: relative; border-radius: 10px; overflow: hidden;
         background: #f1f5f9; aspect-ratio: 1; border: 1.5px solid #e2e8f0;
@@ -326,8 +309,7 @@
                     </p>
 
                     <!-- Existing saved media -->
-                    {% with existing_media=order.media.all %}
-                    {% if existing_media %}
+                    {% if order.media.all %}
                     <div class="mb-4">
                         <div class="media-section-label">
                             <i class="fa fa-paperclip me-1"></i> Saved Media
@@ -336,23 +318,19 @@
                             </span>
                         </div>
                         <div class="media-grid">
-                            {% for media in existing_media %}
+                            {% for media in order.media.all %}
                             <div class="existing-media-item" id="existing-{{ media.id }}">
-
                                 {% if media.is_photo %}
                                     <img src="{{ media.file.url }}" alt="photo">
                                 {% else %}
                                     <video src="{{ media.file.url }}" muted></video>
                                     <div class="video-play"><i class="fa fa-play-circle"></i></div>
                                 {% endif %}
-
                                 <span class="media-type-badge">
                                     {% if media.is_photo %}Photo{% else %}Video{% endif %}
                                 </span>
-
                                 <button type="button" class="toggle-delete-btn"
                                         onclick="toggleDelete({{ media.id }})">&times;</button>
-
                                 <div class="delete-overlay">
                                     <i class="fa fa-trash-alt"></i>
                                 </div>
@@ -366,14 +344,14 @@
                         </div>
                     </div>
                     {% endif %}
-                    {% endwith %}
 
                     <!-- Add new media -->
                     <div class="media-section-label">
                         <i class="fa fa-plus me-1"></i> Add New Media
                     </div>
-                    <div class="upload-zone" id="uploadZone">
-                        <input type="file" name="product_media" id="mediaInput"
+                    <div class="upload-zone" id="uploadZone"
+                         onclick="document.getElementById('mediaPickerInput').click()">
+                        <input type="file" id="mediaPickerInput" style="display:none;"
                                accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo"
                                multiple>
                         <div class="upload-zone-icon"><i class="fa fa-cloud-upload-alt"></i></div>
@@ -386,6 +364,9 @@
                             Max: 10 MB / photo &bull; 100 MB / video
                         </div>
                     </div>
+
+                    <!-- One hidden input per new file appended here -->
+                    <div id="hidden-file-inputs"></div>
 
                     <div class="media-grid" id="new-preview-grid"></div>
                     <div id="new-media-count"
@@ -439,7 +420,6 @@
                 <!-- ── DELIVERY ── -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-truck"></i> Delivery Details</div>
-
                     <div class="d-flex gap-3 mb-3">
                         <div class="delivery-btn {% if order.delivery_type == 'store' %}active{% endif %}"
                              id="delivery-store" onclick="setDelivery('store')">
@@ -450,14 +430,12 @@
                             <i class="fa fa-home"></i> Home Delivery
                         </div>
                     </div>
-
                     <div class="mb-3">
                         <label class="form-label">City <span class="text-danger">*</span></label>
                         <input type="text" name="delivery_city" id="delivery_city" class="form-control"
                                placeholder="e.g. Mumbai" required
                                value="{{ order.delivery_city|default:'' }}">
                     </div>
-
                     <div id="home-address-section"
                          style="display:{% if order.delivery_type == 'home' %}block{% else %}none{% endif %};">
                         <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
@@ -519,7 +497,6 @@
                         </div>
                     </div>
 
-                    <!-- Media summary pill -->
                     <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
                         <span class="label">New Media</span>
                         <span class="value text-success" id="media-summary-count"></span>
@@ -618,14 +595,12 @@ function toggleDelete(mediaId) {
     const inputId = 'delete-input-' + mediaId;
 
     if (markedForDelete.has(mediaId)) {
-        // Undo
         markedForDelete.delete(mediaId);
         item.classList.remove('marked-delete');
         btn.textContent = '×';
         const el = document.getElementById(inputId);
         if (el) el.remove();
     } else {
-        // Mark for delete
         markedForDelete.add(mediaId);
         item.classList.add('marked-delete');
         btn.innerHTML = '<i class="fa fa-undo" style="font-size:10px;"></i>';
@@ -637,28 +612,28 @@ function toggleDelete(mediaId) {
         form.appendChild(input);
     }
 
-    // Update deletion hint below the grid
     const hint      = document.getElementById('delete-count-hint');
     const countText = document.getElementById('delete-count-text');
     if (markedForDelete.size > 0) {
-        hint.style.display  = 'block';
+        hint.style.display    = 'block';
         countText.textContent = markedForDelete.size + ' file' + (markedForDelete.size > 1 ? 's' : '');
     } else {
         hint.style.display = 'none';
     }
 }
 
-// ─── New media upload ─────────────────────────────────────────────────────────
+// ─── NEW MEDIA UPLOAD (reliable per-file hidden inputs) ───────────────────────
 let newMediaFiles = [];
 
-const mediaInput  = document.getElementById('mediaInput');
-const previewGrid = document.getElementById('new-preview-grid');
-const uploadZone  = document.getElementById('uploadZone');
+const pickerInput    = document.getElementById('mediaPickerInput');
+const previewGrid    = document.getElementById('new-preview-grid');
+const uploadZone     = document.getElementById('uploadZone');
+const hiddenInputsEl = document.getElementById('hidden-file-inputs');
 
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const videoTypes = ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
 
-mediaInput.addEventListener('change', function () {
+pickerInput.addEventListener('change', function () {
     handleFiles(Array.from(this.files));
     this.value = '';
 });
@@ -676,26 +651,34 @@ function handleFiles(files) {
         const isImage = imageTypes.includes(file.type);
         const isVideo = videoTypes.includes(file.type);
 
-        if (!isImage && !isVideo) {
-            alert(`"${file.name}" is not a supported type.`); return;
-        }
+        if (!isImage && !isVideo) { alert(`"${file.name}" is not a supported type.`); return; }
 
         const photoCount = newMediaFiles.filter(m => m.type === 'photo').length;
         const videoCount = newMediaFiles.filter(m => m.type === 'video').length;
 
         if (isImage && photoCount >= 10)  { alert('Maximum 10 photos allowed.'); return; }
         if (isVideo && videoCount >= 3)   { alert('Maximum 3 videos allowed.'); return; }
-        if (isImage && file.size > 10  * 1024 * 1024) { alert(`"${file.name}" exceeds the 10 MB photo limit.`); return; }
-        if (isVideo && file.size > 100 * 1024 * 1024) { alert(`"${file.name}" exceeds the 100 MB video limit.`); return; }
+        if (isImage && file.size > 10  * 1024 * 1024) { alert(`"${file.name}" exceeds 10 MB limit.`); return; }
+        if (isVideo && file.size > 100 * 1024 * 1024) { alert(`"${file.name}" exceeds 100 MB limit.`); return; }
 
         const id   = Date.now() + Math.random();
         const url  = URL.createObjectURL(file);
         const type = isImage ? 'photo' : 'video';
-        newMediaFiles.push({ id, file, url, type });
+
+        // Create one hidden input per file — set immediately (reliable)
+        const dt    = new DataTransfer();
+        dt.items.add(file);
+        const input = document.createElement('input');
+        input.type  = 'file';
+        input.name  = 'product_media';
+        input.style.display = 'none';
+        input.files = dt.files;
+        hiddenInputsEl.appendChild(input);
+
+        newMediaFiles.push({ id, file, url, type, inputEl: input });
         renderPreview({ id, url, type });
     });
 
-    syncFileInput();
     updateMediaSummary();
 }
 
@@ -720,17 +703,12 @@ function renderPreview({ id, url, type }) {
 }
 
 function removeNew(id) {
+    const entry = newMediaFiles.find(m => m.id === id);
+    if (entry) entry.inputEl.remove();
     newMediaFiles = newMediaFiles.filter(m => m.id !== id);
     const el = previewGrid.querySelector(`[data-id="${id}"]`);
     if (el) el.remove();
-    syncFileInput();
     updateMediaSummary();
-}
-
-function syncFileInput() {
-    const dt = new DataTransfer();
-    newMediaFiles.forEach(m => dt.items.add(m.file));
-    mediaInput.files = dt.files;
 }
 
 function updateMediaSummary() {
@@ -762,7 +740,6 @@ function updateMediaSummary() {
 function autoSetDeliveryDate(estimatedTime) {
     const pickupInput = document.getElementById('pickup_date');
     if (!pickupInput.value) return;
-
     if (!estimatedTime) {
         const checked = document.querySelector('input[name="service_id"]:checked');
         if (checked) estimatedTime = serviceData[checked.value]?.time;
@@ -772,7 +749,6 @@ function autoSetDeliveryDate(estimatedTime) {
     let days = 0;
     const dayMatch  = estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i);
     const hourMatch = estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
-
     if (dayMatch) {
         days = dayMatch[2]
             ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2)
@@ -783,13 +759,11 @@ function autoSetDeliveryDate(estimatedTime) {
             : parseInt(hourMatch[1]);
         days = Math.ceil(h / 24);
     }
-
     if (days > 0) {
         const pickup = new Date(pickupInput.value);
         pickup.setDate(pickup.getDate() + days);
         document.getElementById('delivery_date').value = pickup.toISOString().split('T')[0];
-        document.getElementById('delivery-date-hint').innerText =
-            `Auto-set from estimated time: ${estimatedTime}`;
+        document.getElementById('delivery-date-hint').innerText = `Auto-set: ${estimatedTime}`;
     }
 }
 
@@ -802,17 +776,14 @@ function setDelivery(type) {
     document.getElementById('input_delivery_type').value = type;
     document.getElementById('delivery-store').classList.toggle('active', type === 'store');
     document.getElementById('delivery-home').classList.toggle('active',  type === 'home');
-    const homeSection  = document.getElementById('home-address-section');
-    const addressField = document.getElementById('delivery_address');
-    homeSection.style.display = type === 'home' ? 'block' : 'none';
-    addressField.required     = type === 'home';
+    document.getElementById('home-address-section').style.display = type === 'home' ? 'block' : 'none';
+    document.getElementById('delivery_address').required = type === 'home';
 }
 
 // ─── Total ─────────────────────────────────────────────────────────────────────
 function updateTotal() {
     const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
-    document.getElementById('summary-total').innerText =
-        '₹' + (selectedServicePrice + charge).toFixed(2);
+    document.getElementById('summary-total').innerText = '₹' + (selectedServicePrice + charge).toFixed(2);
 }
 
 // ─── Validation ────────────────────────────────────────────────────────────────
@@ -824,7 +795,7 @@ function validatePhone(input) {
 
 function validateEmail(input) {
     const val = input.value.trim();
-    if (!val) { input.classList.remove('is-valid', 'is-invalid'); return true; }
+    if (!val) { input.classList.remove('is-valid','is-invalid'); return true; }
     const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
     input.classList.toggle('is-valid', ok);
     input.classList.toggle('is-invalid', !ok);
@@ -835,7 +806,7 @@ document.getElementById('editForm').addEventListener('submit', function (e) {
     let valid = true;
 
     const phone = document.getElementById('field-phone');
-    if (phone.value.replace(/\D/g, '').length !== 10) {
+    if (phone.value.replace(/\D/g,'').length !== 10) {
         phone.classList.add('is-invalid'); valid = false;
     }
 

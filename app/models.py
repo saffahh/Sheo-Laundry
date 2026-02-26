@@ -278,7 +278,7 @@ class ServiceOrder_db(models.Model):
     scanner_code_used  = models.UUIDField(blank=True, null=True)
     @property
     def grand_total(self):
-        return self.total_amount + self.delivery_charge
+        return self.total_amount 
 
     @property
     def amount_paid(self):

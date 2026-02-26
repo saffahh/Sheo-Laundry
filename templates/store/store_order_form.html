@@ -88,7 +88,6 @@
     .delivery-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
     .delivery-btn i { display: block; font-size: 20px; margin-bottom: 6px; }
 
-    /* ── Media Upload Zone ── */
     .upload-zone {
         border: 2px dashed #cbd5e1;
         border-radius: 12px;
@@ -97,14 +96,10 @@
         cursor: pointer;
         transition: all 0.2s;
         background: #f8fafc;
-        position: relative;
     }
     .upload-zone:hover, .upload-zone.drag-over {
         border-color: #3b82f6;
         background: #eff6ff;
-    }
-    .upload-zone input[type="file"] {
-        position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
     }
     .upload-zone-icon { font-size: 32px; color: #94a3b8; margin-bottom: 10px; }
     .upload-zone-text { font-size: 14px; font-weight: 600; color: #374151; }
@@ -115,7 +110,6 @@
         padding: 2px 8px; font-size: 11px; color: #64748b;
     }
 
-    /* ── Preview grid ── */
     #media-preview-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
@@ -158,7 +152,6 @@
         font-size: 12px; margin-top: 8px; color: #64748b;
     }
 
-    /* Summary */
     .summary-row {
         display: flex; justify-content: space-between;
         margin-bottom: 8px; font-size: 13px;
@@ -202,8 +195,8 @@
 
     <form method="POST" action="{% url 'store_order_form' %}" id="orderForm"
           enctype="multipart/form-data" novalidate>
-        {% csrf_token %}<input type="hidden" name="scanner_label" value="{{ scanner_label|default:'' }}">
-
+        {% csrf_token %}
+        <input type="hidden" name="scanner_label" value="{{ scanner_label|default:'' }}">
         <input type="hidden" name="delivery_type" id="input_delivery_type" value="store">
 
         <div class="row g-3">
@@ -324,9 +317,10 @@
                         Upload photos or videos to document the product's condition before service.
                     </p>
 
-                    <!-- Upload Zone -->
-                    <div class="upload-zone" id="uploadZone">
-                        <input type="file" name="product_media" id="mediaInput"
+                    <!-- Upload Zone — no name attribute, just a picker trigger -->
+                    <div class="upload-zone" id="uploadZone"
+                         onclick="document.getElementById('mediaPickerInput').click()">
+                        <input type="file" id="mediaPickerInput" style="display:none;"
                                accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo"
                                multiple>
                         <div class="upload-zone-icon">
@@ -342,6 +336,9 @@
                             Max: 10 MB per photo &bull; 100 MB per video
                         </div>
                     </div>
+
+                    <!-- One hidden <input name="product_media"> per file is appended here -->
+                    <div id="hidden-file-inputs"></div>
 
                     <!-- Preview Grid -->
                     <div id="media-preview-grid"></div>
@@ -475,7 +472,6 @@
                         </div>
                     </div>
 
-                    <!-- Media count summary -->
                     <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
                         <span class="label">Media Attached</span>
                         <span class="value text-success" id="media-summary-count">0 files</span>
@@ -517,25 +513,31 @@ let selectedServicePrice = 0;
 let lookupTimer = null;
 let currentMode = 'new';
 
-// ─── Media Upload ─────────────────────────────────────────────────────────────
-let mediaFiles = []; // { file, url, type }
+// ─── MEDIA UPLOAD (reliable per-file hidden inputs) ───────────────────────────
+let mediaFiles = []; // { id, file, url, type, inputEl }
 
-const mediaInput   = document.getElementById('mediaInput');
-const previewGrid  = document.getElementById('media-preview-grid');
-const countBadge   = document.getElementById('media-count-badge');
-const uploadZone   = document.getElementById('uploadZone');
+const pickerInput    = document.getElementById('mediaPickerInput');
+const previewGrid    = document.getElementById('media-preview-grid');
+const countBadge     = document.getElementById('media-count-badge');
+const uploadZone     = document.getElementById('uploadZone');
+const hiddenInputsEl = document.getElementById('hidden-file-inputs');
 
 const MAX_PHOTOS = 10;
 const MAX_VIDEOS = 3;
+const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const videoTypes = ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
 
-mediaInput.addEventListener('change', function () {
+pickerInput.addEventListener('change', function () {
     handleFiles(Array.from(this.files));
-    this.value = ''; // reset so same file can be re-added if removed
+    this.value = '';
 });
 
 // Drag & drop
-uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
-uploadZone.addEventListener('dragleave', ()  => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadZone.classList.add('drag-over');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
 uploadZone.addEventListener('drop', (e) => {
     e.preventDefault();
     uploadZone.classList.remove('drag-over');
@@ -543,9 +545,6 @@ uploadZone.addEventListener('drop', (e) => {
 });
 
 function handleFiles(files) {
-    const imageTypes = ['image/jpeg','image/png','image/webp'];
-    const videoTypes = ['video/mp4','video/quicktime','video/x-msvideo'];
-
     files.forEach(file => {
         const isImage = imageTypes.includes(file.type);
         const isVideo = videoTypes.includes(file.type);
@@ -555,71 +554,62 @@ function handleFiles(files) {
             return;
         }
 
-        // Limits
         const photoCount = mediaFiles.filter(m => m.type === 'photo').length;
         const videoCount = mediaFiles.filter(m => m.type === 'video').length;
 
-        if (isImage && photoCount >= MAX_PHOTOS) {
-            alert(`You can upload a maximum of ${MAX_PHOTOS} photos.`); return;
-        }
-        if (isVideo && videoCount >= MAX_VIDEOS) {
-            alert(`You can upload a maximum of ${MAX_VIDEOS} videos.`); return;
-        }
+        if (isImage && photoCount >= MAX_PHOTOS) { alert(`Max ${MAX_PHOTOS} photos allowed.`); return; }
+        if (isVideo && videoCount >= MAX_VIDEOS)  { alert(`Max ${MAX_VIDEOS} videos allowed.`); return; }
+        if (isImage && file.size > 10  * 1024 * 1024) { alert(`"${file.name}" exceeds 10 MB limit.`); return; }
+        if (isVideo && file.size > 100 * 1024 * 1024) { alert(`"${file.name}" exceeds 100 MB limit.`); return; }
 
-        // Size check
-        if (isImage && file.size > 10 * 1024 * 1024) {
-            alert(`"${file.name}" exceeds the 10 MB photo limit.`); return;
-        }
-        if (isVideo && file.size > 100 * 1024 * 1024) {
-            alert(`"${file.name}" exceeds the 100 MB video limit.`); return;
-        }
+        const id   = Date.now() + Math.random();
+        const url  = URL.createObjectURL(file);
+        const type = isImage ? 'photo' : 'video';
 
-        const url      = URL.createObjectURL(file);
-        const fileType = isImage ? 'photo' : 'video';
-        const id       = Date.now() + Math.random();
-        mediaFiles.push({ id, file, url, type: fileType });
-        renderPreview({ id, file, url, type: fileType });
+        // Create one hidden input per file — set files immediately (reliable)
+        const dt    = new DataTransfer();
+        dt.items.add(file);
+        const input = document.createElement('input');
+        input.type  = 'file';
+        input.name  = 'product_media';
+        input.style.display = 'none';
+        input.files = dt.files;
+        hiddenInputsEl.appendChild(input);
+
+        mediaFiles.push({ id, file, url, type, inputEl: input });
+        renderPreview({ id, url, type });
     });
 
-    syncFileInput();
     updateMediaSummary();
 }
 
 function renderPreview({ id, url, type }) {
     const item = document.createElement('div');
-    item.className    = 'preview-item';
-    item.dataset.id   = id;
+    item.className  = 'preview-item';
+    item.dataset.id = id;
 
     if (type === 'photo') {
         item.innerHTML = `
             <img src="${url}" alt="preview">
             <button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button>
-            <span class="preview-type-badge">Photo</span>
-        `;
+            <span class="preview-type-badge">Photo</span>`;
     } else {
         item.innerHTML = `
             <video src="${url}" muted></video>
             <div class="video-play-icon"><i class="fa fa-play-circle"></i></div>
             <button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button>
-            <span class="preview-type-badge">Video</span>
-        `;
+            <span class="preview-type-badge">Video</span>`;
     }
     previewGrid.appendChild(item);
 }
 
 function removeMedia(id) {
+    const entry = mediaFiles.find(m => m.id === id);
+    if (entry) entry.inputEl.remove();
     mediaFiles = mediaFiles.filter(m => m.id !== id);
     const el = previewGrid.querySelector(`[data-id="${id}"]`);
     if (el) el.remove();
-    syncFileInput();
     updateMediaSummary();
-}
-
-function syncFileInput() {
-    // Rebuild a DataTransfer to keep the file input in sync with mediaFiles[]
-    const dt = new DataTransfer();
-    mediaFiles.forEach(m => dt.items.add(m.file));
-    mediaInput.files = dt.files;
 }
 
 function updateMediaSummary() {
@@ -663,7 +653,9 @@ function setMode(mode) {
 function clearCustomerFields(lock) {
     ['field-name','field-phone','field-email','field-address'].forEach(id => {
         const el = document.getElementById(id);
-        el.value = ''; el.classList.remove('auto-filled','is-valid','is-invalid'); el.readOnly = lock;
+        el.value = '';
+        el.classList.remove('auto-filled','is-valid','is-invalid');
+        el.readOnly = lock;
     });
 }
 
@@ -689,10 +681,17 @@ function handleLookup(phone) {
 }
 
 function fillCustomerFields(data) {
-    const map = { 'field-name': data.customer_name||'', 'field-phone': data.phone||'', 'field-email': data.email||'', 'field-address': data.address||'' };
+    const map = {
+        'field-name':    data.customer_name || '',
+        'field-phone':   data.phone || '',
+        'field-email':   data.email || '',
+        'field-address': data.address || ''
+    };
     Object.entries(map).forEach(([id, val]) => {
         const el = document.getElementById(id);
-        el.value = val; el.readOnly = true; el.classList.add('auto-filled');
+        el.value = val;
+        el.readOnly = true;
+        el.classList.add('auto-filled');
     });
 }
 
@@ -706,7 +705,8 @@ function validateEmail(input) {
     const val = input.value.trim();
     if (!val) { input.classList.remove('is-valid','is-invalid'); return true; }
     const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-    input.classList.toggle('is-valid', ok); input.classList.toggle('is-invalid', !ok);
+    input.classList.toggle('is-valid', ok);
+    input.classList.toggle('is-invalid', !ok);
     return ok;
 }
 
@@ -722,20 +722,27 @@ function updateSummary() {
     selectedServicePrice = 0;
 
     if (checked.length === 0) {
-        svcSect.style.display = 'none'; noSvcRow.style.display = 'flex'; badge.style.display = 'none';
-        document.getElementById('summary-price').innerText = '₹0.00'; updateTotal(); return;
+        svcSect.style.display  = 'none';
+        noSvcRow.style.display = 'flex';
+        badge.style.display    = 'none';
+        document.getElementById('summary-price').innerText = '₹0.00';
+        updateTotal();
+        return;
     }
 
     checked.forEach(cb => {
-        const d = serviceData[cb.value]; if (!d) return;
+        const d = serviceData[cb.value];
+        if (!d) return;
         selectedServicePrice += d.price;
         const li = document.createElement('li');
         li.innerHTML = `<span class="svc-name">${d.name}</span><span class="svc-price">₹${d.price.toFixed(2)}</span>`;
         listEl.appendChild(li);
     });
 
-    svcSect.style.display = 'block'; noSvcRow.style.display = 'none';
-    badge.style.display   = 'inline-block'; badge.textContent = checked.length + ' selected';
+    svcSect.style.display  = 'block';
+    noSvcRow.style.display = 'none';
+    badge.style.display    = 'inline-block';
+    badge.textContent      = checked.length + ' selected';
     document.getElementById('summary-price').innerText = '₹' + selectedServicePrice.toFixed(2);
     updateTotal();
 }
@@ -765,9 +772,13 @@ function autoSetDeliveryDate(estimatedTime) {
     const dayMatch  = estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i);
     const hourMatch = estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
     if (dayMatch) {
-        days = dayMatch[2] ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2) : parseInt(dayMatch[1]);
+        days = dayMatch[2]
+            ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2)
+            : parseInt(dayMatch[1]);
     } else if (hourMatch) {
-        const h = hourMatch[2] ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2) : parseInt(hourMatch[1]);
+        const h = hourMatch[2]
+            ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2)
+            : parseInt(hourMatch[1]);
         days = Math.ceil(h / 24);
     }
     if (days > 0) {
@@ -801,10 +812,13 @@ function updateTotal() {
 // ─── Form Validation ───────────────────────────────────────────────────────────
 document.getElementById('orderForm').addEventListener('submit', function (e) {
     let valid = true;
+
     const phone = document.getElementById('field-phone');
-    if (currentMode === 'new' && phone.value.replace(/\D/g,'').length !== 10) {
-        phone.classList.add('is-invalid'); valid = false;
+    if (phone.value.replace(/\D/g,'').length !== 10) {
+        phone.classList.add('is-invalid');
+        valid = false;
     }
+
     const email = document.getElementById('field-email');
     if (email.value.trim() && !validateEmail(email)) valid = false;
 
@@ -813,10 +827,15 @@ document.getElementById('orderForm').addEventListener('submit', function (e) {
         document.getElementById('service-error').scrollIntoView({ behavior:'smooth', block:'center' });
         valid = false;
     }
+
     if (document.getElementById('input_delivery_type').value === 'home') {
         const addr = document.getElementById('delivery_address').value.trim();
-        if (!addr) { document.getElementById('delivery_address').classList.add('is-invalid'); valid = false; }
+        if (!addr) {
+            document.getElementById('delivery_address').classList.add('is-invalid');
+            valid = false;
+        }
     }
+
     if (!valid) e.preventDefault();
 });
 </script>
