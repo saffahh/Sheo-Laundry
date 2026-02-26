@@ -304,18 +304,15 @@ class ServiceOrder_db(models.Model):
         return f"{self.order_id} - {self.customer.customer_name}"
 
 class ServiceOrderItem_db(models.Model):
-    order = models.ForeignKey(
-        'ServiceOrder_db',
-        on_delete=models.CASCADE,
-        related_name='items'
-    )
-    service = models.ForeignKey(
-        'Service_db',
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name='order_items'
-    )
-    price = models.DecimalField(max_digits=10, decimal_places=2)  # snapshot at time of order
+    order    = models.ForeignKey('ServiceOrder_db', on_delete=models.CASCADE, related_name='items')
+    service  = models.ForeignKey('Service_db', on_delete=models.SET_NULL, null=True, related_name='order_items')
+    price    = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.PositiveIntegerField(default=1)
+    notes    = models.TextField(blank=True, null=True)
+
+    @property
+    def total_price(self):
+        return self.price * self.quantity
 
     def __str__(self):
         return f"{self.order.order_id} – {self.service}"
@@ -352,23 +349,34 @@ class ServiceOrderMedia_db(models.Model):
 class Scanner_db(models.Model):
     STATUS_CHOICES = [
         ('available', 'Available'),
-        ('in_use', 'In Use'),
+        ('in_use',    'In Use'),
         ('completed', 'Completed'),
     ]
 
-    scanner_code  = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-    scanner_label = models.CharField(max_length=100)  # e.g. TAG-001
+    # Human-readable label like TAG-001, QR-042
+    scanner_label = models.CharField(max_length=50, unique=True)
+
+    # This is what goes into the QR URL — same as scanner_label (no UUID)
+    scanner_code  = models.CharField(max_length=50, unique=True, blank=True)
+
+    status        = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
     qr_code       = models.ImageField(upload_to='scanner_qr/', blank=True, null=True)
 
-    # Set when a customer scans and fills the form
-    current_order = models.OneToOneField(
-        'ServiceOrder_db', on_delete=models.SET_NULL,
-        null=True, blank=True, related_name='active_scanner'
+    current_order = models.ForeignKey(
+        'ServiceOrder_db',
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='scanner'
     )
 
-    status     = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        # scanner_code mirrors scanner_label — no UUID
+        if not self.scanner_code:
+            self.scanner_code = self.scanner_label
+        super().save(*args, **kwargs)
 
     def reset(self):
         self.current_order = None
@@ -376,21 +384,7 @@ class Scanner_db(models.Model):
         self.save()
 
     def __str__(self):
-        return f"{self.scanner_label} [{self.status}]"
-
-class ServiceOrderItem_db(models.Model):
-    order    = models.ForeignKey('ServiceOrder_db', on_delete=models.CASCADE, related_name='items')
-    service  = models.ForeignKey('Service_db', on_delete=models.SET_NULL, null=True, related_name='order_items')
-    price    = models.DecimalField(max_digits=10, decimal_places=2)
-    quantity = models.PositiveIntegerField(default=1)
-    notes    = models.TextField(blank=True, null=True)
-
-    @property
-    def total_price(self):
-        return self.price * self.quantity
-
-    def __str__(self):
-        return f"{self.order.order_id} – {self.service}"
+        return self.scanner_label
 
 
 class OrderStatusLog_db(models.Model):

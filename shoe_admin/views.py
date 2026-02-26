@@ -8,7 +8,7 @@ import uuid
 import io
 import zipfile
 from django.http import HttpResponse
-from .utils import generate_qr_code   # your existing utils.py
+from django.conf import settings
 
 
 def home(request):
@@ -115,7 +115,6 @@ def service_centres_list(request):
 
 
 def generate_sc_username():
-    """Generates sequential usernames: SC001, SC002, ..."""
     last = ServiceCentre_db.objects.order_by('-id').first()
     if last:
         try:
@@ -234,11 +233,7 @@ def add_category(request):
             messages.error(request, 'A category with this code already exists.')
             return redirect('categories_list')
 
-        Category_db.objects.create(
-            category_name=category_name,
-            category_code=category_code,
-        )
-
+        Category_db.objects.create(category_name=category_name, category_code=category_code)
         messages.success(request, 'Category created successfully.')
         return redirect('categories_list')
 
@@ -312,11 +307,9 @@ def add_service(request):
             return redirect('services_list')
 
         Service_db.objects.create(
-            service_name        = service_name,
-            category            = category,
-            service_price       = service_price,
-            estimated_time      = estimated_time,
-            service_description = service_description,
+            service_name=service_name, category=category,
+            service_price=service_price, estimated_time=estimated_time,
+            service_description=service_description,
         )
 
         messages.success(request, 'Service created successfully.')
@@ -342,9 +335,7 @@ def update_service(request, service_id):
 
         category = get_object_or_404(Category_db, id=category_id)
 
-        if Service_db.objects.filter(
-            service_name=service_name, category=category
-        ).exclude(id=service_id).exists():
+        if Service_db.objects.filter(service_name=service_name, category=category).exclude(id=service_id).exists():
             messages.error(request, 'This service already exists under the selected category.')
             return redirect('services_list')
 
@@ -379,7 +370,6 @@ def view_service(request, service_id):
 # STORES
 # ─────────────────────────────────────────────
 def generate_store_username():
-    """Generates sequential usernames: STORE001, STORE002, ..."""
     last_store = Store_db.objects.order_by('-id').first()
     if last_store:
         try:
@@ -396,8 +386,7 @@ def stores_list(request):
     stores          = Store_db.objects.select_related('service_centre').order_by('-created_at')
     service_centres = ServiceCentre_db.objects.filter(status='active')
     return render(request, 'admin/admin_store.html', {
-        'stores': stores,
-        'service_centres': service_centres,
+        'stores': stores, 'service_centres': service_centres,
     })
 
 
@@ -420,23 +409,15 @@ def add_store(request):
             return redirect('stores_list')
 
         service_centre = get_object_or_404(ServiceCentre_db, id=service_centre_id)
-
         username = generate_store_username()
         password = generate_password()
 
         Store_db.objects.create(
-            service_centre  = service_centre,
-            store_code      = f"STR-{username}",
-            username        = username,
-            password        = password,
-            owner_full_name = owner_full_name,
-            owner_phone     = owner_phone,
-            owner_email     = owner_email,
-            store_name      = store_name,
-            location        = location,
-            address         = address,
-            status          = 'active',
-            is_active       = True,
+            service_centre=service_centre, store_code=f"STR-{username}",
+            username=username, password=password,
+            owner_full_name=owner_full_name, owner_phone=owner_phone,
+            owner_email=owner_email, store_name=store_name,
+            location=location, address=address, status='active', is_active=True,
         )
 
         messages.success(request, f'Store "{store_name}" created successfully. Username: {username}')
@@ -491,7 +472,6 @@ def delete_store(request, store_id):
 # COLLECTION POINTS
 # ─────────────────────────────────────────────
 def generate_cp_code():
-    """Generates sequential codes: CP001, CP002, ..."""
     last = CollectionPoint_db.objects.order_by('-id').first()
     if last:
         try:
@@ -504,7 +484,6 @@ def generate_cp_code():
 
 
 def generate_cp_username():
-    """Generates sequential usernames: CPOINT001, CPOINT002, ..."""
     last = CollectionPoint_db.objects.order_by('-id').first()
     if last:
         try:
@@ -531,15 +510,15 @@ def collection_points_list(request):
 
 def add_collection_point(request):
     if request.method == 'POST':
-        operator_full_name     = request.POST.get('operator_full_name', '').strip()
-        operator_email         = request.POST.get('operator_email', '').strip()
-        operator_phone         = request.POST.get('operator_phone', '').strip()
-        collection_point_name  = request.POST.get('collection_point_name', '').strip()
-        point_type             = request.POST.get('point_type', 'store')
-        location               = request.POST.get('location', '').strip()
-        address                = request.POST.get('address', '').strip()
-        store_id               = request.POST.get('store') or None
-        service_centre_id      = request.POST.get('service_centre') or None
+        operator_full_name    = request.POST.get('operator_full_name', '').strip()
+        operator_email        = request.POST.get('operator_email', '').strip()
+        operator_phone        = request.POST.get('operator_phone', '').strip()
+        collection_point_name = request.POST.get('collection_point_name', '').strip()
+        point_type            = request.POST.get('point_type', 'store')
+        location              = request.POST.get('location', '').strip()
+        address               = request.POST.get('address', '').strip()
+        store_id              = request.POST.get('store') or None
+        service_centre_id     = request.POST.get('service_centre') or None
 
         if not all([operator_full_name, operator_email, operator_phone, collection_point_name, location]):
             messages.error(request, 'All required fields must be filled.')
@@ -551,28 +530,18 @@ def add_collection_point(request):
 
         store          = get_object_or_404(Store_db, id=store_id) if store_id else None
         service_centre = get_object_or_404(ServiceCentre_db, id=service_centre_id) if service_centre_id else None
-
         username = generate_cp_username()
         password = generate_password()
 
         CollectionPoint_db.objects.create(
-            collection_point_code = generate_cp_code(),
-            username              = username,
-            password              = password,
-            operator_full_name    = operator_full_name,
-            operator_email        = operator_email,
-            operator_phone        = operator_phone,
-            collection_point_name = collection_point_name,
-            point_type            = point_type,
-            store                 = store,
-            service_centre        = service_centre,
-            location              = location,
-            address               = address,
-            status                = 'active',
-            is_active             = True,
+            collection_point_code=generate_cp_code(), username=username, password=password,
+            operator_full_name=operator_full_name, operator_email=operator_email,
+            operator_phone=operator_phone, collection_point_name=collection_point_name,
+            point_type=point_type, store=store, service_centre=service_centre,
+            location=location, address=address, status='active', is_active=True,
         )
 
-        messages.success(request, f'Collection point "{collection_point_name}" created successfully. Username: {username}')
+        messages.success(request, f'Collection point "{collection_point_name}" created. Username: {username}')
         return redirect('collection_points_list')
 
     return redirect('collection_points_list')
@@ -582,16 +551,16 @@ def update_collection_point(request, cp_id):
     cp = get_object_or_404(CollectionPoint_db, id=cp_id)
 
     if request.method == 'POST':
-        operator_full_name     = request.POST.get('operator_full_name', '').strip()
-        operator_email         = request.POST.get('operator_email', '').strip()
-        operator_phone         = request.POST.get('operator_phone', '').strip()
-        collection_point_name  = request.POST.get('collection_point_name', '').strip()
-        point_type             = request.POST.get('point_type', 'store')
-        location               = request.POST.get('location', '').strip()
-        address                = request.POST.get('address', '').strip()
-        status                 = request.POST.get('status', 'active')
-        store_id               = request.POST.get('store') or None
-        service_centre_id      = request.POST.get('service_centre') or None
+        operator_full_name    = request.POST.get('operator_full_name', '').strip()
+        operator_email        = request.POST.get('operator_email', '').strip()
+        operator_phone        = request.POST.get('operator_phone', '').strip()
+        collection_point_name = request.POST.get('collection_point_name', '').strip()
+        point_type            = request.POST.get('point_type', 'store')
+        location              = request.POST.get('location', '').strip()
+        address               = request.POST.get('address', '').strip()
+        status                = request.POST.get('status', 'active')
+        store_id              = request.POST.get('store') or None
+        service_centre_id     = request.POST.get('service_centre') or None
 
         if not all([operator_full_name, operator_email, operator_phone, collection_point_name, location]):
             messages.error(request, 'All required fields must be filled.')
@@ -627,13 +596,46 @@ def delete_collection_point(request, cp_id):
     messages.success(request, f'Collection point "{cp.collection_point_name}" has been removed.')
     return redirect('collection_points_list')
 
- # ─────────────────────────────────────────────
-# SCANNERS  (add these to your existing views.py)
+
 # ─────────────────────────────────────────────
+# SCANNERS
+# ─────────────────────────────────────────────
+
+def _make_qr_image(barcode_value):
+    """
+    Generates a QR code image that encodes:
+        {SITE_URL}/qr?barcode=TAG-001
+    Returns a ContentFile (PNG).
+    """
+    import qrcode
+    from io import BytesIO
+    from django.core.files.base import ContentFile
+
+    site_url = settings.SITE_URL.rstrip('/')
+    qr_url   = f"{site_url}/qr?barcode={barcode_value}"
+
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_L,
+        box_size=10,
+        border=4,
+    )
+    qr.add_data(qr_url)
+    qr.make(fit=True)
+
+    img    = qr.make_image(fill_color="black", back_color="white")
+    buffer = BytesIO()
+    img.save(buffer, format='PNG')
+    return ContentFile(buffer.getvalue())
 
 
 def scanners_list(request):
     scanners = Scanner_db.objects.select_related('current_order').order_by('scanner_label')
+
+    # Attach the full QR URL to each scanner so the template can display it
+    site_url = settings.SITE_URL.rstrip('/')
+    for s in scanners:
+        s.qr_url = f"{site_url}/qr?barcode={s.scanner_label}"
 
     return render(request, 'admin/admin_scanners.html', {
         'scanners':         scanners,
@@ -649,7 +651,6 @@ def bulk_create_scanners(request):
         prefix = request.POST.get('prefix', 'TAG').strip().upper()
         count  = int(request.POST.get('count', 1))
 
-        # Find the last number used for this prefix
         last_scanner = Scanner_db.objects.filter(
             scanner_label__startswith=f"{prefix}-"
         ).order_by('-id').first()
@@ -662,9 +663,7 @@ def bulk_create_scanners(request):
         else:
             last_num = 0
 
-        # Always continue from where we left off
         start = last_num + 1
-
         created, skipped = [], []
 
         for i in range(start, start + count):
@@ -674,11 +673,12 @@ def bulk_create_scanners(request):
                 skipped.append(label)
                 continue
 
-            scanner = Scanner_db(scanner_label=label, status='available')
+            scanner = Scanner_db(scanner_label=label, scanner_code=label, status='available')
             scanner.save()
 
-            qr_file = generate_qr_code(scanner.scanner_code)
-            scanner.qr_code.save(f"qr_{scanner.scanner_code}.png", qr_file, save=True)
+            # QR encodes: {SITE_URL}/qr?barcode=TAG-001
+            qr_file = _make_qr_image(label)
+            scanner.qr_code.save(f"qr_{label}.png", qr_file, save=True)
             created.append(label)
 
         if created:
@@ -687,6 +687,7 @@ def bulk_create_scanners(request):
             messages.warning(request, f'Skipped {len(skipped)} duplicate(s): {", ".join(skipped)}')
 
     return redirect('scanners_list')
+
 
 def delete_scanner(request, scanner_id):
     scanner = get_object_or_404(Scanner_db, id=scanner_id)
@@ -702,27 +703,18 @@ def delete_scanner(request, scanner_id):
 
 
 def reset_scanner(request, scanner_id):
-    """
-    Resets a completed scanner back to available.
-    The ServiceOrder_db record is NOT touched — data lives forever.
-    """
     scanner = get_object_or_404(Scanner_db, id=scanner_id)
 
     if scanner.status != 'completed':
         messages.error(request, f'"{scanner.scanner_label}" is not in completed state.')
         return redirect('scanners_list')
 
-    scanner.reset()   # sets current_order=None, status='available'
+    scanner.reset()
     messages.success(request, f'Scanner "{scanner.scanner_label}" reset and is now available for reuse.')
     return redirect('scanners_list')
 
 
 def download_scanner_qr_zip(request):
-    """
-    Download QR code images for selected scanners as a ZIP file.
-    Admin sends this ZIP to the physical tag printer.
-    Usage: /admin/scanners/download-zip/?ids=1,2,3  or  ?ids=all
-    """
     ids = request.GET.get('ids', '')
 
     if ids == 'all':
@@ -742,7 +734,7 @@ def download_scanner_qr_zip(request):
                     with scanner.qr_code.open('rb') as f:
                         zf.writestr(f"{scanner.scanner_label}.png", f.read())
                 except Exception:
-                    pass  # skip if file missing on disk
+                    pass
 
     buffer.seek(0)
     response = HttpResponse(buffer, content_type='application/zip')
