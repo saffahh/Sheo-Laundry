@@ -122,6 +122,77 @@ def customer_lookup(request):
 # ─────────────────────────────────────────────
 # ORDER FORM (Create) — multi-service
 # ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# REPLACE the two scan views in store/views.py with these
+# ─────────────────────────────────────────────────────────────────────────────
+
+@store_login_required
+def store_scan(request):
+    """Dedicated QR scan page."""
+    return render(request, 'store/store_scan.html')
+
+
+@store_login_required
+def store_scan_lookup(request):
+    """
+    AJAX lookup called by the scan page.
+    GET /store/scan/lookup/?barcode=TAG-001
+         or ?barcode=http://localhost:8000/qr?barcode=TAG-001
+
+    QR scanners send the FULL URL that's encoded in the QR image.
+    We extract just the barcode value from it regardless.
+
+    Responses:
+        { status: 'found',     order_id, redirect_url }   → order exists → go edit
+        { status: 'no_order',  redirect_url }              → scanner ok but no order → new order form
+        { status: 'not_found' }                            → barcode unknown
+    """
+    from urllib.parse import urlparse, parse_qs
+
+    raw = request.GET.get('barcode', '').strip()
+
+    if not raw:
+        return JsonResponse({'status': 'not_found'})
+
+    # ── Extract the barcode value whether it's a full URL or plain label ──────
+    # Case 1: full URL  →  http://localhost:8000/qr?barcode=TAG-001
+    # Case 2: plain     →  TAG-001
+    if raw.startswith('http://') or raw.startswith('https://'):
+        try:
+            parsed = urlparse(raw)
+            params = parse_qs(parsed.query)
+            barcode = params.get('barcode', [None])[0]
+            if not barcode:
+                return JsonResponse({'status': 'not_found'})
+        except Exception:
+            return JsonResponse({'status': 'not_found'})
+    else:
+        barcode = raw
+
+    barcode = barcode.strip()
+
+    # ── Look up the scanner ───────────────────────────────────────────────────
+    try:
+        scanner = Scanner_db.objects.select_related('current_order').get(
+            scanner_label=barcode
+        )
+    except Scanner_db.DoesNotExist:
+        return JsonResponse({'status': 'not_found'})
+
+    # ── Scanner found — does it have a linked order? ──────────────────────────
+    if scanner.current_order:
+        order = scanner.current_order
+        return JsonResponse({
+            'status':       'found',
+            'order_id':     order.order_id,
+            'redirect_url': f'/store/orders/{order.order_id}/edit/',
+        })
+
+    # ── No order linked yet → open new order form ─────────────────────────────
+    return JsonResponse({
+        'status':       'no_order',
+        'redirect_url': f'/store/order/new/?scanner={barcode}',
+    })
 
 @store_login_required
 def store_order_form(request):
@@ -130,7 +201,26 @@ def store_order_form(request):
     services   = Service_db.objects.filter(status=True).select_related('category')
     categories = Category_db.objects.filter(status='active').order_by('category_name')
 
+    # ── Scanner param ────────────────────────────────────────────────
+    scanner_label = request.GET.get('scanner', '').strip()
+
+    if scanner_label:
+        try:
+            scanner_obj = Scanner_db.objects.select_related('current_order').get(
+                scanner_label=scanner_label
+            )
+            # If scanner already has an order, redirect to edit that order
+            if scanner_obj.current_order:
+                return redirect('store_edit_order',
+                                order_id=scanner_obj.current_order.order_id)
+        except Scanner_db.DoesNotExist:
+            messages.warning(request, f'Scanner "{scanner_label}" not found.')
+            scanner_label = ''
+
     if request.method == 'POST':
+
+        # Read scanner from hidden field in POST (so it survives form submit)
+        scanner_label_post = request.POST.get('scanner_label', '').strip()
 
         # ── Customer fields ──────────────────────────────────────
         customer_name = request.POST.get('customer_name', '').strip()
@@ -145,7 +235,7 @@ def store_order_form(request):
         product_color     = request.POST.get('product_color', '').strip() or None
         product_condition = request.POST.get('product_condition', '').strip() or None
 
-        # ── Service fields — MULTIPLE ────────────────────────────
+        # ── Service fields ───────────────────────────────────────
         service_ids          = request.POST.getlist('service_id')
         special_instructions = request.POST.get('special_instructions', '').strip() or None
 
@@ -163,50 +253,38 @@ def store_order_form(request):
         except ValueError:
             delivery_charge = 0.00
 
-        # ── Media files ───────────────────────────────────────────
         uploaded_files = request.FILES.getlist('product_media')
 
         # ── Validation ───────────────────────────────────────────
         errors = []
-
         if not customer_name:
             errors.append('Customer name is required.')
-
         if not phone or len(phone.replace(' ', '')) != 10 or not phone.isdigit():
             errors.append('A valid 10-digit phone number is required.')
-
         if email:
             import re
             if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
                 errors.append('Please enter a valid email address.')
-
         if not product_type:
             errors.append('Product category is required.')
-
         if not service_ids:
             errors.append('Please select at least one service.')
-
         if not delivery_city:
             errors.append('City is required.')
-
         if delivery_type == 'home' and not delivery_address:
             errors.append('Delivery address is required for home delivery.')
 
-        # Validate media files (type and size)
         allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
         allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
-        max_image_size = 10 * 1024 * 1024   # 10 MB
-        max_video_size = 100 * 1024 * 1024  # 100 MB
-
         for f in uploaded_files:
             if f.content_type in allowed_image_types:
-                if f.size > max_image_size:
+                if f.size > 10 * 1024 * 1024:
                     errors.append(f'Image "{f.name}" exceeds 10 MB limit.')
             elif f.content_type in allowed_video_types:
-                if f.size > max_video_size:
+                if f.size > 100 * 1024 * 1024:
                     errors.append(f'Video "{f.name}" exceeds 100 MB limit.')
             else:
-                errors.append(f'"{f.name}" is not a supported file type (JPG, PNG, WEBP, MP4, MOV, AVI).')
+                errors.append(f'"{f.name}" is not a supported file type.')
 
         if errors:
             for err in errors:
@@ -216,39 +294,32 @@ def store_order_form(request):
                 'categories':           categories,
                 'form_data':            request.POST,
                 'selected_service_ids': service_ids,
+                'scanner_label':        scanner_label_post,
             })
 
-        # ── Fetch services ────────────────────────────────────────
         selected_services = Service_db.objects.filter(id__in=service_ids)
         if not selected_services.exists():
             messages.error(request, 'Selected services are invalid.')
             return render(request, 'store/store_order_form.html', {
-                'services':   services,
-                'categories': categories,
-                'form_data':  request.POST,
+                'services':      services,
+                'categories':    categories,
+                'form_data':     request.POST,
+                'scanner_label': scanner_label_post,
             })
 
-        # ── Get or create customer ───────────────────────────────
         customer, created = Customer_db.objects.get_or_create(
-            store=store,
-            phone=phone,
-            defaults={
-                'customer_name': customer_name,
-                'email':         email,
-                'address':       address,
-            }
+            store=store, phone=phone,
+            defaults={'customer_name': customer_name, 'email': email, 'address': address}
         )
         if not created:
             customer.customer_name = customer_name
-            if email:    customer.email   = email
-            if address:  customer.address = address
+            if email:   customer.email   = email
+            if address: customer.address = address
             customer.save()
 
-        # ── Calculate total ──────────────────────────────────────
         service_total = sum(float(s.service_price) for s in selected_services)
         total_amount  = service_total + delivery_charge
 
-        # ── Create order ─────────────────────────────────────────
         order = ServiceOrder_db.objects.create(
             store                = store,
             customer             = customer,
@@ -268,36 +339,38 @@ def store_order_form(request):
             delivery_charge      = delivery_charge,
             order_status         = 'Pending',
             order_type           = 'store',
+            scanner_label_used   = scanner_label_post or None,
         )
 
-        # ── Create order items ────────────────────────────────────
         for svc in selected_services:
             ServiceOrderItem_db.objects.create(
-                order   = order,
-                service = svc,
-                price   = svc.service_price,
+                order=order, service=svc, price=svc.service_price
             )
 
-        # ── Save media files ──────────────────────────────────────
-        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
         for f in uploaded_files:
             media_type = 'photo' if f.content_type in allowed_image_types else 'video'
-            ServiceOrderMedia_db.objects.create(
-                order      = order,
-                file       = f,
-                media_type = media_type,
-            )
+            ServiceOrderMedia_db.objects.create(order=order, file=f, media_type=media_type)
+
+        # ── Link scanner to this order ────────────────────────────
+        if scanner_label_post:
+            try:
+                sc = Scanner_db.objects.get(scanner_label=scanner_label_post)
+                sc.current_order = order
+                sc.status        = 'in_use'
+                sc.save()
+            except Scanner_db.DoesNotExist:
+                pass
 
         messages.success(request, f'Order {order.order_id} created successfully!')
         return redirect('store_orders')
 
+    # ── GET ──────────────────────────────────────────────────────────
     return render(request, 'store/store_order_form.html', {
         'services':             services,
         'categories':           categories,
         'selected_service_ids': [],
+        'scanner_label':        scanner_label,
     })
-
-
 # ─────────────────────────────────────────────
 # SALES
 # ─────────────────────────────────────────────

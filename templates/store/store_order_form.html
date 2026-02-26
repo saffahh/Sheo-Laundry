@@ -202,7 +202,8 @@
 
     <form method="POST" action="{% url 'store_order_form' %}" id="orderForm"
           enctype="multipart/form-data" novalidate>
-        {% csrf_token %}
+        {% csrf_token %}<input type="hidden" name="scanner_label" value="{{ scanner_label|default:'' }}">
+
         <input type="hidden" name="delivery_type" id="input_delivery_type" value="store">
 
         <div class="row g-3">
