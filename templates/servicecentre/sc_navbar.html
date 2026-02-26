@@ -180,6 +180,12 @@
                             <span class="menu-text">Collection Points</span>
                         </a>
                     </div>
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_scan' %}active{% endif %}">
+                        <a href="{% url 'sc_scan' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-qrcode"></i></span>
+                            <span class="menu-text">Scan QR Tag</span>
+                        </a>
+                    </div>
 
                     <div class="menu-header">Sales</div>
 

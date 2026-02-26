@@ -367,7 +367,77 @@ def sc_store_orders(request):
         'orders': orders,
     })
 
+@sc_login_required
+def sc_scan(request):
+    """Dedicated QR scan page for service centre."""
+    return render(request, 'servicecentre/sc_scan.html')
 
+
+@sc_login_required
+def sc_scan_lookup(request):
+    """
+    AJAX lookup for SC scan page.
+    GET /servicecentre/scan/lookup/?barcode=TAG-001
+    
+    Responses:
+        { status: 'found',     order_id, redirect_url }
+        { status: 'no_order',  barcode }
+        { status: 'not_found' }
+    """
+    from urllib.parse import urlparse, parse_qs
+    from django.http import JsonResponse
+    from app.models import Scanner_db
+
+    raw = request.GET.get('barcode', '').strip()
+    if not raw:
+        return JsonResponse({'status': 'not_found'})
+
+    # Extract barcode from full URL if scanner sends one
+    if raw.startswith('http://') or raw.startswith('https://'):
+        try:
+            parsed = urlparse(raw)
+            params = parse_qs(parsed.query)
+            barcode = params.get('barcode', [None])[0]
+            if not barcode:
+                return JsonResponse({'status': 'not_found'})
+        except Exception:
+            return JsonResponse({'status': 'not_found'})
+    else:
+        barcode = raw.strip()
+
+    # Verify the scanner exists
+    try:
+        scanner = Scanner_db.objects.select_related('current_order').get(
+            scanner_label=barcode
+        )
+    except Scanner_db.DoesNotExist:
+        return JsonResponse({'status': 'not_found'})
+
+    # Scanner found — check if it has a linked order
+    if scanner.current_order:
+        order = scanner.current_order
+
+        # Also verify this order belongs to a store under this SC
+        sc = get_sc(request)
+        if sc:
+            stores = _sc_stores(sc)
+            if not stores.filter(id=order.store_id).exists():
+                return JsonResponse({
+                    'status':  'not_found',
+                    'message': 'Order does not belong to your service centre.'
+                })
+
+        return JsonResponse({
+            'status':       'found',
+            'order_id':     order.order_id,
+            'redirect_url': f'/servicecentre/orders/{order.pk}/',
+        })
+
+    # Scanner exists but no order linked
+    return JsonResponse({
+        'status':  'no_order',
+        'barcode': barcode,
+    })
 # ─── Collection Point Orders ──────────────────────────────────────────────────
 
 @sc_login_required

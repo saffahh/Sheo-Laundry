@@ -1,0 +1,234 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}Scan QR Tag{% endblock %}
+
+{% block content %}
+<style>
+    .scan-wrapper {
+        max-width: 520px;
+        margin: 60px auto;
+    }
+    .scan-card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 40px 36px;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+        text-align: center;
+    }
+    .scan-icon {
+        width: 72px; height: 72px;
+        background: #eff6ff;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 20px;
+        font-size: 30px; color: #3b82f6;
+    }
+    .scan-title     { font-size: 22px; font-weight: 700; color: #1e293b; margin-bottom: 6px; }
+    .scan-subtitle  { font-size: 14px; color: #94a3b8; margin-bottom: 32px; }
+
+    #scan-input {
+        font-size: 16px; font-weight: 600;
+        text-align: center; letter-spacing: 1px;
+        border: 2px solid #e2e8f0; border-radius: 10px;
+        padding: 14px 18px; transition: border-color 0.2s, box-shadow 0.2s;
+        width: 100%;
+    }
+    #scan-input:focus  { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); outline: none; }
+    #scan-input.found    { border-color: #22c55e; background: #f0fdf4; }
+    #scan-input.notfound { border-color: #ef4444; background: #fef2f2; }
+    #scan-input.loading  { border-color: #f59e0b; background: #fffbeb; }
+    #scan-input.no-order { border-color: #8b5cf6; background: #f5f3ff; }
+
+    #scan-status {
+        margin-top: 14px; font-size: 14px; font-weight: 500;
+        min-height: 24px;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    #scan-status.found    { color: #16a34a; }
+    #scan-status.notfound { color: #dc2626; }
+    #scan-status.loading  { color: #d97706; }
+    #scan-status.idle     { color: #94a3b8; }
+    #scan-status.no-order { color: #7c3aed; }
+
+    .scan-hint {
+        margin-top: 28px; padding: 14px 16px;
+        background: #f8fafc; border-radius: 10px;
+        font-size: 12px; color: #64748b;
+        text-align: left; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .scan-hint i { color: #3b82f6; margin-top: 2px; flex-shrink: 0; }
+
+    /* Result card shown when order is found */
+    #result-card {
+        display: none;
+        margin-top: 20px;
+        background: #f0fdf4;
+        border: 1.5px solid #86efac;
+        border-radius: 12px;
+        padding: 18px 20px;
+        text-align: left;
+    }
+    #result-card.show { display: block; }
+    .result-label { font-size: 11px; font-weight: 700; text-transform: uppercase;
+                    letter-spacing: 0.7px; color: #94a3b8; margin-bottom: 2px; }
+    .result-value { font-size: 15px; font-weight: 700; color: #1e293b; }
+
+    /* No-order card */
+    #no-order-card {
+        display: none;
+        margin-top: 20px;
+        background: #f5f3ff;
+        border: 1.5px solid #c4b5fd;
+        border-radius: 12px;
+        padding: 18px 20px;
+        text-align: center;
+    }
+    #no-order-card.show { display: block; }
+</style>
+
+<div class="scan-wrapper">
+    <div class="scan-card">
+
+        <div class="scan-icon">
+            <i class="fa fa-qrcode"></i>
+        </div>
+        <div class="scan-title">Scan QR Tag</div>
+        <div class="scan-subtitle">
+            Point the scanner at a QR tag or type the barcode manually
+        </div>
+
+        <input
+            type="text"
+            id="scan-input"
+            placeholder="Waiting for scan..."
+            autocomplete="off"
+            autofocus
+        >
+
+        <div id="scan-status" class="idle">
+            <i class="fa fa-circle-notch fa-spin" style="display:none;" id="spin-icon"></i>
+            <span id="status-text">Ready — scan a tag to begin</span>
+        </div>
+
+        <!-- Found result card -->
+        <div id="result-card">
+            <div class="d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <div class="result-label">Order ID</div>
+                    <div class="result-value" id="result-order-id">—</div>
+                </div>
+                <div>
+                    <div class="result-label">Scanner Tag</div>
+                    <div class="result-value" id="result-tag">—</div>
+                </div>
+                <div>
+                    <a id="result-link" href="#" class="btn btn-success btn-sm fw-bold px-3">
+                        <i class="fa fa-arrow-right me-1"></i> View Order
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- No order linked card -->
+        <div id="no-order-card">
+            <div class="text-muted mb-2" style="font-size:13px;">
+                <i class="fa fa-info-circle me-1 text-purple"></i>
+                Tag <strong id="no-order-tag"></strong> is registered but has no linked order.
+            </div>
+            <div class="text-muted" style="font-size:12px; color:#7c3aed;">
+                Orders are created from the store portal. Ask the store to scan this tag when creating the order.
+            </div>
+        </div>
+
+        <div class="scan-hint">
+            <i class="fa fa-info-circle"></i>
+            <div>
+                <strong>How it works:</strong><br>
+                Scan a QR tag (e.g. <code>TAG-001</code>) to instantly open the linked service order.
+                Tags with no order yet will show a notice.
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const input     = document.getElementById('scan-input');
+const statusDiv = document.getElementById('scan-status');
+const statusTxt = document.getElementById('status-text');
+const spinIcon  = document.getElementById('spin-icon');
+const resultCard   = document.getElementById('result-card');
+const noOrderCard  = document.getElementById('no-order-card');
+
+let debounceTimer = null;
+
+input.addEventListener('input', function () {
+    const val = this.value.trim();
+    clearTimeout(debounceTimer);
+    resultCard.classList.remove('show');
+    noOrderCard.classList.remove('show');
+
+    if (!val) {
+        setStatus('idle', 'Ready — scan a tag to begin');
+        input.className = '';
+        return;
+    }
+
+    setStatus('loading', 'Looking up tag...');
+    input.className = 'loading';
+    debounceTimer = setTimeout(() => lookup(val), 400);
+});
+
+input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        clearTimeout(debounceTimer);
+        const val = this.value.trim();
+        if (val) lookup(val);
+    }
+});
+
+function lookup(barcode) {
+    fetch(`{% url 'sc_scan_lookup' %}?barcode=${encodeURIComponent(barcode)}`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+
+        if (data.status === 'found') {
+            // Show result card
+            document.getElementById('result-order-id').textContent = data.order_id;
+            document.getElementById('result-tag').textContent       = barcode;
+            document.getElementById('result-link').href             = data.redirect_url;
+            resultCard.classList.add('show');
+
+            setStatus('found', `Order <strong>${data.order_id}</strong> found — redirecting...`);
+            input.className = 'found';
+
+            // Auto-redirect after brief delay
+            setTimeout(() => { window.location.href = data.redirect_url; }, 800);
+
+        } else if (data.status === 'no_order') {
+            document.getElementById('no-order-tag').textContent = data.barcode;
+            noOrderCard.classList.add('show');
+            setStatus('no-order', `Tag <strong>${barcode}</strong> has no linked order yet.`);
+            input.className = 'no-order';
+
+        } else {
+            setStatus('notfound', `Tag <strong>${barcode}</strong> not recognised in the system.`);
+            input.className = 'notfound';
+        }
+    })
+    .catch(() => {
+        setStatus('notfound', 'Server error — please try again.');
+        input.className = 'notfound';
+    });
+}
+
+function setStatus(type, html) {
+    statusDiv.className = type;
+    statusTxt.innerHTML = html;
+    spinIcon.style.display = type === 'loading' ? 'inline-block' : 'none';
+}
+</script>
+
+{% endblock %}

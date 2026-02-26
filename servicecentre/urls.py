@@ -11,7 +11,8 @@ urlpatterns = [
     path('analytics/',         views.sc_analytics,        name='sc_analytics'),
     path('stores/',            views.sc_stores,           name='sc_stores'),
     path('collection-points/', views.sc_collection_points, name='sc_collection_points'),
-
+    path('scan/',        views.sc_scan,        name='sc_scan'),
+    path('scan/lookup/', views.sc_scan_lookup, name='sc_scan_lookup'),
     # Sales
     path('orders/',            views.sc_all_orders,       name='sc_all_orders'),
     path('orders/<int:pk>/', views.sc_order_detail, name='sc_order_detail'),
