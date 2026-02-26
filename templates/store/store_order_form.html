@@ -89,72 +89,46 @@
     .delivery-btn i { display: block; font-size: 20px; margin-bottom: 6px; }
 
     .upload-zone {
-        border: 2px dashed #cbd5e1;
-        border-radius: 12px;
-        padding: 32px 20px;
-        text-align: center;
-        cursor: pointer;
-        transition: all 0.2s;
-        background: #f8fafc;
+        border: 2px dashed #cbd5e1; border-radius: 12px;
+        padding: 32px 20px; text-align: center; cursor: pointer;
+        transition: all 0.2s; background: #f8fafc;
     }
-    .upload-zone:hover, .upload-zone.drag-over {
-        border-color: #3b82f6;
-        background: #eff6ff;
-    }
+    .upload-zone:hover, .upload-zone.drag-over { border-color: #3b82f6; background: #eff6ff; }
     .upload-zone-icon { font-size: 32px; color: #94a3b8; margin-bottom: 10px; }
     .upload-zone-text { font-size: 14px; font-weight: 600; color: #374151; }
     .upload-zone-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
     .upload-zone-hint span {
-        display: inline-block; margin: 3px 4px;
-        background: #e2e8f0; border-radius: 4px;
-        padding: 2px 8px; font-size: 11px; color: #64748b;
+        display: inline-block; margin: 3px 4px; background: #e2e8f0;
+        border-radius: 4px; padding: 2px 8px; font-size: 11px; color: #64748b;
     }
-
     #media-preview-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-        gap: 10px;
-        margin-top: 14px;
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 10px; margin-top: 14px;
     }
     .preview-item {
-        position: relative;
-        border-radius: 10px;
-        overflow: hidden;
-        background: #f1f5f9;
-        aspect-ratio: 1;
-        border: 1.5px solid #e2e8f0;
+        position: relative; border-radius: 10px; overflow: hidden;
+        background: #f1f5f9; aspect-ratio: 1; border: 1.5px solid #e2e8f0;
     }
-    .preview-item img,
-    .preview-item video {
-        width: 100%; height: 100%; object-fit: cover; display: block;
-    }
+    .preview-item img, .preview-item video { width:100%;height:100%;object-fit:cover;display:block; }
     .preview-item .preview-remove {
-        position: absolute; top: 5px; right: 5px;
-        width: 22px; height: 22px; border-radius: 50%;
-        background: rgba(239,68,68,0.9); color: white;
+        position: absolute; top: 5px; right: 5px; width: 22px; height: 22px;
+        border-radius: 50%; background: rgba(239,68,68,0.9); color: white;
         border: none; font-size: 11px; cursor: pointer;
-        display: flex; align-items: center; justify-content: center;
-        line-height: 1; z-index: 2;
+        display: flex; align-items: center; justify-content: center; z-index: 2;
     }
     .preview-item .preview-type-badge {
         position: absolute; bottom: 5px; left: 5px;
         background: rgba(0,0,0,0.55); color: white;
-        font-size: 10px; padding: 2px 7px;
-        border-radius: 4px; font-weight: 600;
+        font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
     }
     .preview-item .video-play-icon {
-        position: absolute; inset: 0;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 26px; color: rgba(255,255,255,0.85);
-        pointer-events: none;
+        position: absolute; inset: 0; display: flex; align-items: center;
+        justify-content: center; font-size: 26px; color: rgba(255,255,255,0.85); pointer-events: none;
     }
-    #media-count-badge {
-        font-size: 12px; margin-top: 8px; color: #64748b;
-    }
+    #media-count-badge { font-size: 12px; margin-top: 8px; color: #64748b; }
 
     .summary-row {
-        display: flex; justify-content: space-between;
-        margin-bottom: 8px; font-size: 13px;
+        display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;
     }
     .summary-row .label { color: #94a3b8; }
     .summary-row .value { font-weight: 600; color: #1e293b; }
@@ -165,12 +139,75 @@
     #summary-services-list { list-style: none; padding: 0; margin: 0; }
     #summary-services-list li {
         display: flex; justify-content: space-between;
-        font-size: 13px; padding: 5px 0;
-        border-bottom: 1px solid #f1f5f9;
+        font-size: 13px; padding: 5px 0; border-bottom: 1px solid #f1f5f9;
     }
     #summary-services-list li:last-child { border-bottom: none; }
     #summary-services-list .svc-name  { color: #374151; font-weight: 500; }
     #summary-services-list .svc-price { color: #2563eb; font-weight: 600; }
+
+    /* ── Payment Section ── */
+    .payment-method-tabs { display: flex; gap: 10px; margin-bottom: 18px; }
+    .pay-tab {
+        flex: 1; padding: 12px 14px; border-radius: 10px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .pay-tab i { display: block; font-size: 22px; margin-bottom: 5px; }
+    .pay-tab.active.cash { border-color: #16a34a; background: #f0fdf4; color: #16a34a; }
+    .pay-tab.active.upi  { border-color: #7c3aed; background: #f5f3ff; color: #7c3aed; }
+
+    .pay-amount-tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .pay-amount-btn {
+        flex: 1; padding: 10px; border-radius: 8px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .pay-amount-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
+
+    .payment-summary-box {
+        background: #f8fafc; border-radius: 10px;
+        padding: 14px 16px; margin-top: 14px;
+        border: 1.5px solid #e2e8f0;
+    }
+    .payment-summary-box .ps-row {
+        display: flex; justify-content: space-between;
+        font-size: 13px; padding: 4px 0;
+    }
+    .payment-summary-box .ps-row .ps-label { color: #94a3b8; }
+    .payment-summary-box .ps-row .ps-value { font-weight: 600; color: #1e293b; }
+    .payment-summary-box .ps-row.total .ps-value { color: #2563eb; font-size: 16px; }
+
+    .skip-payment-link {
+        font-size: 12px; color: #94a3b8; text-decoration: none;
+        display: block; text-align: center; margin-top: 10px;
+    }
+    .skip-payment-link:hover { color: #64748b; }
+
+    /* UPI badge */
+    .razorpay-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #f5f3ff; border: 1px solid #ddd6fe;
+        border-radius: 6px; padding: 4px 10px; font-size: 11px;
+        color: #7c3aed; font-weight: 600; margin-top: 8px;
+    }
+
+    /* Payment status indicator */
+    #payment-status-indicator {
+        display: none; padding: 12px 16px; border-radius: 10px;
+        font-size: 13px; font-weight: 600; margin-top: 12px;
+        align-items: center; gap: 8px;
+    }
+    #payment-status-indicator.success {
+        display: flex; background: #f0fdf4; color: #16a34a; border: 1.5px solid #86efac;
+    }
+    #payment-status-indicator.error {
+        display: flex; background: #fef2f2; color: #dc2626; border: 1.5px solid #fca5a5;
+    }
+    #payment-status-indicator.loading {
+        display: flex; background: #eff6ff; color: #2563eb; border: 1.5px solid #bfdbfe;
+    }
 </style>
 
 <div class="p-3">
@@ -198,6 +235,12 @@
         {% csrf_token %}
         <input type="hidden" name="scanner_label" value="{{ scanner_label|default:'' }}">
         <input type="hidden" name="delivery_type" id="input_delivery_type" value="store">
+        <!-- Payment hidden fields — populated after payment completes -->
+        <input type="hidden" name="payment_method"  id="hid_payment_method"  value="pending">
+        <input type="hidden" name="payment_type"    id="hid_payment_type"    value="pending">
+        <input type="hidden" name="advance_amount"  id="hid_advance_amount"  value="0">
+        <input type="hidden" name="payment_done"    id="hid_payment_done"    value="0">
+        <input type="hidden" name="razorpay_payment_id" id="hid_rz_payment_id" value="">
 
         <div class="row g-3">
             <div class="col-xl-8">
@@ -205,7 +248,6 @@
                 <!-- ── CUSTOMER INFORMATION ── -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-user"></i> Customer Information</div>
-
                     <div class="customer-mode-toggle">
                         <div class="mode-btn active" id="btn-new" onclick="setMode('new')">
                             <i class="fa fa-user-plus me-1"></i> New Customer
@@ -214,7 +256,6 @@
                             <i class="fa fa-search me-1"></i> Existing Customer
                         </div>
                     </div>
-
                     <div id="lookup-section" style="display:none;" class="mb-3">
                         <label class="form-label">Enter Phone Number to Lookup</label>
                         <div class="input-group">
@@ -227,7 +268,6 @@
                         </div>
                         <div id="lookup-status"></div>
                     </div>
-
                     <div class="row g-3" id="customer-fields">
                         <div class="col-md-6">
                             <label class="form-label">Full Name <span class="text-danger">*</span></label>
@@ -246,8 +286,7 @@
                         <div class="col-md-6">
                             <label class="form-label">Email</label>
                             <input type="email" name="email" id="field-email" class="form-control"
-                                   placeholder="e.g. john@email.com"
-                                   oninput="validateEmail(this)"
+                                   placeholder="e.g. john@email.com" oninput="validateEmail(this)"
                                    value="{{ form_data.email|default:'' }}">
                             <div class="invalid-feedback">Please enter a valid email address.</div>
                         </div>
@@ -308,27 +347,20 @@
                 <div class="form-section">
                     <div class="form-section-title">
                         <i class="fa fa-images"></i> Product Photos & Videos
-                        <span class="ms-auto text-muted fw-400" style="font-size:12px; text-transform:none; letter-spacing:0;">
-                            Optional
-                        </span>
+                        <span class="ms-auto text-muted fw-400" style="font-size:12px; text-transform:none; letter-spacing:0;">Optional</span>
                     </div>
                     <p class="text-muted mb-3" style="font-size:12px;">
                         <i class="fa fa-info-circle me-1 text-primary"></i>
                         Upload photos or videos to document the product's condition before service.
                     </p>
-
-                    <!-- Upload Zone — no name attribute, just a picker trigger -->
                     <div class="upload-zone" id="uploadZone"
                          onclick="document.getElementById('mediaPickerInput').click()">
                         <input type="file" id="mediaPickerInput" style="display:none;"
                                accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo"
                                multiple>
-                        <div class="upload-zone-icon">
-                            <i class="fa fa-cloud-upload-alt"></i>
-                        </div>
+                        <div class="upload-zone-icon"><i class="fa fa-cloud-upload-alt"></i></div>
                         <div class="upload-zone-text">Click to upload or drag &amp; drop</div>
                         <div class="upload-zone-hint">
-                            Supported formats:
                             <span>JPG</span><span>PNG</span><span>WEBP</span>
                             <span>MP4</span><span>MOV</span><span>AVI</span>
                         </div>
@@ -336,11 +368,7 @@
                             Max: 10 MB per photo &bull; 100 MB per video
                         </div>
                     </div>
-
-                    <!-- One hidden <input name="product_media"> per file is appended here -->
                     <div id="hidden-file-inputs"></div>
-
-                    <!-- Preview Grid -->
                     <div id="media-preview-grid"></div>
                     <div id="media-count-badge" style="display:none;"></div>
                 </div>
@@ -354,7 +382,6 @@
                     <p class="text-muted mb-3" style="font-size:12px;">
                         <i class="fa fa-info-circle me-1"></i> You can select multiple services for this order.
                     </p>
-
                     {% if services %}
                         <div class="row g-2">
                             {% for service in services %}
@@ -382,11 +409,9 @@
                             No active services found.
                         </div>
                     {% endif %}
-
                     <div class="service-error" id="service-error">
                         <i class="fa fa-exclamation-circle me-1"></i> Please select at least one service.
                     </div>
-
                     <div class="mt-3">
                         <label class="form-label">Special Instructions</label>
                         <textarea name="special_instructions" class="form-control" rows="2"
@@ -397,7 +422,6 @@
                 <!-- ── DELIVERY SECTION ── -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-truck"></i> Delivery Details</div>
-
                     <div class="delivery-type-wrap">
                         <div class="delivery-btn active" id="delivery-store" onclick="setDelivery('store')">
                             <i class="fa fa-store"></i> Store Pickup
@@ -406,19 +430,97 @@
                             <i class="fa fa-home"></i> Home Delivery
                         </div>
                     </div>
-
                     <div class="mb-3">
                         <label class="form-label">City <span class="text-danger">*</span></label>
                         <input type="text" name="delivery_city" id="delivery_city" class="form-control"
                                placeholder="e.g. Mumbai" required
                                value="{{ form_data.delivery_city|default:'' }}">
                     </div>
-
                     <div id="home-address-section" style="display:none;">
                         <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
                         <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2"
                                   placeholder="Full delivery address...">{{ form_data.delivery_address|default:'' }}</textarea>
                     </div>
+                </div>
+
+                <!-- ── PAYMENT SECTION ── -->
+                <div class="form-section" id="payment-section">
+                    <div class="form-section-title">
+                        <i class="fa fa-credit-card"></i> Payment
+                        <span class="ms-auto" id="payment-done-badge" style="display:none;">
+                            <span class="badge bg-success bg-opacity-10 text-success px-2 py-1" style="font-size:11px; text-transform:none; letter-spacing:0;">
+                                <i class="fa fa-check me-1"></i> Payment Recorded
+                            </span>
+                        </span>
+                    </div>
+
+                    <!-- Payment Method Tabs -->
+                    <div class="payment-method-tabs">
+                        <div class="pay-tab cash" id="tab-cash" onclick="setPayMethod('cash')">
+                            <i class="fa fa-money-bill-wave"></i> Cash
+                        </div>
+                        <div class="pay-tab upi" id="tab-upi" onclick="setPayMethod('upi')">
+                            <i class="fa fa-mobile-alt"></i> UPI / Card
+                            <div class="razorpay-badge mt-1" style="font-size:10px; padding:2px 6px;">
+                                <i class="fa fa-bolt"></i> via Razorpay
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Full / Advance Tabs -->
+                    <div class="pay-amount-tabs">
+                        <div class="pay-amount-btn active" id="amt-full" onclick="setPayAmount('full')">
+                            <i class="fa fa-check-circle me-1"></i> Full Payment
+                        </div>
+                        <div class="pay-amount-btn" id="amt-advance" onclick="setPayAmount('advance')">
+                            <i class="fa fa-hand-holding-usd me-1"></i> Advance Only
+                        </div>
+                    </div>
+
+                    <!-- Advance amount input (shown only when advance selected) -->
+                    <div id="advance-input-wrap" style="display:none;" class="mb-3">
+                        <label class="form-label">Advance Amount (₹) <span class="text-danger">*</span></label>
+                        <input type="number" id="advance_amount_input" class="form-control"
+                               placeholder="Enter advance amount" min="1" step="0.01">
+                        <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
+                            Balance due will be collected at delivery.
+                        </div>
+                    </div>
+
+                    <!-- Payment Summary Box -->
+                    <div class="payment-summary-box">
+                        <div class="ps-row">
+                            <span class="ps-label">Order Total</span>
+                            <span class="ps-value" id="ps-order-total">₹0.00</span>
+                        </div>
+                        <div class="ps-row" id="ps-advance-row" style="display:none;">
+                            <span class="ps-label">Advance Amount</span>
+                            <span class="ps-value text-warning" id="ps-advance-val">₹0.00</span>
+                        </div>
+                        <div class="ps-row" id="ps-balance-row" style="display:none;">
+                            <span class="ps-label">Balance at Delivery</span>
+                            <span class="ps-value text-danger" id="ps-balance-val">₹0.00</span>
+                        </div>
+                        <hr style="border-color:#e2e8f0; margin:8px 0;">
+                        <div class="ps-row total">
+                            <span class="ps-label fw-700">Paying Now</span>
+                            <span class="ps-value" id="ps-paying-now">₹0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Payment Status Indicator -->
+                    <div id="payment-status-indicator"></div>
+
+                    <!-- Pay Button -->
+                    <button type="button" id="pay-btn" class="btn btn-success w-100 fw-bold py-2 mt-3"
+                            style="border-radius:8px; font-size:15px;" onclick="initiatePayment()">
+                        <i class="fa fa-lock me-2"></i>
+                        <span id="pay-btn-text">Record Cash Payment</span>
+                    </button>
+
+                    <a href="#" class="skip-payment-link" onclick="skipPayment(event)">
+                        <i class="fa fa-clock me-1"></i> Skip — collect payment later
+                    </a>
                 </div>
 
             </div>
@@ -446,22 +548,18 @@
                 <!-- Order Summary -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
-
                     <div id="summary-services-section" style="display:none; margin-bottom:10px;">
                         <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
                         <ul id="summary-services-list"></ul>
                     </div>
-
                     <div class="summary-row" id="no-service-row">
                         <span class="label">Services</span>
                         <span class="value">— None selected</span>
                     </div>
-
                     <div class="summary-row mt-1">
                         <span class="label">Services Total</span>
                         <span class="value" id="summary-price">₹0.00</span>
                     </div>
-
                     <div class="summary-row align-items-center mt-2">
                         <span class="label">Delivery Charge (₹)</span>
                         <div style="width:110px;">
@@ -471,12 +569,10 @@
                                    oninput="updateTotal()">
                         </div>
                     </div>
-
                     <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
                         <span class="label">Media Attached</span>
                         <span class="value text-success" id="media-summary-count">0 files</span>
                     </div>
-
                     <div class="summary-total">
                         <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
                         <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
@@ -485,7 +581,7 @@
 
                 <!-- Submit -->
                 <div class="form-section">
-                    <button type="submit" class="btn btn-primary w-100 fw-bold py-2"
+                    <button type="submit" id="place-order-btn" class="btn btn-primary w-100 fw-bold py-2"
                             style="border-radius:8px; font-size:15px;">
                         <i class="fa fa-check-circle me-2"></i> Place Order
                     </button>
@@ -497,8 +593,11 @@
     </form>
 </div>
 
+<!-- Razorpay SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
 <script>
-// ─── Service data ─────────────────────────────────────────────────────────────
+// ─── Service data ──────────────────────────────────────────────────────────────
 const serviceData = {
     {% for service in services %}
     "{{ service.id }}": {
@@ -509,38 +608,33 @@ const serviceData = {
     {% endfor %}
 };
 
+const RAZORPAY_KEY = "{{ razorpay_key }}";
+
 let selectedServicePrice = 0;
-let lookupTimer = null;
-let currentMode = 'new';
+let grandTotal           = 0;
+let lookupTimer          = null;
+let currentMode          = 'new';
+let payMethod            = 'cash';   // 'cash' | 'upi'
+let payAmountType        = 'full';   // 'full' | 'advance'
+let paymentDone          = false;
+let createdOrderId       = null;     // set after order is created (for UPI flow)
 
-// ─── MEDIA UPLOAD (reliable per-file hidden inputs) ───────────────────────────
-let mediaFiles = []; // { id, file, url, type, inputEl }
-
+// ─── MEDIA UPLOAD ──────────────────────────────────────────────────────────────
+let mediaFiles = [];
 const pickerInput    = document.getElementById('mediaPickerInput');
 const previewGrid    = document.getElementById('media-preview-grid');
 const countBadge     = document.getElementById('media-count-badge');
 const uploadZone     = document.getElementById('uploadZone');
 const hiddenInputsEl = document.getElementById('hidden-file-inputs');
+const MAX_PHOTOS = 10, MAX_VIDEOS = 3;
+const imageTypes = ['image/jpeg','image/png','image/webp'];
+const videoTypes = ['video/mp4','video/quicktime','video/x-msvideo'];
 
-const MAX_PHOTOS = 10;
-const MAX_VIDEOS = 3;
-const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const videoTypes = ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
-
-pickerInput.addEventListener('change', function () {
-    handleFiles(Array.from(this.files));
-    this.value = '';
-});
-
-// Drag & drop
-uploadZone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    uploadZone.classList.add('drag-over');
-});
-uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+pickerInput.addEventListener('change', function () { handleFiles(Array.from(this.files)); this.value = ''; });
+uploadZone.addEventListener('dragover',  (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', ()  => uploadZone.classList.remove('drag-over'));
 uploadZone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    uploadZone.classList.remove('drag-over');
+    e.preventDefault(); uploadZone.classList.remove('drag-over');
     handleFiles(Array.from(e.dataTransfer.files));
 });
 
@@ -548,296 +642,359 @@ function handleFiles(files) {
     files.forEach(file => {
         const isImage = imageTypes.includes(file.type);
         const isVideo = videoTypes.includes(file.type);
-
-        if (!isImage && !isVideo) {
-            alert(`"${file.name}" is not a supported type.`);
-            return;
-        }
-
-        const photoCount = mediaFiles.filter(m => m.type === 'photo').length;
-        const videoCount = mediaFiles.filter(m => m.type === 'video').length;
-
-        if (isImage && photoCount >= MAX_PHOTOS) { alert(`Max ${MAX_PHOTOS} photos allowed.`); return; }
-        if (isVideo && videoCount >= MAX_VIDEOS)  { alert(`Max ${MAX_VIDEOS} videos allowed.`); return; }
-        if (isImage && file.size > 10  * 1024 * 1024) { alert(`"${file.name}" exceeds 10 MB limit.`); return; }
-        if (isVideo && file.size > 100 * 1024 * 1024) { alert(`"${file.name}" exceeds 100 MB limit.`); return; }
-
-        const id   = Date.now() + Math.random();
-        const url  = URL.createObjectURL(file);
-        const type = isImage ? 'photo' : 'video';
-
-        // Create one hidden input per file — set files immediately (reliable)
-        const dt    = new DataTransfer();
-        dt.items.add(file);
-        const input = document.createElement('input');
-        input.type  = 'file';
-        input.name  = 'product_media';
-        input.style.display = 'none';
-        input.files = dt.files;
+        if (!isImage && !isVideo) { alert(`"${file.name}" not supported.`); return; }
+        const pc = mediaFiles.filter(m=>m.type==='photo').length;
+        const vc = mediaFiles.filter(m=>m.type==='video').length;
+        if (isImage && pc >= MAX_PHOTOS) { alert(`Max ${MAX_PHOTOS} photos.`); return; }
+        if (isVideo && vc >= MAX_VIDEOS)  { alert(`Max ${MAX_VIDEOS} videos.`); return; }
+        if (isImage && file.size > 10*1024*1024)  { alert(`"${file.name}" > 10MB.`); return; }
+        if (isVideo && file.size > 100*1024*1024) { alert(`"${file.name}" > 100MB.`); return; }
+        const id=Date.now()+Math.random(), url=URL.createObjectURL(file), type=isImage?'photo':'video';
+        const dt=new DataTransfer(); dt.items.add(file);
+        const input=document.createElement('input');
+        input.type='file'; input.name='product_media'; input.style.display='none'; input.files=dt.files;
         hiddenInputsEl.appendChild(input);
-
-        mediaFiles.push({ id, file, url, type, inputEl: input });
-        renderPreview({ id, url, type });
+        mediaFiles.push({id,file,url,type,inputEl:input});
+        renderPreview({id,url,type});
     });
-
     updateMediaSummary();
 }
-
-function renderPreview({ id, url, type }) {
-    const item = document.createElement('div');
-    item.className  = 'preview-item';
-    item.dataset.id = id;
-
-    if (type === 'photo') {
-        item.innerHTML = `
-            <img src="${url}" alt="preview">
-            <button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button>
-            <span class="preview-type-badge">Photo</span>`;
-    } else {
-        item.innerHTML = `
-            <video src="${url}" muted></video>
-            <div class="video-play-icon"><i class="fa fa-play-circle"></i></div>
-            <button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button>
-            <span class="preview-type-badge">Video</span>`;
-    }
+function renderPreview({id,url,type}) {
+    const item=document.createElement('div');
+    item.className='preview-item'; item.dataset.id=id;
+    item.innerHTML = type==='photo'
+        ? `<img src="${url}"><button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button><span class="preview-type-badge">Photo</span>`
+        : `<video src="${url}" muted></video><div class="video-play-icon"><i class="fa fa-play-circle"></i></div><button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button><span class="preview-type-badge">Video</span>`;
     previewGrid.appendChild(item);
 }
-
 function removeMedia(id) {
-    const entry = mediaFiles.find(m => m.id === id);
-    if (entry) entry.inputEl.remove();
-    mediaFiles = mediaFiles.filter(m => m.id !== id);
-    const el = previewGrid.querySelector(`[data-id="${id}"]`);
-    if (el) el.remove();
+    const e=mediaFiles.find(m=>m.id===id); if(e) e.inputEl.remove();
+    mediaFiles=mediaFiles.filter(m=>m.id!==id);
+    const el=previewGrid.querySelector(`[data-id="${id}"]`); if(el) el.remove();
     updateMediaSummary();
 }
-
 function updateMediaSummary() {
-    const total      = mediaFiles.length;
-    const photoCount = mediaFiles.filter(m => m.type === 'photo').length;
-    const videoCount = mediaFiles.filter(m => m.type === 'video').length;
-
-    if (total === 0) {
-        countBadge.style.display = 'none';
-        document.getElementById('media-summary-row').style.display = 'none';
-        return;
-    }
-
-    let parts = [];
-    if (photoCount) parts.push(`${photoCount} photo${photoCount > 1 ? 's' : ''}`);
-    if (videoCount) parts.push(`${videoCount} video${videoCount > 1 ? 's' : ''}`);
-    const label = parts.join(', ');
-
-    countBadge.style.display = 'block';
-    countBadge.innerHTML = `<i class="fa fa-paperclip me-1"></i> ${label} attached`;
-    document.getElementById('media-summary-row').style.display = 'flex';
-    document.getElementById('media-summary-count').textContent = label;
+    const total=mediaFiles.length, pc=mediaFiles.filter(m=>m.type==='photo').length, vc=mediaFiles.filter(m=>m.type==='video').length;
+    if(!total){countBadge.style.display='none';document.getElementById('media-summary-row').style.display='none';return;}
+    let parts=[]; if(pc) parts.push(`${pc} photo${pc>1?'s':''}`); if(vc) parts.push(`${vc} video${vc>1?'s':''}`);
+    const label=parts.join(', ');
+    countBadge.style.display='block'; countBadge.innerHTML=`<i class="fa fa-paperclip me-1"></i> ${label} attached`;
+    document.getElementById('media-summary-row').style.display='flex';
+    document.getElementById('media-summary-count').textContent=label;
 }
 
 // ─── Customer Mode ─────────────────────────────────────────────────────────────
 function setMode(mode) {
     currentMode = mode;
-    document.getElementById('btn-new').classList.toggle('active', mode === 'new');
-    document.getElementById('btn-existing').classList.toggle('active', mode === 'existing');
-    document.getElementById('lookup-section').style.display = mode === 'existing' ? 'block' : 'none';
-
-    if (mode === 'new') {
-        clearCustomerFields(false);
-        document.getElementById('lookup-status').innerHTML = '';
-        document.getElementById('lookup-phone').value = '';
-    } else {
-        clearCustomerFields(true);
-    }
+    document.getElementById('btn-new').classList.toggle('active', mode==='new');
+    document.getElementById('btn-existing').classList.toggle('active', mode==='existing');
+    document.getElementById('lookup-section').style.display = mode==='existing'?'block':'none';
+    if(mode==='new'){clearCustomerFields(false);document.getElementById('lookup-status').innerHTML='';document.getElementById('lookup-phone').value='';}
+    else clearCustomerFields(true);
 }
-
 function clearCustomerFields(lock) {
-    ['field-name','field-phone','field-email','field-address'].forEach(id => {
-        const el = document.getElementById(id);
-        el.value = '';
-        el.classList.remove('auto-filled','is-valid','is-invalid');
-        el.readOnly = lock;
+    ['field-name','field-phone','field-email','field-address'].forEach(id=>{
+        const el=document.getElementById(id); el.value=''; el.classList.remove('auto-filled','is-valid','is-invalid'); el.readOnly=lock;
     });
 }
-
 function handleLookup(phone) {
-    const statusEl = document.getElementById('lookup-status');
-    clearTimeout(lookupTimer);
-    if (phone.length < 10) { statusEl.innerHTML = ''; clearCustomerFields(true); return; }
-    statusEl.innerHTML = '<span class="lookup-loading"><i class="fa fa-spinner fa-spin me-1"></i> Searching...</span>';
-    lookupTimer = setTimeout(() => {
-        fetch(`/store/customer-lookup/?phone=${phone}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-        .then(r => r.json())
-        .then(data => {
-            if (data.found) {
-                statusEl.innerHTML = `<span class="lookup-found"><i class="fa fa-check-circle me-1"></i> Found: <strong>${data.customer_name}</strong></span>`;
-                fillCustomerFields(data);
-            } else {
-                statusEl.innerHTML = `<span class="lookup-notfound"><i class="fa fa-times-circle me-1"></i> Not found — will register as new.</span>`;
-                clearCustomerFields(false);
-                document.getElementById('field-phone').value = phone;
-            }
+    const statusEl=document.getElementById('lookup-status'); clearTimeout(lookupTimer);
+    if(phone.length<10){statusEl.innerHTML='';clearCustomerFields(true);return;}
+    statusEl.innerHTML='<span class="lookup-loading"><i class="fa fa-spinner fa-spin me-1"></i> Searching...</span>';
+    lookupTimer=setTimeout(()=>{
+        fetch(`/store/customer-lookup/?phone=${phone}`,{headers:{'X-Requested-With':'XMLHttpRequest'}})
+        .then(r=>r.json()).then(data=>{
+            if(data.found){statusEl.innerHTML=`<span class="lookup-found"><i class="fa fa-check-circle me-1"></i> Found: <strong>${data.customer_name}</strong></span>`;fillCustomerFields(data);}
+            else{statusEl.innerHTML=`<span class="lookup-notfound"><i class="fa fa-times-circle me-1"></i> Not found — will register as new.</span>`;clearCustomerFields(false);document.getElementById('field-phone').value=phone;}
         });
-    }, 500);
+    },500);
 }
-
 function fillCustomerFields(data) {
-    const map = {
-        'field-name':    data.customer_name || '',
-        'field-phone':   data.phone || '',
-        'field-email':   data.email || '',
-        'field-address': data.address || ''
-    };
-    Object.entries(map).forEach(([id, val]) => {
-        const el = document.getElementById(id);
-        el.value = val;
-        el.readOnly = true;
-        el.classList.add('auto-filled');
-    });
+    const map={'field-name':data.customer_name||'','field-phone':data.phone||'','field-email':data.email||'','field-address':data.address||''};
+    Object.entries(map).forEach(([id,val])=>{const el=document.getElementById(id);el.value=val;el.readOnly=true;el.classList.add('auto-filled');});
 }
-
 function validatePhone(input) {
-    const val = input.value.replace(/\D/g, '');
-    input.classList.toggle('is-valid',   val.length === 10);
-    input.classList.toggle('is-invalid', val.length > 0 && val.length !== 10);
+    const val=input.value.replace(/\D/g,'');
+    input.classList.toggle('is-valid',val.length===10); input.classList.toggle('is-invalid',val.length>0&&val.length!==10);
 }
-
 function validateEmail(input) {
-    const val = input.value.trim();
-    if (!val) { input.classList.remove('is-valid','is-invalid'); return true; }
-    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-    input.classList.toggle('is-valid', ok);
-    input.classList.toggle('is-invalid', !ok);
-    return ok;
+    const val=input.value.trim(); if(!val){input.classList.remove('is-valid','is-invalid');return true;}
+    const ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    input.classList.toggle('is-valid',ok); input.classList.toggle('is-invalid',!ok); return ok;
 }
 
 // ─── Service Selection ─────────────────────────────────────────────────────────
 function updateSummary() {
-    const checked  = document.querySelectorAll('input[name="service_id"]:checked');
-    const listEl   = document.getElementById('summary-services-list');
-    const svcSect  = document.getElementById('summary-services-section');
-    const noSvcRow = document.getElementById('no-service-row');
-    const badge    = document.getElementById('service-count-badge');
-
-    listEl.innerHTML = '';
-    selectedServicePrice = 0;
-
-    if (checked.length === 0) {
-        svcSect.style.display  = 'none';
-        noSvcRow.style.display = 'flex';
-        badge.style.display    = 'none';
-        document.getElementById('summary-price').innerText = '₹0.00';
-        updateTotal();
-        return;
+    const checked=document.querySelectorAll('input[name="service_id"]:checked');
+    const listEl=document.getElementById('summary-services-list');
+    const svcSect=document.getElementById('summary-services-section');
+    const noSvcRow=document.getElementById('no-service-row');
+    const badge=document.getElementById('service-count-badge');
+    listEl.innerHTML=''; selectedServicePrice=0;
+    if(!checked.length){
+        svcSect.style.display='none'; noSvcRow.style.display='flex'; badge.style.display='none';
+        document.getElementById('summary-price').innerText='₹0.00'; updateTotal(); return;
     }
-
-    checked.forEach(cb => {
-        const d = serviceData[cb.value];
-        if (!d) return;
-        selectedServicePrice += d.price;
-        const li = document.createElement('li');
-        li.innerHTML = `<span class="svc-name">${d.name}</span><span class="svc-price">₹${d.price.toFixed(2)}</span>`;
+    checked.forEach(cb=>{
+        const d=serviceData[cb.value]; if(!d) return; selectedServicePrice+=d.price;
+        const li=document.createElement('li');
+        li.innerHTML=`<span class="svc-name">${d.name}</span><span class="svc-price">₹${d.price.toFixed(2)}</span>`;
         listEl.appendChild(li);
     });
-
-    svcSect.style.display  = 'block';
-    noSvcRow.style.display = 'none';
-    badge.style.display    = 'inline-block';
-    badge.textContent      = checked.length + ' selected';
-    document.getElementById('summary-price').innerText = '₹' + selectedServicePrice.toFixed(2);
+    svcSect.style.display='block'; noSvcRow.style.display='none'; badge.style.display='inline-block';
+    badge.textContent=checked.length+' selected';
+    document.getElementById('summary-price').innerText='₹'+selectedServicePrice.toFixed(2);
     updateTotal();
 }
-
-document.querySelectorAll('input[name="service_id"]').forEach(cb => {
-    if (cb.checked) cb.closest('.service-card').classList.add('selected');
-    cb.addEventListener('change', function () {
-        this.closest('.service-card').classList.toggle('selected', this.checked);
+document.querySelectorAll('input[name="service_id"]').forEach(cb=>{
+    if(cb.checked) cb.closest('.service-card').classList.add('selected');
+    cb.addEventListener('change',function(){
+        this.closest('.service-card').classList.toggle('selected',this.checked);
         document.getElementById('service-error').classList.remove('visible');
         updateSummary();
     });
 });
-
 updateSummary();
 
-// ─── Auto Delivery Date ────────────────────────────────────────────────────────
+// ─── Delivery ──────────────────────────────────────────────────────────────────
 function autoSetDeliveryDate(estimatedTime) {
-    const pickupInput = document.getElementById('pickup_date');
-    if (!pickupInput.value) return;
-    if (!estimatedTime) {
-        const checked = document.querySelector('input[name="service_id"]:checked');
-        if (checked) estimatedTime = serviceData[checked.value]?.time;
-    }
-    if (!estimatedTime) return;
-
-    let days = 0;
-    const dayMatch  = estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i);
-    const hourMatch = estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
-    if (dayMatch) {
-        days = dayMatch[2]
-            ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2)
-            : parseInt(dayMatch[1]);
-    } else if (hourMatch) {
-        const h = hourMatch[2]
-            ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2)
-            : parseInt(hourMatch[1]);
-        days = Math.ceil(h / 24);
-    }
-    if (days > 0) {
-        const d = new Date(pickupInput.value);
-        d.setDate(d.getDate() + days);
-        document.getElementById('delivery_date').value = d.toISOString().split('T')[0];
-        document.getElementById('delivery-date-hint').innerText = `Auto-set from estimated time: ${estimatedTime}`;
-    }
+    const p=document.getElementById('pickup_date'); if(!p.value) return;
+    if(!estimatedTime){const c=document.querySelector('input[name="service_id"]:checked');if(c) estimatedTime=serviceData[c.value]?.time;}
+    if(!estimatedTime) return;
+    let days=0;
+    const dm=estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i), hm=estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
+    if(dm) days=dm[2]?Math.ceil((parseInt(dm[1])+parseInt(dm[2]))/2):parseInt(dm[1]);
+    else if(hm){const h=hm[2]?Math.ceil((parseInt(hm[1])+parseInt(hm[2]))/2):parseInt(hm[1]);days=Math.ceil(h/24);}
+    if(days>0){const d=new Date(p.value);d.setDate(d.getDate()+days);document.getElementById('delivery_date').value=d.toISOString().split('T')[0];document.getElementById('delivery-date-hint').innerText=`Auto-set: ${estimatedTime}`;}
 }
-
-document.getElementById('delivery_date').addEventListener('input', () => {
-    document.getElementById('delivery-date-hint').innerText = 'Manually set';
-});
-
-// ─── Delivery Type ─────────────────────────────────────────────────────────────
+document.getElementById('delivery_date').addEventListener('input',()=>document.getElementById('delivery-date-hint').innerText='Manually set');
 function setDelivery(type) {
-    document.getElementById('input_delivery_type').value = type;
-    document.getElementById('delivery-store').classList.toggle('active', type === 'store');
-    document.getElementById('delivery-home').classList.toggle('active',  type === 'home');
-    const home = document.getElementById('home-address-section');
-    const addr = document.getElementById('delivery_address');
-    home.style.display = type === 'home' ? 'block' : 'none';
-    addr.required      = type === 'home';
+    document.getElementById('input_delivery_type').value=type;
+    document.getElementById('delivery-store').classList.toggle('active',type==='store');
+    document.getElementById('delivery-home').classList.toggle('active',type==='home');
+    document.getElementById('home-address-section').style.display=type==='home'?'block':'none';
+    document.getElementById('delivery_address').required=type==='home';
 }
 
 function updateTotal() {
-    const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
-    document.getElementById('summary-total').innerText = '₹' + (selectedServicePrice + charge).toFixed(2);
+    const charge=parseFloat(document.getElementById('delivery_charge').value)||0;
+    grandTotal=selectedServicePrice+charge;
+    document.getElementById('summary-total').innerText='₹'+grandTotal.toFixed(2);
+    document.getElementById('ps-order-total').innerText='₹'+grandTotal.toFixed(2);
+    updatePaymentSummary();
 }
 
-// ─── Form Validation ───────────────────────────────────────────────────────────
-document.getElementById('orderForm').addEventListener('submit', function (e) {
-    let valid = true;
+// ─── PAYMENT LOGIC ─────────────────────────────────────────────────────────────
+function setPayMethod(method) {
+    payMethod = method;
+    document.getElementById('tab-cash').classList.toggle('active', method==='cash');
+    document.getElementById('tab-upi').classList.toggle('active',  method==='upi');
+    // Update pay button text
+    updatePayBtn();
+    resetPaymentStatus();
+}
 
-    const phone = document.getElementById('field-phone');
-    if (phone.value.replace(/\D/g,'').length !== 10) {
-        phone.classList.add('is-invalid');
-        valid = false;
+function setPayAmount(type) {
+    payAmountType = type;
+    document.getElementById('amt-full').classList.toggle('active',    type==='full');
+    document.getElementById('amt-advance').classList.toggle('active', type==='advance');
+    document.getElementById('advance-input-wrap').style.display = type==='advance' ? 'block' : 'none';
+    updatePaymentSummary();
+    updatePayBtn();
+    resetPaymentStatus();
+}
+
+function updatePaymentSummary() {
+    const advRow=document.getElementById('ps-advance-row');
+    const balRow=document.getElementById('ps-balance-row');
+    const payingNow=document.getElementById('ps-paying-now');
+
+    if(payAmountType==='full') {
+        advRow.style.display='none'; balRow.style.display='none';
+        payingNow.innerText='₹'+grandTotal.toFixed(2);
+    } else {
+        const adv=parseFloat(document.getElementById('advance_amount_input').value)||0;
+        const bal=Math.max(grandTotal-adv,0);
+        advRow.style.display='flex'; balRow.style.display='flex';
+        document.getElementById('ps-advance-val').innerText='₹'+adv.toFixed(2);
+        document.getElementById('ps-balance-val').innerText='₹'+bal.toFixed(2);
+        payingNow.innerText='₹'+adv.toFixed(2);
     }
+}
 
-    const email = document.getElementById('field-email');
-    if (email.value.trim() && !validateEmail(email)) valid = false;
+document.getElementById('advance_amount_input').addEventListener('input', ()=>{
+    updatePaymentSummary();
+});
 
-    if (!document.querySelector('input[name="service_id"]:checked')) {
-        document.getElementById('service-error').classList.add('visible');
-        document.getElementById('service-error').scrollIntoView({ behavior:'smooth', block:'center' });
-        valid = false;
+function updatePayBtn() {
+    const txt=document.getElementById('pay-btn-text');
+    const btn=document.getElementById('pay-btn');
+    if(payMethod==='cash') {
+        btn.className='btn btn-success w-100 fw-bold py-2 mt-3';
+        btn.style.borderRadius='8px';btn.style.fontSize='15px';
+        txt.innerText = payAmountType==='full' ? 'Record Cash Payment (Full)' : 'Record Cash Advance';
+    } else {
+        btn.className='btn w-100 fw-bold py-2 mt-3';
+        btn.style.cssText='border-radius:8px;font-size:15px;background:#7c3aed;color:white;border:none;';
+        txt.innerText = payAmountType==='full' ? 'Pay via Razorpay (Full)' : 'Pay Advance via Razorpay';
     }
+}
 
-    if (document.getElementById('input_delivery_type').value === 'home') {
-        const addr = document.getElementById('delivery_address').value.trim();
-        if (!addr) {
-            document.getElementById('delivery_address').classList.add('is-invalid');
-            valid = false;
+function resetPaymentStatus() {
+    const ind=document.getElementById('payment-status-indicator');
+    ind.className=''; ind.style.display='none'; ind.innerHTML='';
+}
+
+function showPayStatus(type, msg) {
+    const ind=document.getElementById('payment-status-indicator');
+    const icons={success:'fa-check-circle',error:'fa-exclamation-circle',loading:'fa-spinner fa-spin'};
+    ind.className=type; ind.style.display='flex';
+    ind.innerHTML=`<i class="fa ${icons[type]} me-2"></i> ${msg}`;
+}
+
+function skipPayment(e) {
+    e.preventDefault();
+    document.getElementById('hid_payment_method').value='pending';
+    document.getElementById('hid_payment_type').value='pending';
+    document.getElementById('hid_payment_done').value='0';
+    paymentDone=true; // allow form submit
+    document.getElementById('payment-done-badge').style.display='none';
+    showPayStatus('loading','Payment skipped — will collect later.');
+    setTimeout(()=>{ resetPaymentStatus(); },1500);
+}
+
+async function initiatePayment() {
+    // Validate amount first
+    let amountToPay = grandTotal;
+    if(payAmountType==='advance') {
+        amountToPay=parseFloat(document.getElementById('advance_amount_input').value)||0;
+        if(amountToPay<=0){ alert('Please enter a valid advance amount.'); return; }
+        if(amountToPay>grandTotal){ alert('Advance cannot exceed order total.'); return; }
+    }
+    if(grandTotal<=0){ alert('Please select at least one service first.'); return; }
+
+    if(payMethod==='cash') {
+        // ── Cash: just record it ─────────────────────────────────────────
+        document.getElementById('hid_payment_method').value='cash';
+        document.getElementById('hid_payment_type').value=payAmountType;
+        document.getElementById('hid_advance_amount').value=amountToPay;
+        document.getElementById('hid_payment_done').value='1';
+        paymentDone=true;
+        document.getElementById('payment-done-badge').style.display='block';
+        showPayStatus('success', payAmountType==='full'
+            ? `Cash payment of ₹${grandTotal.toFixed(2)} recorded.`
+            : `Cash advance of ₹${amountToPay.toFixed(2)} recorded.`);
+        document.getElementById('pay-btn').disabled=true;
+
+    } else {
+        // ── Razorpay UPI/Card ────────────────────────────────────────────
+        showPayStatus('loading','Creating payment order...');
+        try {
+            const resp = await fetch('/store/payment/create-order/', {
+                method: 'POST',
+                headers: {'Content-Type':'application/json','X-CSRFToken': getCsrfToken()},
+                body: JSON.stringify({
+                    amount:  Math.round(amountToPay * 100), // paise
+                    receipt: 'PENDING',
+                })
+            });
+            const rzOrder = await resp.json();
+            if(rzOrder.error) { showPayStatus('error', rzOrder.error); return; }
+
+            resetPaymentStatus();
+
+            const options = {
+                key:         rzOrder.key,
+                amount:      rzOrder.amount,
+                currency:    rzOrder.currency,
+                name:        'Shoe Laundry',
+                description: payAmountType==='full' ? 'Full Payment' : 'Advance Payment',
+                order_id:    rzOrder.id,
+                prefill: {
+                    name:    document.getElementById('field-name').value,
+                    contact: document.getElementById('field-phone').value,
+                    email:   document.getElementById('field-email').value || '',
+                },
+                theme: { color: '#7c3aed' },
+                handler: function(response) {
+                    // Payment successful — store details in hidden fields
+                    document.getElementById('hid_payment_method').value='upi';
+                    document.getElementById('hid_payment_type').value=payAmountType;
+                    document.getElementById('hid_advance_amount').value=amountToPay;
+                    document.getElementById('hid_payment_done').value='1';
+                    document.getElementById('hid_rz_payment_id').value=response.razorpay_payment_id;
+                    // Store signature details in session storage for post-order verification
+                    sessionStorage.setItem('rz_order_id',    response.razorpay_order_id);
+                    sessionStorage.setItem('rz_payment_id',  response.razorpay_payment_id);
+                    sessionStorage.setItem('rz_signature',   response.razorpay_signature);
+                    sessionStorage.setItem('rz_amount_paid', amountToPay);
+                    sessionStorage.setItem('rz_pay_type',    payAmountType);
+                    paymentDone=true;
+                    document.getElementById('payment-done-badge').style.display='block';
+                    showPayStatus('success', `Payment of ₹${amountToPay.toFixed(2)} successful! Order ID: ${response.razorpay_payment_id}`);
+                    document.getElementById('pay-btn').disabled=true;
+                },
+                modal: {
+                    ondismiss: function() {
+                        showPayStatus('error','Payment cancelled. You can try again or skip.');
+                    }
+                }
+            };
+
+            const rzp = new Razorpay(options);
+            rzp.open();
+
+        } catch(err) {
+            showPayStatus('error', 'Payment failed: ' + err.message);
         }
     }
+}
 
-    if (!valid) e.preventDefault();
+function getCsrfToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]').value;
+}
+
+// ─── Auto Delivery Date ─────────────────────────────────────────────────────────
+function autoSetDeliveryDate(estimatedTime) {
+    const pickupInput=document.getElementById('pickup_date'); if(!pickupInput.value) return;
+    if(!estimatedTime){const c=document.querySelector('input[name="service_id"]:checked');if(c) estimatedTime=serviceData[c.value]?.time;}
+    if(!estimatedTime) return;
+    let days=0;
+    const dm=estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i),hm=estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
+    if(dm) days=dm[2]?Math.ceil((parseInt(dm[1])+parseInt(dm[2]))/2):parseInt(dm[1]);
+    else if(hm){const h=hm[2]?Math.ceil((parseInt(hm[1])+parseInt(hm[2]))/2):parseInt(hm[1]);days=Math.ceil(h/24);}
+    if(days>0){const d=new Date(pickupInput.value);d.setDate(d.getDate()+days);document.getElementById('delivery_date').value=d.toISOString().split('T')[0];document.getElementById('delivery-date-hint').innerText=`Auto-set: ${estimatedTime}`;}
+}
+
+// ─── Form Submit ───────────────────────────────────────────────────────────────
+document.getElementById('orderForm').addEventListener('submit', function(e) {
+    let valid=true;
+    const phone=document.getElementById('field-phone');
+    if(phone.value.replace(/\D/g,'').length!==10){phone.classList.add('is-invalid');valid=false;}
+    const email=document.getElementById('field-email');
+    if(email.value.trim()&&!validateEmail(email)) valid=false;
+    if(!document.querySelector('input[name="service_id"]:checked')){
+        document.getElementById('service-error').classList.add('visible');
+        document.getElementById('service-error').scrollIntoView({behavior:'smooth',block:'center'});
+        valid=false;
+    }
+    if(document.getElementById('input_delivery_type').value==='home'){
+        const addr=document.getElementById('delivery_address').value.trim();
+        if(!addr){document.getElementById('delivery_address').classList.add('is-invalid');valid=false;}
+    }
+    if(!valid){e.preventDefault();return;}
+
+    // Payment not done? warn but allow (skip scenario)
+    if(!paymentDone) {
+        if(!confirm('No payment recorded. Place order and collect payment later?')) {
+            e.preventDefault();
+        }
+    }
 });
+
+// Init
+updatePayBtn();
+setPayMethod('cash');
 </script>
 
 {% endblock %}

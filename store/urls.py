@@ -27,6 +27,10 @@ urlpatterns = [
     path('reports/orders/', views.store_order_report, name='store_order_report'),
     path('reports/customers/', views.store_customer_report, name='store_customer_report'),
 
+    path('payment/create-order/', views.create_razorpay_order,  name='create_razorpay_order'),
+    path('payment/verify/',       views.verify_razorpay_payment, name='verify_razorpay_payment'),
+    path('payment/cash/',         views.record_cash_payment,     name='record_cash_payment'),
+
 
 
    

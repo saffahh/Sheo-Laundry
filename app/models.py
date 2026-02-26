@@ -276,9 +276,10 @@ class ServiceOrder_db(models.Model):
     # Add inside ServiceOrder_db
     scanner_label_used = models.CharField(max_length=100, blank=True, null=True)
     scanner_code_used  = models.UUIDField(blank=True, null=True)
+
     @property
     def grand_total(self):
-        return self.total_amount 
+        return self.total_amount
 
     @property
     def amount_paid(self):

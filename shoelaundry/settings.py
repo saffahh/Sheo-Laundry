@@ -131,3 +131,8 @@ MEDIA_URL  = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 SITE_URL = "http://localhost:8000"
+
+# settings.py
+RAZORPAY_KEY_ID = 'rzp_test_SGhrjnTiv10LNQ'
+RAZORPAY_KEY_SECRET = 'O3YsIZkA6vmd42YDAX10FQMQ'
+

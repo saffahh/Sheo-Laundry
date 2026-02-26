@@ -9,7 +9,16 @@ from datetime import timedelta
 from django.db.models.functions import Coalesce
 from decimal import Decimal
 from django.http import JsonResponse
+import razorpay
+import json
+import hmac
+import hashlib
+from django.conf import settings
 
+
+razorpay_client = razorpay.Client(
+    auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
+)
 
 # ─────────────────────────────────────────────
 # LOGIN REQUIRED DECORATOR
@@ -194,183 +203,7 @@ def store_scan_lookup(request):
         'redirect_url': f'/store/order/new/?scanner={barcode}',
     })
 
-@store_login_required
-def store_order_form(request):
-    store_id   = request.session.get('store_id')
-    store      = Store_db.objects.get(id=store_id)
-    services   = Service_db.objects.filter(status=True).select_related('category')
-    categories = Category_db.objects.filter(status='active').order_by('category_name')
 
-    # ── Scanner param ────────────────────────────────────────────────
-    scanner_label = request.GET.get('scanner', '').strip()
-
-    if scanner_label:
-        try:
-            scanner_obj = Scanner_db.objects.select_related('current_order').get(
-                scanner_label=scanner_label
-            )
-            # If scanner already has an order, redirect to edit that order
-            if scanner_obj.current_order:
-                return redirect('store_edit_order',
-                                order_id=scanner_obj.current_order.order_id)
-        except Scanner_db.DoesNotExist:
-            messages.warning(request, f'Scanner "{scanner_label}" not found.')
-            scanner_label = ''
-
-    if request.method == 'POST':
-
-        # Read scanner from hidden field in POST (so it survives form submit)
-        scanner_label_post = request.POST.get('scanner_label', '').strip()
-
-        # ── Customer fields ──────────────────────────────────────
-        customer_name = request.POST.get('customer_name', '').strip()
-        phone         = request.POST.get('phone', '').strip()
-        email         = request.POST.get('email', '').strip() or None
-        address       = request.POST.get('address', '').strip() or None
-
-        # ── Product fields ───────────────────────────────────────
-        product_type      = request.POST.get('product_type', '').strip()
-        product_brand     = request.POST.get('product_brand', '').strip() or None
-        product_model     = request.POST.get('product_model', '').strip() or None
-        product_color     = request.POST.get('product_color', '').strip() or None
-        product_condition = request.POST.get('product_condition', '').strip() or None
-
-        # ── Service fields ───────────────────────────────────────
-        service_ids          = request.POST.getlist('service_id')
-        special_instructions = request.POST.get('special_instructions', '').strip() or None
-
-        # ── Date fields ──────────────────────────────────────────
-        pickup_date   = request.POST.get('pickup_date') or None
-        delivery_date = request.POST.get('delivery_date') or None
-
-        # ── Delivery fields ──────────────────────────────────────
-        delivery_type    = request.POST.get('delivery_type', 'store')
-        delivery_city    = request.POST.get('delivery_city', '').strip() or None
-        delivery_address = request.POST.get('delivery_address', '').strip() or None
-
-        try:
-            delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
-        except ValueError:
-            delivery_charge = 0.00
-
-        uploaded_files = request.FILES.getlist('product_media')
-
-        # ── Validation ───────────────────────────────────────────
-        errors = []
-        if not customer_name:
-            errors.append('Customer name is required.')
-        if not phone or len(phone.replace(' ', '')) != 10 or not phone.isdigit():
-            errors.append('A valid 10-digit phone number is required.')
-        if email:
-            import re
-            if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
-                errors.append('Please enter a valid email address.')
-        if not product_type:
-            errors.append('Product category is required.')
-        if not service_ids:
-            errors.append('Please select at least one service.')
-        if not delivery_city:
-            errors.append('City is required.')
-        if delivery_type == 'home' and not delivery_address:
-            errors.append('Delivery address is required for home delivery.')
-
-        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
-        allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
-        for f in uploaded_files:
-            if f.content_type in allowed_image_types:
-                if f.size > 10 * 1024 * 1024:
-                    errors.append(f'Image "{f.name}" exceeds 10 MB limit.')
-            elif f.content_type in allowed_video_types:
-                if f.size > 100 * 1024 * 1024:
-                    errors.append(f'Video "{f.name}" exceeds 100 MB limit.')
-            else:
-                errors.append(f'"{f.name}" is not a supported file type.')
-
-        if errors:
-            for err in errors:
-                messages.error(request, err)
-            return render(request, 'store/store_order_form.html', {
-                'services':             services,
-                'categories':           categories,
-                'form_data':            request.POST,
-                'selected_service_ids': service_ids,
-                'scanner_label':        scanner_label_post,
-            })
-
-        selected_services = Service_db.objects.filter(id__in=service_ids)
-        if not selected_services.exists():
-            messages.error(request, 'Selected services are invalid.')
-            return render(request, 'store/store_order_form.html', {
-                'services':      services,
-                'categories':    categories,
-                'form_data':     request.POST,
-                'scanner_label': scanner_label_post,
-            })
-
-        customer, created = Customer_db.objects.get_or_create(
-            store=store, phone=phone,
-            defaults={'customer_name': customer_name, 'email': email, 'address': address}
-        )
-        if not created:
-            customer.customer_name = customer_name
-            if email:   customer.email   = email
-            if address: customer.address = address
-            customer.save()
-
-        service_total = sum(float(s.service_price) for s in selected_services)
-        total_amount  = service_total + delivery_charge
-
-        order = ServiceOrder_db.objects.create(
-            store                = store,
-            customer             = customer,
-            product_type         = product_type,
-            product_brand        = product_brand,
-            product_model        = product_model,
-            product_color        = product_color,
-            product_condition    = product_condition,
-            service              = selected_services.first(),
-            special_instructions = special_instructions,
-            total_amount         = total_amount,
-            pickup_date          = pickup_date,
-            delivery_date        = delivery_date,
-            delivery_type        = delivery_type,
-            delivery_city        = delivery_city,
-            delivery_address     = delivery_address,
-            delivery_charge      = delivery_charge,
-            order_status         = 'Pending',
-            order_type           = 'store',
-            scanner_label_used   = scanner_label_post or None,
-        )
-
-        for svc in selected_services:
-            ServiceOrderItem_db.objects.create(
-                order=order, service=svc, price=svc.service_price
-            )
-
-        for f in uploaded_files:
-            media_type = 'photo' if f.content_type in allowed_image_types else 'video'
-            ServiceOrderMedia_db.objects.create(order=order, file=f, media_type=media_type)
-
-        # ── Link scanner to this order ────────────────────────────
-        if scanner_label_post:
-            try:
-                sc = Scanner_db.objects.get(scanner_label=scanner_label_post)
-                sc.current_order = order
-                sc.status        = 'in_use'
-                sc.save()
-            except Scanner_db.DoesNotExist:
-                pass
-
-        messages.success(request, f'Order {order.order_id} created successfully!')
-        return redirect('store_orders')
-
-    # ── GET ──────────────────────────────────────────────────────────
-    return render(request, 'store/store_order_form.html', {
-        'services':             services,
-        'categories':           categories,
-        'selected_service_ids': [],
-        'scanner_label':        scanner_label,
-    })
 # ─────────────────────────────────────────────
 # SALES
 # ─────────────────────────────────────────────
@@ -1040,3 +873,331 @@ def store_customer_detail(request, customer_id):
         'delivered':    delivered,
         'pending':      pending,
     })
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PAYMENT VIEWS
+# ─────────────────────────────────────────────────────────────────────────────
+
+@store_login_required
+def create_razorpay_order(request):
+    """POST /store/payment/create-order/  — creates a Razorpay order."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    try:
+        data   = json.loads(request.body)
+        amount = int(data.get('amount', 0))   # in paise
+        if amount <= 0:
+            return JsonResponse({'error': 'Invalid amount'}, status=400)
+
+        rz_order = razorpay_client.order.create({
+            'amount':          amount,
+            'currency':        'INR',
+            'receipt':         data.get('receipt', ''),
+            'payment_capture': 1,
+        })
+        return JsonResponse({
+            'id':       rz_order['id'],
+            'amount':   rz_order['amount'],
+            'currency': rz_order['currency'],
+            'key':      settings.RAZORPAY_KEY_ID,
+        })
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+@store_login_required
+def verify_razorpay_payment(request):
+    """
+    POST /store/payment/verify/
+    Called after order is created to link verified payment to it.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    try:
+        data          = json.loads(request.body)
+        rz_order_id   = data.get('razorpay_order_id', '')
+        rz_payment_id = data.get('razorpay_payment_id', '')
+        rz_signature  = data.get('razorpay_signature', '')
+
+        # Verify signature
+        msg       = f"{rz_order_id}|{rz_payment_id}".encode()
+        secret    = settings.RAZORPAY_KEY_SECRET.encode()
+        generated = hmac.new(secret, msg, hashlib.sha256).hexdigest()
+        if generated != rz_signature:
+            return JsonResponse({'success': False, 'error': 'Invalid signature'}, status=400)
+
+        store_id     = request.session.get('store_id')
+        store        = Store_db.objects.get(id=store_id)
+        order_id     = data.get('order_id')
+        payment_type = data.get('payment_type', 'full')
+        amount_paid  = float(data.get('amount_paid', 0))
+
+        order = ServiceOrder_db.objects.get(order_id=order_id, store=store)
+        if payment_type == 'full':
+            order.payment_status = 'Paid'
+            order.advance_amount = order.total_amount
+        else:
+            order.payment_status = 'Advance'
+            order.advance_amount = amount_paid
+        order.save()
+
+        return JsonResponse({'success': True, 'order_id': order.order_id})
+
+    except ServiceOrder_db.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+@store_login_required
+def record_cash_payment(request):
+    """POST /store/payment/cash/  — records a cash payment on an existing order."""
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    try:
+        data         = json.loads(request.body)
+        store_id     = request.session.get('store_id')
+        store        = Store_db.objects.get(id=store_id)
+        order_id     = data.get('order_id')
+        payment_type = data.get('payment_type', 'full')
+        advance_amt  = float(data.get('advance_amount', 0))
+
+        order = ServiceOrder_db.objects.get(order_id=order_id, store=store)
+        if payment_type == 'full':
+            order.payment_status = 'Paid'
+            order.advance_amount = order.total_amount
+        else:
+            order.payment_status = 'Advance'
+            order.advance_amount = advance_amt
+        order.save()
+        return JsonResponse({'success': True, 'order_id': order.order_id})
+
+    except ServiceOrder_db.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Order not found'}, status=404)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# UPDATED store_order_form — handles payment fields on POST
+# ─────────────────────────────────────────────────────────────────────────────
+
+@store_login_required
+def store_order_form(request):
+    store_id   = request.session.get('store_id')
+    store      = Store_db.objects.get(id=store_id)
+    services   = Service_db.objects.filter(status=True).select_related('category')
+    categories = Category_db.objects.filter(status='active').order_by('category_name')
+
+    scanner_label = request.GET.get('scanner', '').strip()
+    if scanner_label:
+        try:
+            scanner_obj = Scanner_db.objects.select_related('current_order').get(
+                scanner_label=scanner_label
+            )
+            if scanner_obj.current_order:
+                return redirect('store_edit_order',
+                                order_id=scanner_obj.current_order.order_id)
+        except Scanner_db.DoesNotExist:
+            messages.warning(request, f'Scanner "{scanner_label}" not found.')
+            scanner_label = ''
+
+    if request.method == 'POST':
+
+        scanner_label_post = request.POST.get('scanner_label', '').strip()
+
+        # ── Customer ─────────────────────────────────────────────────────────
+        customer_name = request.POST.get('customer_name', '').strip()
+        phone         = request.POST.get('phone', '').strip()
+        email         = request.POST.get('email', '').strip() or None
+        address       = request.POST.get('address', '').strip() or None
+
+        # ── Product ──────────────────────────────────────────────────────────
+        product_type      = request.POST.get('product_type', '').strip()
+        product_brand     = request.POST.get('product_brand', '').strip() or None
+        product_model     = request.POST.get('product_model', '').strip() or None
+        product_color     = request.POST.get('product_color', '').strip() or None
+        product_condition = request.POST.get('product_condition', '').strip() or None
+
+        # ── Service ───────────────────────────────────────────────────────────
+        service_ids          = request.POST.getlist('service_id')
+        special_instructions = request.POST.get('special_instructions', '').strip() or None
+
+        # ── Dates ─────────────────────────────────────────────────────────────
+        pickup_date   = request.POST.get('pickup_date') or None
+        delivery_date = request.POST.get('delivery_date') or None
+
+        # ── Delivery ──────────────────────────────────────────────────────────
+        delivery_type    = request.POST.get('delivery_type', 'store')
+        delivery_city    = request.POST.get('delivery_city', '').strip() or None
+        delivery_address = request.POST.get('delivery_address', '').strip() or None
+        try:
+            delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
+        except ValueError:
+            delivery_charge = 0.00
+
+        # ── Payment fields ────────────────────────────────────────────────────
+        payment_method   = request.POST.get('payment_method', 'pending')   # cash | upi | pending
+        payment_type_val = request.POST.get('payment_type', 'pending')     # full | advance | pending
+        payment_done     = request.POST.get('payment_done', '0') == '1'
+        rz_payment_id    = request.POST.get('razorpay_payment_id', '') or None
+        try:
+            advance_amount = round(float(request.POST.get('advance_amount', '0') or '0'), 2)
+        except ValueError:
+            advance_amount = 0.00
+
+        uploaded_files = request.FILES.getlist('product_media')
+
+        # ── Validation ────────────────────────────────────────────────────────
+        errors = []
+        if not customer_name:
+            errors.append('Customer name is required.')
+        if not phone or len(phone) != 10 or not phone.isdigit():
+            errors.append('A valid 10-digit phone number is required.')
+        if email:
+            import re
+            if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+                errors.append('Please enter a valid email address.')
+        if not product_type:
+            errors.append('Product category is required.')
+        if not service_ids:
+            errors.append('Please select at least one service.')
+        if not delivery_city:
+            errors.append('City is required.')
+        if delivery_type == 'home' and not delivery_address:
+            errors.append('Delivery address is required for home delivery.')
+
+        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
+        allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
+        for f in uploaded_files:
+            if f.content_type in allowed_image_types:
+                if f.size > 10 * 1024 * 1024:
+                    errors.append(f'Image "{f.name}" exceeds 10 MB limit.')
+            elif f.content_type in allowed_video_types:
+                if f.size > 100 * 1024 * 1024:
+                    errors.append(f'Video "{f.name}" exceeds 100 MB limit.')
+            else:
+                errors.append(f'"{f.name}" is not a supported file type.')
+
+        if errors:
+            for err in errors:
+                messages.error(request, err)
+            return render(request, 'store/store_order_form.html', {
+                'services':             services,
+                'categories':           categories,
+                'form_data':            request.POST,
+                'selected_service_ids': service_ids,
+                'scanner_label':        scanner_label_post,
+                'razorpay_key':         settings.RAZORPAY_KEY_ID,
+            })
+
+        selected_services = Service_db.objects.filter(id__in=service_ids)
+        if not selected_services.exists():
+            messages.error(request, 'Selected services are invalid.')
+            return render(request, 'store/store_order_form.html', {
+                'services':      services,
+                'categories':    categories,
+                'form_data':     request.POST,
+                'scanner_label': scanner_label_post,
+                'razorpay_key':  settings.RAZORPAY_KEY_ID,
+            })
+
+        # ── Customer upsert ───────────────────────────────────────────────────
+        customer, created = Customer_db.objects.get_or_create(
+            store=store, phone=phone,
+            defaults={'customer_name': customer_name, 'email': email, 'address': address}
+        )
+        if not created:
+            customer.customer_name = customer_name
+            if email:   customer.email   = email
+            if address: customer.address = address
+            customer.save()
+
+        # ── Totals ────────────────────────────────────────────────────────────
+        service_total = sum(float(s.service_price) for s in selected_services)
+        total_amount  = service_total   # delivery stored separately; grand_total = total_amount + delivery_charge
+
+        # ── Determine payment_status ──────────────────────────────────────────
+        if payment_done:
+            if payment_type_val == 'full':
+                payment_status = 'Paid'
+            else:
+                payment_status = 'Advance'
+        else:
+            payment_status = 'Pending'
+
+        # ── Create Order ──────────────────────────────────────────────────────
+        order = ServiceOrder_db.objects.create(
+            store                = store,
+            customer             = customer,
+            product_type         = product_type,
+            product_brand        = product_brand,
+            product_model        = product_model,
+            product_color        = product_color,
+            product_condition    = product_condition,
+            service              = selected_services.first(),
+            special_instructions = special_instructions,
+            total_amount         = total_amount,
+            advance_amount       = advance_amount if payment_status == 'Advance' else 0,
+            pickup_date          = pickup_date,
+            delivery_date        = delivery_date,
+            delivery_type        = delivery_type,
+            delivery_city        = delivery_city,
+            delivery_address     = delivery_address,
+            delivery_charge      = delivery_charge,
+            payment_status       = payment_status,
+            order_status         = 'Pending',
+            order_type           = 'store',
+            scanner_label_used   = scanner_label_post or None,
+        )
+
+        for svc in selected_services:
+            ServiceOrderItem_db.objects.create(
+                order=order, service=svc, price=svc.service_price
+            )
+
+        for f in uploaded_files:
+            media_type = 'photo' if f.content_type in allowed_image_types else 'video'
+            ServiceOrderMedia_db.objects.create(order=order, file=f, media_type=media_type)
+
+        # ── Link scanner ───────────────────────────────────────────────────────
+        if scanner_label_post:
+            try:
+                sc = Scanner_db.objects.get(scanner_label=scanner_label_post)
+                sc.current_order = order
+                sc.status        = 'in_use'
+                sc.save()
+            except Scanner_db.DoesNotExist:
+                pass
+
+        # ── Post-order: verify Razorpay signature if UPI payment ──────────────
+        if payment_done and payment_method == 'upi' and rz_payment_id:
+            # The signature was stored in sessionStorage client-side.
+            # For server-side verification, the client should POST to /store/payment/verify/
+            # after redirect. We just mark it recorded here.
+            pass
+
+        messages.success(request, f'Order {order.order_id} created successfully!')
+        return redirect('store_order_detail', order_id=order.order_id)
+
+    # ── GET ────────────────────────────────────────────────────────────────────
+    return render(request, 'store/store_order_form.html', {
+        'services':             services,
+        'categories':           categories,
+        'selected_service_ids': [],
+        'scanner_label':        scanner_label,
+        'razorpay_key':         settings.RAZORPAY_KEY_ID,
+    })
+
+
+
+
+
+
+
+
+
+
+
+
+
