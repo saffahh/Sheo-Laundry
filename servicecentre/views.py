@@ -10,6 +10,9 @@ from app.models import (
     CollectionPoint_db,
     Customer_db,
     ServiceOrder_db,
+    OrderStatusLog_db,
+    CallLog_db,
+    Service_db,
 )
 
 
@@ -388,6 +391,11 @@ def sc_cp_orders(request):
 
 # ─── Order Detail ─────────────────────────────────────────────────────────────
 
+# In your servicecentre/views.py:
+# 1. Add to imports at top:
+#       from app.models import OrderStatusLog_db, CallLog_db
+# 2. Replace your sc_order_detail function with this:
+
 @sc_login_required
 def sc_order_detail(request, pk):
     sc = get_sc(request)
@@ -395,8 +403,6 @@ def sc_order_detail(request, pk):
         return redirect('sc_login')
 
     stores = _sc_stores(sc)
-
-    # Only expose orders that belong to this SC's stores
     order = (
         ServiceOrder_db.objects
         .filter(store__in=stores, pk=pk)
@@ -406,30 +412,90 @@ def sc_order_detail(request, pk):
     if not order:
         return redirect('sc_all_orders')
 
-    # Handle status / notes update
+    # ── POST ─────────────────────────────────────────────────────────────────
     if request.method == 'POST':
-        new_status = request.POST.get('order_status', '').strip()
-        notes      = request.POST.get('notes', '').strip()
+        action = request.POST.get('action', '')
 
-        if new_status in dict(ServiceOrder_db.STATUS_CHOICES):
-            order.order_status = new_status
-        if notes:
-            order.special_instructions = notes
-        order.save()
+        if action == 'update_status':
+            new_order_status   = request.POST.get('order_status', '').strip()
+            new_payment_status = request.POST.get('payment_status', '').strip()
+            advance_amount     = request.POST.get('advance_amount', '0').strip() or '0'
+            notes              = request.POST.get('notes', '').strip()
+
+            if new_order_status in dict(ServiceOrder_db.STATUS_CHOICES):
+                order.order_status = new_order_status
+
+            if new_payment_status in dict(ServiceOrder_db.PAYMENT_STATUS_CHOICES):
+                order.payment_status = new_payment_status
+                if new_payment_status == 'Advance':
+                    try:
+                        order.advance_amount = float(advance_amount)
+                    except ValueError:
+                        pass
+
+            if notes:
+                order.notes = notes
+
+            order.save()
+
+            OrderStatusLog_db.objects.create(
+                order          = order,
+                order_status   = order.order_status,
+                payment_status = order.payment_status,
+                note           = notes or None,
+                updated_by     = request.session.get('sc_name', 'Service Centre'),
+            )
+
+        elif action == 'log_call':
+            call_status = request.POST.get('call_status', '').strip()
+            if call_status in dict(CallLog_db.CALL_STATUS_CHOICES):
+                CallLog_db.objects.create(
+                    order       = order,
+                    call_status = call_status,
+                    called_by   = request.session.get('sc_name', 'Service Centre'),
+                )
+
         return redirect('sc_order_detail', pk=pk)
 
-    # The current model has no separate OrderItem table.
-    # We represent the single service as one "item" row so the template loop works.
-    order_items = [order]
-    status_logs = []      # placeholder — add a StatusLog model when needed
+    # ── Build items ───────────────────────────────────────────────────────────
+    order_items = list(order.items.select_related('service', 'service__category'))
+
+    if not order_items:
+        # Fallback synthetic item for orders created before ServiceOrderItem_db existed
+        class _Item:
+            def __init__(self, o):
+                self.service     = o.service
+                self.price       = o.total_amount
+                self.quantity    = 1
+                self.total_price = o.total_amount
+                self.notes       = o.special_instructions
+        order_items = [_Item(order)]
+
+    # ── Amounts ───────────────────────────────────────────────────────────────
+    subtotal        = sum(item.total_price for item in order_items)
+    
+    delivery_charge = order.delivery_charge
+    grand_total     = order.grand_total
+    amount_paid     = order.amount_paid
+    balance_due     = order.balance_due
+
+    # ── Logs ──────────────────────────────────────────────────────────────────
+    status_logs = order.status_logs.order_by('-created_at')
+    call_logs   = order.call_logs.order_by('-called_at')
 
     return render(request, 'servicecentre/sc_order_detail.html', {
-        'sc':          sc,
-        'order':       order,
-        'order_items': order_items,
-        'status_logs': status_logs,
+        'sc':                  sc,
+        'order':               order,
+        'order_items':         order_items,
+        'status_logs':         status_logs,
+        'call_logs':           call_logs,
+        'call_status_choices': CallLog_db.CALL_STATUS_CHOICES,
+        'subtotal':            subtotal,
+        'delivery_charge':     delivery_charge,
+        'grand_total':         grand_total,
+        'amount_paid':         amount_paid,
+        'balance_due':         balance_due,
     })
-
 
 # ─── Customers ────────────────────────────────────────────────────────────────
 

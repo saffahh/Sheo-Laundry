@@ -176,7 +176,7 @@
                         <th>Order ID</th>
                         <th>Customer</th>
                         <th>Product</th>
-                        <th>Service</th>
+                        <!-- <th>Service</th> -->
                         <th>Pickup Date</th>
                         <th>Delivery Date</th>
                         <th class="text-end">Amount</th>
@@ -202,12 +202,12 @@
                                 {% if order.product_model %}&bull; {{ order.product_model }}{% endif %}
                             </div>
                         </td>
-                        <td>
+                        <!-- <td>
                             <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-1">
                                 {{ order.service.get_service_name_display }}
                             </span>
                             <div class="text-muted" style="font-size:11px;">{{ order.service.category.category_name }}</div>
-                        </td>
+                        </td> -->
                         <td class="text-muted small">
                             {% if order.pickup_date %}
                                 {{ order.pickup_date|date:"d M Y" }}

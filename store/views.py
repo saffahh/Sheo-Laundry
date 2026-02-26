@@ -6,6 +6,8 @@ from django.db.models import Q, Sum, Count, Max
 from django.core.paginator import Paginator
 from django.utils import timezone
 from datetime import timedelta
+from django.db.models.functions import Coalesce
+from decimal import Decimal
 from django.http import JsonResponse
 
 
@@ -120,6 +122,7 @@ def customer_lookup(request):
 # ─────────────────────────────────────────────
 # ORDER FORM (Create) — multi-service
 # ─────────────────────────────────────────────
+
 @store_login_required
 def store_order_form(request):
     store_id   = request.session.get('store_id')
@@ -160,6 +163,9 @@ def store_order_form(request):
         except ValueError:
             delivery_charge = 0.00
 
+        # ── Media files ───────────────────────────────────────────
+        uploaded_files = request.FILES.getlist('product_media')
+
         # ── Validation ───────────────────────────────────────────
         errors = []
 
@@ -186,13 +192,29 @@ def store_order_form(request):
         if delivery_type == 'home' and not delivery_address:
             errors.append('Delivery address is required for home delivery.')
 
+        # Validate media files (type and size)
+        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
+        allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
+        max_image_size = 10 * 1024 * 1024   # 10 MB
+        max_video_size = 100 * 1024 * 1024  # 100 MB
+
+        for f in uploaded_files:
+            if f.content_type in allowed_image_types:
+                if f.size > max_image_size:
+                    errors.append(f'Image "{f.name}" exceeds 10 MB limit.')
+            elif f.content_type in allowed_video_types:
+                if f.size > max_video_size:
+                    errors.append(f'Video "{f.name}" exceeds 100 MB limit.')
+            else:
+                errors.append(f'"{f.name}" is not a supported file type (JPG, PNG, WEBP, MP4, MOV, AVI).')
+
         if errors:
             for err in errors:
                 messages.error(request, err)
             return render(request, 'store/store_order_form.html', {
-                'services':            services,
-                'categories':          categories,
-                'form_data':           request.POST,
+                'services':             services,
+                'categories':           categories,
+                'form_data':            request.POST,
                 'selected_service_ids': service_ids,
             })
 
@@ -216,13 +238,10 @@ def store_order_form(request):
                 'address':       address,
             }
         )
-
         if not created:
             customer.customer_name = customer_name
-            if email:
-                customer.email = email
-            if address:
-                customer.address = address
+            if email:    customer.email   = email
+            if address:  customer.address = address
             customer.save()
 
         # ── Calculate total ──────────────────────────────────────
@@ -238,7 +257,7 @@ def store_order_form(request):
             product_model        = product_model,
             product_color        = product_color,
             product_condition    = product_condition,
-            service              = selected_services.first(),   # legacy field
+            service              = selected_services.first(),
             special_instructions = special_instructions,
             total_amount         = total_amount,
             pickup_date          = pickup_date,
@@ -259,13 +278,22 @@ def store_order_form(request):
                 price   = svc.service_price,
             )
 
+        # ── Save media files ──────────────────────────────────────
+        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
+        for f in uploaded_files:
+            media_type = 'photo' if f.content_type in allowed_image_types else 'video'
+            ServiceOrderMedia_db.objects.create(
+                order      = order,
+                file       = f,
+                media_type = media_type,
+            )
+
         messages.success(request, f'Order {order.order_id} created successfully!')
         return redirect('store_orders')
 
-    # ── GET ──────────────────────────────────────────────────────
     return render(request, 'store/store_order_form.html', {
-        'services':            services,
-        'categories':          categories,
+        'services':             services,
+        'categories':           categories,
         'selected_service_ids': [],
     })
 
@@ -390,10 +418,11 @@ def store_order_detail(request, order_id):
     order    = ServiceOrder_db.objects.select_related(
         "customer", "service", "service__category"
     ).prefetch_related(
-        "items__service", "items__service__category"
+        "items__service", "items__service__category",
+        "media"   # ← add this
     ).get(order_id=order_id, store=store)
     return render(request, "store/store_order_detail.html", {"order": order})
-
+    
 
 @store_login_required
 def store_update_order_status(request, order_id):
@@ -422,15 +451,14 @@ def store_edit_order(request, order_id):
     order      = ServiceOrder_db.objects.select_related(
         'customer', 'service', 'service__category'
     ).prefetch_related(
-        'items__service'
+        'items__service', 'media'
     ).get(order_id=order_id, store=store)
 
     services   = Service_db.objects.filter(status=True).select_related('category')
     categories = Category_db.objects.filter(status='active').order_by('category_name')
 
-    # Current service IDs attached to this order
+    # Current service IDs — fall back to legacy field if no items yet
     current_service_ids = list(order.items.values_list('service_id', flat=True))
-    # Fallback: if no items yet (old orders), use legacy service field
     if not current_service_ids and order.service_id:
         current_service_ids = [order.service_id]
 
@@ -449,7 +477,7 @@ def store_edit_order(request, order_id):
         product_color     = request.POST.get('product_color', '').strip() or None
         product_condition = request.POST.get('product_condition', '').strip() or None
 
-        # ── Service fields — MULTIPLE ────────────────────────────
+        # ── Service fields ───────────────────────────────────────
         service_ids          = request.POST.getlist('service_id')
         special_instructions = request.POST.get('special_instructions', '').strip() or None
 
@@ -466,6 +494,10 @@ def store_edit_order(request, order_id):
             delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
         except ValueError:
             delivery_charge = 0.00
+
+        # ── Media ────────────────────────────────────────────────
+        uploaded_files   = request.FILES.getlist('product_media')
+        delete_media_ids = request.POST.getlist('delete_media')
 
         # ── Validation ───────────────────────────────────────────
         errors = []
@@ -493,13 +525,27 @@ def store_edit_order(request, order_id):
         if delivery_type == 'home' and not delivery_address:
             errors.append('Delivery address is required for home delivery.')
 
+        # Validate uploaded media files
+        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
+        allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
+
+        for f in uploaded_files:
+            if f.content_type in allowed_image_types:
+                if f.size > 10 * 1024 * 1024:
+                    errors.append(f'Image "{f.name}" exceeds the 10 MB limit.')
+            elif f.content_type in allowed_video_types:
+                if f.size > 100 * 1024 * 1024:
+                    errors.append(f'Video "{f.name}" exceeds the 100 MB limit.')
+            else:
+                errors.append(f'"{f.name}" is not a supported file type (JPG, PNG, WEBP, MP4, MOV, AVI).')
+
         if errors:
             for err in errors:
                 messages.error(request, err)
             return render(request, 'store/store_edit_order.html', {
-                'order':               order,
-                'services':            services,
-                'categories':          categories,
+                'order':                order,
+                'services':             services,
+                'categories':           categories,
                 'selected_service_ids': [int(i) for i in service_ids],
             })
 
@@ -508,9 +554,9 @@ def store_edit_order(request, order_id):
         if not selected_services.exists():
             messages.error(request, 'Selected services are invalid.')
             return render(request, 'store/store_edit_order.html', {
-                'order':               order,
-                'services':            services,
-                'categories':          categories,
+                'order':                order,
+                'services':             services,
+                'categories':           categories,
                 'selected_service_ids': current_service_ids,
             })
 
@@ -518,7 +564,9 @@ def store_edit_order(request, order_id):
         customer = order.customer
 
         if customer.phone != phone:
-            existing = Customer_db.objects.filter(store=store, phone=phone).exclude(id=customer.id).first()
+            existing = Customer_db.objects.filter(
+                store=store, phone=phone
+            ).exclude(id=customer.id).first()
             if existing:
                 order.customer = existing
                 customer = existing
@@ -536,7 +584,7 @@ def store_edit_order(request, order_id):
         service_total = sum(float(s.service_price) for s in selected_services)
         total_amount  = service_total + delivery_charge
 
-        # ── Update order ─────────────────────────────────────────
+        # ── Update order fields ──────────────────────────────────
         order.customer             = customer
         order.product_type         = product_type
         order.product_brand        = product_brand
@@ -563,16 +611,38 @@ def store_edit_order(request, order_id):
                 price   = svc.service_price,
             )
 
+        # ── Delete removed media ──────────────────────────────────
+        if delete_media_ids:
+            media_to_delete = ServiceOrderMedia_db.objects.filter(
+                id__in=delete_media_ids, order=order
+            )
+            for media in media_to_delete:
+                if media.file:
+                    import os
+                    if os.path.isfile(media.file.path):
+                        os.remove(media.file.path)
+            media_to_delete.delete()
+
+        # ── Save new uploads ──────────────────────────────────────
+        for f in uploaded_files:
+            media_type = 'photo' if f.content_type in allowed_image_types else 'video'
+            ServiceOrderMedia_db.objects.create(
+                order      = order,
+                file       = f,
+                media_type = media_type,
+            )
+
         messages.success(request, f'Order {order.order_id} updated successfully.')
         return redirect('store_order_detail', order_id=order.order_id)
 
     # ── GET ──────────────────────────────────────────────────────
     return render(request, 'store/store_edit_order.html', {
-        'order':               order,
-        'services':            services,
-        'categories':          categories,
+        'order':                order,
+        'services':             services,
+        'categories':           categories,
         'selected_service_ids': current_service_ids,
     })
+
 
     # ─────────────────────────────────────────────
 # CUSTOMER LIST
@@ -789,4 +859,108 @@ def store_order_report(request):
         'start_date':     start_date,
         'end_date':       end_date,
         'search':         search,
+    })
+
+@store_login_required
+def store_customer_report(request):
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+
+    filter_type = request.GET.get('filter_type', 'top_spenders')
+    search      = request.GET.get('search', '').strip()
+    start_date  = request.GET.get('start_date', '')
+    end_date    = request.GET.get('end_date', '')
+
+    # ── Base queryset with annotations ──────────────────────────
+    customers = Customer_db.objects.filter(store=store).annotate(
+        total_spent  = Coalesce(Sum('orders__total_amount', filter=Q(orders__order_status='Delivered')), Decimal('0')),
+        order_count  = Count('orders', distinct=True),
+        last_seen    = Max('orders__created_at'),
+    )
+
+    # ── Date filter on orders ────────────────────────────────────
+    if start_date:
+        customers = customers.filter(orders__created_at__date__gte=start_date)
+    if end_date:
+        customers = customers.filter(orders__created_at__date__lte=end_date)
+
+    # ── Search ───────────────────────────────────────────────────
+    if search:
+        customers = customers.filter(
+            Q(customer_name__icontains=search) |
+            Q(email__icontains=search)         |
+            Q(phone__icontains=search)         |
+            Q(address__icontains=search)
+        )
+
+    # ── Sorting ──────────────────────────────────────────────────
+    if filter_type == 'most_ordered':
+        customers = customers.order_by('-order_count', '-total_spent')
+    elif filter_type == 'newest':
+        customers = customers.order_by('-created_at')
+    else:  # top_spenders (default)
+        customers = customers.order_by('-total_spent', '-order_count')
+
+    customers = customers.distinct()
+
+    # ── KPIs ─────────────────────────────────────────────────────
+    all_customers = Customer_db.objects.filter(store=store).annotate(
+        total_spent = Coalesce(Sum('orders__total_amount', filter=Q(orders__order_status='Delivered')), Decimal('0')),
+        order_count = Count('orders', distinct=True),
+    )
+
+    total_customers         = all_customers.count()
+    total_revenue_all_time  = all_customers.aggregate(t=Sum('total_spent'))['t'] or Decimal('0')
+    avg_spent_per_customer  = (total_revenue_all_time / total_customers) if total_customers else Decimal('0')
+
+    # VIP = customers in top 20% by spend (or spent > avg)
+    top_tier_customers = all_customers.filter(total_spent__gt=avg_spent_per_customer).count()
+
+    kpis = {
+        'total_customers':        total_customers,
+        'total_revenue_all_time': total_revenue_all_time,
+        'avg_spent_per_customer': avg_spent_per_customer,
+        'top_tier_customers':     top_tier_customers,
+    }
+
+    return render(request, 'store/store_customer_report.html', {
+        'customers':   customers,
+        'kpis':        kpis,
+        'filter_type': filter_type,
+        'search':      search,
+        'start_date':  start_date,
+        'end_date':    end_date,
+    })
+
+
+@store_login_required
+def store_customer_detail(request, customer_id):
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+
+    from django.shortcuts import get_object_or_404
+    customer = get_object_or_404(Customer_db, id=customer_id, store=store)
+
+    orders = ServiceOrder_db.objects.filter(
+        store=store, customer=customer
+    ).select_related('service', 'service__category').order_by('-created_at')
+
+    from django.db.models import Sum, Count
+    from decimal import Decimal
+    stats = orders.aggregate(
+        total_spent  = Sum('total_amount'),
+        total_orders = Count('id'),
+    )
+    total_spent  = stats['total_spent']  or Decimal('0')
+    total_orders = stats['total_orders'] or 0
+    delivered    = orders.filter(order_status='Delivered').count()
+    pending      = orders.filter(order_status='Pending').count()
+
+    return render(request, 'store/store_customer_detail.html', {
+        'customer':     customer,
+        'orders':       orders,
+        'total_spent':  total_spent,
+        'total_orders': total_orders,
+        'delivered':    delivered,
+        'pending':      pending,
     })

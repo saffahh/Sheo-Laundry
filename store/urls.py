@@ -20,8 +20,9 @@ urlpatterns = [
      # ── Customers ──
     path('customers/',                  views.store_customers,        name='store_customers'),
     path('customers/<int:customer_id>/', views.store_customer_detail, name='store_customer_detail'),
-    
+
     path('reports/orders/', views.store_order_report, name='store_order_report'),
+    path('store/reports/customers/',           views.store_customer_report, name='store_customer_report'),
 
 
 

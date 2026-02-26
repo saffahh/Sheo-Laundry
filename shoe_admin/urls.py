@@ -1,5 +1,7 @@
 from django.urls import path
 from . import views
+import zipfile, io
+from django.http import HttpResponse
 
 urlpatterns = [
     path('home', views.home, name='admin_home'),  
@@ -39,6 +41,13 @@ urlpatterns = [
     path('collection-points/add/',           views.add_collection_point,      name='add_collection_point'),
     path('collection-points/update/<int:cp_id>/', views.update_collection_point, name='update_collection_point'),
     path('collection-points/delete/<int:cp_id>/', views.delete_collection_point, name='delete_collection_point'),
+
+    # Scanners
+     path('scanners/',                             views.scanners_list,           name='scanners_list'),
+    path('scanners/bulk-create/',                 views.bulk_create_scanners,    name='bulk_create_scanners'),
+    path('scanners/download-zip/',                views.download_scanner_qr_zip, name='download_scanner_qr_zip'),
+    path('scanners/delete/<int:scanner_id>/',     views.delete_scanner,          name='delete_scanner'),
+    path('scanners/reset/<int:scanner_id>/',      views.reset_scanner,           name='reset_scanner'),
 
 
 ] 

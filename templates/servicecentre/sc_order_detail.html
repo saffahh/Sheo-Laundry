@@ -5,96 +5,119 @@
 {% block content %}
 <div class="container-fluid py-4 px-4">
 
-    <!-- ================= ORDER HEADER ================= -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
         <div>
             <a href="{% url 'sc_all_orders' %}" class="btn btn-sm btn-outline-secondary mb-2">
-                <i class="fa fa-arrow-left me-1"></i> Back to Orders
+                <i class="fa fa-arrow-left me-1"></i>Back to Orders
             </a>
             <h4 class="fw-bold mb-0">Order {{ order.order_id }}</h4>
-            <small class="text-muted">Placed on {{ order.created_at|date:"d M Y, h:i A" }}</small>
+            <small class="text-muted">
+                <i class="fa fa-clock me-1"></i>
+                Placed on {{ order.created_at|date:"d M Y, h:i A" }}
+                &nbsp;·&nbsp;
+                <i class="fa fa-store me-1"></i>{{ order.store.store_name }}
+            </small>
         </div>
 
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 flex-wrap">
+            <!-- Payment badge -->
             <span class="badge p-2
                 {% if order.payment_status == 'Paid' %}bg-success
                 {% elif order.payment_status == 'Advance' %}bg-warning text-dark
                 {% elif order.payment_status == 'Failed' %}bg-danger
                 {% else %}bg-secondary{% endif %}">
-                {{ order.payment_status }}
+                <i class="fa fa-credit-card me-1"></i>{{ order.payment_status }}
             </span>
+            <!-- Order badge -->
             <span class="badge p-2
                 {% if order.order_status == 'Delivered' %}bg-success
                 {% elif order.order_status == 'Processing' %}bg-warning text-dark
+                {% elif order.order_status == 'Cancelled' %}bg-danger
+                {% elif order.order_status == 'Ready' %}bg-info
                 {% else %}bg-secondary{% endif %}">
-                {{ order.order_status }}
+                <i class="fa fa-box me-1"></i>{{ order.order_status }}
             </span>
         </div>
     </div>
 
     <div class="row g-4">
 
-        <!-- ================= LEFT SIDE ================= -->
+        <!-- ═══════════════ LEFT COLUMN ═══════════════ -->
         <div class="col-lg-8">
 
-            <!-- UPDATE STATUS -->
+            <!-- ── UPDATE STATUS ──────────────────────── -->
             <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-pen text-muted"></i>
                     <h6 class="mb-0 fw-bold">Update Order</h6>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="#" class="row g-3">
+                    <form method="POST">
                         {% csrf_token %}
-                        <div class="col-md-6">
-                            <label class="fw-bold mb-1">Payment Status</label>
-                            <select name="payment_status" class="form-select" id="payment_status">
-                                <option value="Pending" {% if order.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
-                                <option value="Paid" {% if order.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
-                                <option value="Advance" {% if order.payment_status == 'Advance' %}selected{% endif %}>Advance</option>
-                                <option value="Failed" {% if order.payment_status == 'Failed' %}selected{% endif %}>Failed</option>
-                            </select>
-                        </div>
+                        <input type="hidden" name="action" value="update_status">
+                        <div class="row g-3">
 
-                        <div class="col-md-6" id="advance_div" style="display:none;">
-                            <label class="fw-bold mb-1">Advance Amount</label>
-                            <input type="number" step="0.01" name="advance_amount" class="form-control" placeholder="Enter advance amount">
-                        </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Payment Status</label>
+                                <select name="payment_status" class="form-select" id="payment_status_select">
+                                    {% for val, label in order.PAYMENT_STATUS_CHOICES %}
+                                    <option value="{{ val }}" {% if order.payment_status == val %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
 
-                        <div class="col-md-6">
-                            <label class="fw-bold mb-1">Order Status</label>
-                            <select name="order_status" class="form-select">
-                                <option value="Pending" {% if order.order_status == 'Pending' %}selected{% endif %}>Pending</option>
-                                <option value="Processing" {% if order.order_status == 'Processing' %}selected{% endif %}>Processing</option>
-                                <option value="Ready" {% if order.order_status == 'Ready' %}selected{% endif %}>Ready</option>
-                                <option value="Delivered" {% if order.order_status == 'Delivered' %}selected{% endif %}>Delivered</option>
-                                <option value="Cancelled" {% if order.order_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
-                            </select>
-                        </div>
+                            <div class="col-md-6" id="advance_div" style="display:none;">
+                                <label class="form-label fw-semibold">Advance Amount (₹)</label>
+                                <input type="number" step="0.01" min="0" name="advance_amount"
+                                       class="form-control"
+                                       value="{{ order.advance_amount|floatformat:2 }}"
+                                       placeholder="0.00">
+                            </div>
 
-                        <div class="col-12">
-                            <label class="fw-bold mb-1">Order Notes</label>
-                            <textarea name="notes" class="form-control" rows="3">{{ order.notes }}</textarea>
-                        </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Order Status</label>
+                                <select name="order_status" class="form-select">
+                                    {% for val, label in order.STATUS_CHOICES %}
+                                    <option value="{{ val }}" {% if order.order_status == val %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
 
-                        <div class="col-12 text-end">
-                            <button type="submit" class="btn btn-dark px-4">Update Status</button>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Internal Notes</label>
+                                <textarea name="notes" class="form-control" rows="2"
+                                          placeholder="Optional note (saved with this update)…">{{ order.notes|default:'' }}</textarea>
+                            </div>
+
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-dark px-5">
+                                    <i class="fa fa-save me-1"></i>Update
+                                </button>
+                            </div>
+
                         </div>
                     </form>
                 </div>
             </div>
 
-            <!-- ORDER ITEMS -->
+            <!-- ── ORDER ITEMS ────────────────────────── -->
             <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3">
-                    <h6 class="mb-0 fw-bold">Order Items ({{ order_items.count }})</h6>
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-list-ul text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Order Items</h6>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="bg-light">
                                 <tr class="small text-uppercase text-muted">
-                                    <th class="ps-4">Image</th>
-                                    <th>Service / Product</th>
+                                    <th class="ps-4">Service</th>
+                                    <th>Category</th>
                                     <th>Unit Price</th>
                                     <th class="text-center">Qty</th>
                                     <th class="text-end pe-4">Total</th>
@@ -104,27 +127,22 @@
                                 {% for item in order_items %}
                                 <tr>
                                     <td class="ps-4">
-                                        {% if item.image %}
-                                            <img src="{{ item.image.url }}" class="rounded shadow-sm border"
-                                                 style="width:60px;height:60px;object-fit:cover;">
-                                        {% else %}
-                                            <div class="bg-light rounded border d-flex align-items-center justify-content-center"
-                                                 style="width:60px;height:60px;">
-                                                <i class="fa fa-image text-muted"></i>
-                                            </div>
+                                        <div class="fw-bold text-dark">
+                                            {% if item.service %}
+                                                {{ item.service.get_service_name_display }}
+                                            {% else %}—{% endif %}
+                                        </div>
+                                        {% if item.notes %}
+                                        <div class="mt-1 p-2 rounded small text-muted"
+                                             style="background:#fff9e6;border-left:3px solid #ffc107;">
+                                            <i class="fa fa-note-sticky me-1"></i>{{ item.notes }}
+                                        </div>
                                         {% endif %}
                                     </td>
-                                    <td>
-                                        <div class="fw-bold text-dark">{{ item.name }}</div>
-                                        {% if item.category %}
-                                            <small class="text-muted">{{ item.category }}</small>
-                                        {% endif %}
-                                        {% if item.notes %}
-                                            <div class="mt-2 p-2 rounded small text-muted"
-                                                 style="background:#fff9e6; border-left:3px solid #ffc107;">
-                                                <strong>Notes:</strong> {{ item.notes }}
-                                            </div>
-                                        {% endif %}
+                                    <td class="text-muted small">
+                                        {% if item.service and item.service.category %}
+                                            {{ item.service.category.category_name }}
+                                        {% else %}—{% endif %}
                                     </td>
                                     <td>₹{{ item.price|floatformat:2 }}</td>
                                     <td class="text-center">{{ item.quantity }}</td>
@@ -140,77 +158,151 @@
                     </div>
                 </div>
 
-                <!-- PRICE SUMMARY -->
-                <div class="card-footer bg-white">
+                <!-- ── Price summary ── -->
+                <div class="card-footer bg-white border-top py-3">
                     <div class="col-md-5 ms-auto">
-                        <div class="d-flex justify-content-between mb-2">
+                        <div class="d-flex justify-content-between mb-2 text-muted">
                             <span>Subtotal</span>
-                            <span>₹{{ subtotal|default:"0.00" }}</span>
+                            <span>₹{{ subtotal|floatformat:2 }}</span>
                         </div>
+
                         {% if discount > 0 %}
-                        <div class="d-flex justify-content-between text-primary mb-2">
+                        <div class="d-flex justify-content-between mb-2 text-success">
                             <span>Discount</span>
-                            <span>-₹{{ discount }}</span>
+                            <span>− ₹{{ discount|floatformat:2 }}</span>
                         </div>
                         {% endif %}
+
                         {% if delivery_charge > 0 %}
                         <div class="d-flex justify-content-between mb-2">
                             <span>Delivery Charge</span>
-                            <span>₹{{ delivery_charge }}</span>
+                            <span>₹{{ delivery_charge|floatformat:2 }}</span>
                         </div>
                         {% endif %}
+
+                        <hr class="my-2">
+
+                        <div class="d-flex justify-content-between fw-bold fs-6 mb-2">
+                            <span>Grand Total</span>
+                            <span>₹{{ grand_total|floatformat:2 }}</span>
+                        </div>
+
                         {% if amount_paid > 0 %}
                         <div class="d-flex justify-content-between text-success mb-2">
-                            <span>Paid / Advance</span>
-                            <span>{% if balance_due == 0 %}Fully Paid{% else %}₹{{ amount_paid }}{% endif %}</span>
+                            <span>
+                                {% if order.payment_status == 'Advance' %}Advance Paid{% else %}Amount Paid{% endif %}
+                            </span>
+                            <span>₹{{ amount_paid|floatformat:2 }}</span>
                         </div>
                         {% endif %}
-                        <hr>
-                        <div class="d-flex justify-content-between fw-bold fs-6">
-                            <span>Total</span>
-                            <span>₹{{ order.total|default:"0.00"|floatformat:2 }}</span>
-                        </div>
-                        <div class="d-flex justify-content-between fw-bold mt-1">
-                            <span>Pending Amount</span>
+
+                        <div class="d-flex justify-content-between fw-bold">
+                            <span>Balance Due</span>
                             <span class="{% if balance_due == 0 %}text-success{% else %}text-danger{% endif %}">
-                                ₹{{ balance_due|default:"0.00" }}
+                                {% if balance_due == 0 %}
+                                    <i class="fa fa-check-circle me-1"></i>Fully Paid
+                                {% else %}
+                                    ₹{{ balance_due|floatformat:2 }}
+                                {% endif %}
                             </span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- STATUS HISTORY -->
+            <!-- ── PRODUCT DETAILS ────────────────────── -->
             <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3">
-                    <h6 class="mb-0 fw-bold">Order Status History</h6>
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-shoe-prints text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Product Details</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block mb-1">Type</span>
+                            <span class="fw-semibold">{{ order.product_type|default:"—" }}</span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block mb-1">Brand</span>
+                            <span class="fw-semibold">{{ order.product_brand|default:"—" }}</span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block mb-1">Model</span>
+                            <span class="fw-semibold">{{ order.product_model|default:"—" }}</span>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted small d-block mb-1">Color</span>
+                            <span class="fw-semibold">{{ order.product_color|default:"—" }}</span>
+                        </div>
+                        {% if order.product_condition %}
+                        <div class="col-12">
+                            <span class="text-muted small d-block mb-1">Condition Notes</span>
+                            <span>{{ order.product_condition }}</span>
+                        </div>
+                        {% endif %}
+                        {% if order.special_instructions %}
+                        <div class="col-12">
+                            <span class="text-muted small d-block mb-1">Special Instructions</span>
+                            <div class="p-2 rounded small" style="background:#f8f9fa;border-left:3px solid #6c757d;">
+                                {{ order.special_instructions }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── STATUS HISTORY ─────────────────────── -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-clock-rotate-left text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Status History</h6>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-bordered table-striped mb-0">
+                        <table class="table table-bordered table-striped mb-0 small">
                             <thead class="table-dark">
                                 <tr>
-                                    <th>#</th>
-                                    <th>Date</th>
+                                    <th class="ps-3">#</th>
+                                    <th>Date &amp; Time</th>
                                     <th>Payment</th>
                                     <th>Order Status</th>
                                     <th>Note</th>
-                                    <th>Updated By</th>
+                                    <th>By</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for log in status_logs %}
                                 <tr>
-                                    <td>{{ forloop.counter }}</td>
+                                    <td class="ps-3">{{ forloop.counter }}</td>
                                     <td>{{ log.created_at|date:"d M Y H:i" }}</td>
-                                    <td>{{ log.payment_status }}</td>
-                                    <td>{{ log.order_status }}</td>
-                                    <td>{{ log.note|default:"-" }}</td>
+                                    <td>
+                                        <span class="badge
+                                            {% if log.payment_status == 'Paid' %}bg-success
+                                            {% elif log.payment_status == 'Advance' %}bg-warning text-dark
+                                            {% elif log.payment_status == 'Failed' %}bg-danger
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ log.payment_status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge
+                                            {% if log.order_status == 'Delivered' %}bg-success
+                                            {% elif log.order_status == 'Processing' %}bg-warning text-dark
+                                            {% elif log.order_status == 'Cancelled' %}bg-danger
+                                            {% elif log.order_status == 'Ready' %}bg-info
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ log.order_status }}
+                                        </span>
+                                    </td>
+                                    <td>{{ log.note|default:"—" }}</td>
                                     <td>{{ log.updated_by }}</td>
                                 </tr>
                                 {% empty %}
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-3">No status updates yet</td>
+                                    <td colspan="6" class="text-center text-muted py-3">
+                                        No status updates yet
+                                    </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -219,127 +311,191 @@
                 </div>
             </div>
 
-        </div>
+        </div><!-- /col-lg-8 -->
 
-        <!-- ================= RIGHT SIDE ================= -->
+
+        <!-- ═══════════════ RIGHT COLUMN ═══════════════ -->
         <div class="col-lg-4">
 
-            <!-- SOURCE INFO (Store or Collection Point) -->
+            <!-- ── STORE INFO ─────────────────────────── -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
-                    {% if order.store %}
-                        <h6 class="fw-bold mb-3 text-uppercase small text-muted">Store</h6>
-                        <p class="mb-1 fw-bold">{{ order.store.store_name }}</p>
-                        <p class="mb-1 small text-muted"><i class="fa fa-id-badge me-2"></i>{{ order.store.store_code }}</p>
-                        <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.store.owner_phone }}</p>
-                        <p class="mb-0 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.store.location }}</p>
-                    {% elif order.collection_point %}
-                        <h6 class="fw-bold mb-3 text-uppercase small text-muted">Collection Point</h6>
-                        <p class="mb-1 fw-bold">{{ order.collection_point.collection_point_name }}</p>
-                        <p class="mb-1 small text-muted"><i class="fa fa-id-badge me-2"></i>{{ order.collection_point.collection_point_code }}</p>
-                        <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.collection_point.operator_phone }}</p>
-                        <p class="mb-0 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.collection_point.location }}</p>
-                    {% endif %}
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-store me-1"></i>Store
+                    </h6>
+                    <p class="mb-1 fw-bold">{{ order.store.store_name }}</p>
+                    <p class="mb-1 small text-muted">
+                        <i class="fa fa-id-badge me-2"></i>{{ order.store.store_code }}
+                    </p>
+                    <p class="mb-1 small text-muted">
+                        <i class="fa fa-phone me-2"></i>{{ order.store.owner_phone }}
+                    </p>
+                    <p class="mb-0 small text-muted">
+                        <i class="fa fa-map-marker-alt me-2"></i>{{ order.store.location }}
+                    </p>
                 </div>
             </div>
 
-            <!-- CUSTOMER INFO -->
+            <!-- ── CUSTOMER INFO ──────────────────────── -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
-                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">Customer Information</h6>
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-user me-1"></i>Customer
+                    </h6>
                     <div class="d-flex align-items-center mb-3">
-                        <div class="bg-light rounded-circle p-2 me-3 d-flex align-items-center justify-content-center"
-                             style="width:42px; height:42px; flex-shrink:0;">
-                            <i class="fa fa-user text-dark"></i>
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0"
+                             style="width:42px;height:42px;">
+                            <i class="fa fa-user text-secondary"></i>
                         </div>
                         <div>
-                            <p class="mb-0 fw-bold">{{ order.customer_name|default:"—" }}</p>
-                            <small class="text-muted">{{ order.customer_email|default:"No email" }}</small>
+                            <p class="mb-0 fw-bold">{{ order.customer.customer_name }}</p>
+                            <small class="text-muted">{{ order.customer.email|default:"No email" }}</small>
                         </div>
                     </div>
-                    <p class="mb-1 small"><i class="fa fa-phone me-2 text-muted"></i>{{ order.customer_phone|default:"—" }}</p>
-                    {% if order.city %}
-                    <p class="mb-1 small"><i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.city }}</p>
+                    <p class="mb-1 small">
+                        <i class="fa fa-phone me-2 text-muted"></i>
+                        <a href="tel:{{ order.customer.phone }}" class="text-dark text-decoration-none fw-semibold">
+                            {{ order.customer.phone }}
+                        </a>
+                    </p>
+                    {% if order.customer.city %}
+                    <p class="mb-1 small">
+                        <i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.customer.city }}
+                    </p>
                     {% endif %}
-                    {% if order.address %}
-                    <p class="small text-muted ps-4 mb-0">{{ order.address }}</p>
+                    {% if order.customer.address %}
+                    <p class="mb-0 small text-muted ps-4">{{ order.customer.address }}</p>
                     {% endif %}
                 </div>
             </div>
 
-            <!-- DELIVERY INFO -->
+            <!-- ── DELIVERY INFO ──────────────────────── -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
-                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">Delivery Info</h6>
-                    <p class="mb-1 fw-bold small">
-                        <i class="fa fa-shipping-fast me-2 text-muted"></i>
-                        {{ order.delivery_method|default:"Standard Delivery" }}
+                    <h6 class="fw-bold mb-3 text-uppercase small text-muted">
+                        <i class="fa fa-truck me-1"></i>Delivery Info
+                    </h6>
+
+                    <p class="mb-2 small">
+                        <span class="text-muted me-1">Method:</span>
+                        <strong>{{ order.get_delivery_type_display }}</strong>
                     </p>
-                    {% if order.estimated_delivery %}
-                    <p class="mb-0 small text-muted">
-                        <i class="fa fa-calendar me-2"></i>Est. {{ order.estimated_delivery|date:"d M Y" }}
+
+                    {% if order.delivery_type == 'home' %}
+                        {% if order.delivery_city %}
+                        <p class="mb-1 small">
+                            <i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.delivery_city }}
+                        </p>
+                        {% endif %}
+                        {% if order.delivery_address %}
+                        <p class="mb-2 small text-muted ps-4">{{ order.delivery_address }}</p>
+                        {% endif %}
+                        {% if order.delivery_charge > 0 %}
+                        <p class="mb-1 small">
+                            <i class="fa fa-indian-rupee-sign me-2 text-muted"></i>
+                            Delivery charge: <strong class="text-dark">₹{{ order.delivery_charge|floatformat:2 }}</strong>
+                        </p>
+                        {% endif %}
+                    {% endif %}
+
+                    {% if order.pickup_date %}
+                    <p class="mb-1 small">
+                        <i class="fa fa-calendar me-2 text-muted"></i>
+                        Pickup: <strong>{{ order.pickup_date|date:"d M Y" }}</strong>
+                    </p>
+                    {% endif %}
+                    {% if order.delivery_date %}
+                    <p class="mb-0 small">
+                        <i class="fa fa-calendar-check me-2 text-muted"></i>
+                        Est. Delivery: <strong>{{ order.delivery_date|date:"d M Y" }}</strong>
                     </p>
                     {% endif %}
                 </div>
             </div>
 
-            <!-- CALL CUSTOMER -->
+            <!-- ── CALL CUSTOMER ──────────────────────── -->
             <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                    <i class="fa fa-phone text-muted"></i>
+                    <h6 class="fw-bold mb-0">Call Customer</h6>
+                </div>
                 <div class="card-body">
-                    <h6 class="fw-bold mb-3">Call Customer</h6>
-                    <form method="POST" action="#">
+                    <!-- Tap-to-call shortcut -->
+                    <a href="tel:{{ order.customer.phone }}"
+                       class="d-flex align-items-center gap-2 p-2 rounded bg-light text-decoration-none mb-3">
+                        <i class="fa fa-phone-volume text-success fs-5"></i>
+                        <span class="fw-bold text-dark">{{ order.customer.phone }}</span>
+                    </a>
+                    <form method="POST">
                         {% csrf_token %}
+                        <input type="hidden" name="action" value="log_call">
                         <select name="call_status" class="form-select mb-2">
-                            <option>Calling</option>
-                            <option>Connected</option>
-                            <option>Not Answered</option>
-                            <option>Busy</option>
+                            {% for val, label in call_status_choices %}
+                            <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
                         </select>
                         <button type="submit" class="btn btn-success w-100">
-                            <i class="fa fa-phone me-1"></i> Log Call
+                            <i class="fa fa-phone me-1"></i>Log Call
                         </button>
                     </form>
                 </div>
             </div>
 
-            <!-- CALL HISTORY -->
+            <!-- ── CALL HISTORY ───────────────────────── -->
             <div class="card shadow-sm border-0">
-                <div class="card-header bg-white fw-bold">Call History</div>
-                <div class="card-body p-2">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                    <i class="fa fa-clock-rotate-left text-muted"></i>
+                    <h6 class="fw-bold mb-0">Call History</h6>
+                </div>
+                <div class="card-body p-0">
                     <table class="table table-sm mb-0">
-                        {% for log in call_logs %}
-                        <tr>
-                            <td>{{ log.call_status }}</td>
-                            <td class="text-end text-muted small">{{ log.called_at|date:"d M H:i" }}</td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td class="text-center text-muted py-2">No calls logged</td>
-                        </tr>
-                        {% endfor %}
+                        <tbody>
+                            {% for log in call_logs %}
+                            <tr>
+                                <td class="ps-3">
+                                    <span class="badge
+                                        {% if log.call_status == 'Connected' %}bg-success
+                                        {% elif log.call_status == 'Not Answered' %}bg-danger
+                                        {% elif log.call_status == 'Busy' %}bg-warning text-dark
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ log.call_status }}
+                                    </span>
+                                </td>
+                                <td class="text-muted small">{{ log.called_by }}</td>
+                                <td class="text-end pe-3 text-muted small">
+                                    {{ log.called_at|date:"d M, H:i" }}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-3 small">
+                                    No calls logged yet
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
                     </table>
                 </div>
             </div>
 
-        </div>
+        </div><!-- /col-lg-4 -->
 
     </div>
 </div>
 
 <style>
-    .card { border-radius: 12px; }
+    .card { border-radius: 10px; }
 </style>
 
 <script>
-    const paymentStatus = document.getElementById('payment_status');
-    const advanceDiv = document.getElementById('advance_div');
-
-    function toggleAdvance() {
-        advanceDiv.style.display = paymentStatus.value === 'Advance' ? 'block' : 'none';
-    }
-
-    toggleAdvance();
-    paymentStatus.addEventListener('change', toggleAdvance);
+    (function () {
+        const sel = document.getElementById('payment_status_select');
+        const div = document.getElementById('advance_div');
+        function toggle() {
+            div.style.display = sel.value === 'Advance' ? 'block' : 'none';
+        }
+        toggle();
+        sel.addEventListener('change', toggle);
+    })();
 </script>
-
 {% endblock %}

@@ -2,6 +2,8 @@ from django.db import models
 from django.utils.text import slugify
 from django.utils import timezone
 
+import uuid
+
 
 class Managers_db(models.Model):
     manager_id = models.CharField(max_length=150)
@@ -211,7 +213,12 @@ class ServiceOrder_db(models.Model):
     ('store', 'Store Pickup'),
     ('home',  'Home Delivery'),
     ]
-
+    PAYMENT_STATUS_CHOICES = [
+        ('Pending', 'Pending'),
+        ('Paid',    'Paid'),
+        ('Advance', 'Advance'),
+        ('Failed',  'Failed'),
+    ]
     STATUS_CHOICES = [
         ('Pending', 'Pending'),
         ('Processing', 'Processing'),
@@ -242,9 +249,13 @@ class ServiceOrder_db(models.Model):
     # Service
     service = models.ForeignKey(Service_db, on_delete=models.SET_NULL, null=True, related_name='orders')
     special_instructions = models.TextField(blank=True, null=True)
+    notes                = models.TextField(blank=True, null=True)   # ← NEW: internal notes
 
     # Pricing
-    total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    total_amount   = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    advance_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00) 
+
+    
 
     # Dates
     pickup_date = models.DateField(blank=True, null=True)
@@ -252,6 +263,7 @@ class ServiceOrder_db(models.Model):
 
     # Status
     order_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='Pending')
     order_type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='store')
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -261,6 +273,24 @@ class ServiceOrder_db(models.Model):
     delivery_city    = models.CharField(max_length=150, blank=True, null=True)
     delivery_address = models.TextField(blank=True, null=True)
     delivery_charge  = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    # Add inside ServiceOrder_db
+    scanner_label_used = models.CharField(max_length=100, blank=True, null=True)
+    scanner_code_used  = models.UUIDField(blank=True, null=True)
+    @property
+    def grand_total(self):
+        return self.total_amount + self.delivery_charge
+
+    @property
+    def amount_paid(self):
+        if self.payment_status == 'Paid':
+            return self.grand_total
+        elif self.payment_status == 'Advance':
+            return self.advance_amount
+        return 0
+
+    @property
+    def balance_due(self):
+        return max(self.grand_total - self.amount_paid, 0)
 
 
     def save(self, *args, **kwargs):
@@ -290,5 +320,104 @@ class ServiceOrderItem_db(models.Model):
     def __str__(self):
         return f"{self.order.order_id} – {self.service}"
 
+class ServiceOrderMedia_db(models.Model):
+
+    MEDIA_TYPE_CHOICES = [
+        ('photo', 'Photo'),
+        ('video', 'Video'),
+    ]
+
+    order = models.ForeignKey(
+        'ServiceOrder_db',
+        on_delete=models.CASCADE,
+        related_name='media'
+    )
+    file       = models.FileField(upload_to='order_media/%Y/%m/')
+    media_type = models.CharField(max_length=10, choices=MEDIA_TYPE_CHOICES)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.get_media_type_display()} – {self.order.order_id}"
+
+    @property
+    def is_photo(self):
+        return self.media_type == 'photo'
+
+    @property
+    def is_video(self):
+        return self.media_type == 'video'
+
+
+
+class Scanner_db(models.Model):
+    STATUS_CHOICES = [
+        ('available', 'Available'),
+        ('in_use', 'In Use'),
+        ('completed', 'Completed'),
+    ]
+
+    scanner_code  = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    scanner_label = models.CharField(max_length=100)  # e.g. TAG-001
+    qr_code       = models.ImageField(upload_to='scanner_qr/', blank=True, null=True)
+
+    # Set when a customer scans and fills the form
+    current_order = models.OneToOneField(
+        'ServiceOrder_db', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='active_scanner'
+    )
+
+    status     = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def reset(self):
+        self.current_order = None
+        self.status = 'available'
+        self.save()
+
+    def __str__(self):
+        return f"{self.scanner_label} [{self.status}]"
+
+class ServiceOrderItem_db(models.Model):
+    order    = models.ForeignKey('ServiceOrder_db', on_delete=models.CASCADE, related_name='items')
+    service  = models.ForeignKey('Service_db', on_delete=models.SET_NULL, null=True, related_name='order_items')
+    price    = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.PositiveIntegerField(default=1)
+    notes    = models.TextField(blank=True, null=True)
+
+    @property
+    def total_price(self):
+        return self.price * self.quantity
+
+    def __str__(self):
+        return f"{self.order.order_id} – {self.service}"
+
+
+class OrderStatusLog_db(models.Model):
+    order          = models.ForeignKey(ServiceOrder_db, on_delete=models.CASCADE, related_name='status_logs')
+    order_status   = models.CharField(max_length=20)
+    payment_status = models.CharField(max_length=20)
+    note           = models.TextField(blank=True, null=True)
+    updated_by     = models.CharField(max_length=150, default='Service Centre')
+    created_at     = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.order.order_id} → {self.order_status} @ {self.created_at:%d %b %Y %H:%M}"
+
+
+class CallLog_db(models.Model):
+    CALL_STATUS_CHOICES = [
+        ('Calling',      'Calling'),
+        ('Connected',    'Connected'),
+        ('Not Answered', 'Not Answered'),
+        ('Busy',         'Busy'),
+    ]
+    order       = models.ForeignKey(ServiceOrder_db, on_delete=models.CASCADE, related_name='call_logs')
+    call_status = models.CharField(max_length=20, choices=CALL_STATUS_CHOICES)
+    called_by   = models.CharField(max_length=150, default='Service Centre')
+    called_at   = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.order.order_id} – {self.call_status} @ {self.called_at:%d %b %H:%M}"
 
 # Create your models here.

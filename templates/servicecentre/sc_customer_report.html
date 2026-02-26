@@ -6,7 +6,7 @@
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
 <link href="https://cdn.datatables.net/2.3.7/css/dataTables.dataTables.css" rel="stylesheet">
-<link href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" rel="stylesheet">
+{# buttons.dataTables.css intentionally removed — it injects the Copy button #}
 
 <!-- Breadcrumb & Title -->
 <div class="d-flex align-items-center justify-content-between mb-3">
@@ -214,19 +214,32 @@
     transition: all 0.2s ease-in-out;
 }
 #exportButtons .dt-button:hover { background-color: #0d6efd; color: #fff !important; }
-
 </style>
 
 <script>
 $(document).ready(function () {
-    var dateFrom = "{{ date_from|default:'' }}";
-    var dateTo   = "{{ date_to|default:'' }}";
-    var datePart = dateFrom && dateTo ? dateFrom + '_to_' + dateTo
-                 : dateFrom ? 'from_' + dateFrom
-                 : dateTo   ? 'upto_' + dateTo : 'allDates';
-    var fileName = 'SC_CustomerReport_' + datePart;
 
-    // Strip HTML from cells so DataTables export reads plain text only
+    // Read filter values from Django context (server-side = always accurate)
+    var dateFrom = "{{ date_from|default:''|escapejs }}";
+    var dateTo   = "{{ date_to|default:''|escapejs }}";
+    var search   = "{{ request.GET.search|default:''|escapejs }}";
+
+    // Build human-readable heading for PDF/print title
+    var filterParts = [];
+    if (dateFrom) filterParts.push("From: " + dateFrom);
+    if (dateTo)   filterParts.push("To: " + dateTo);
+    if (search)   filterParts.push("Search: " + search);
+    var filterSummary = filterParts.length > 0 ? filterParts.join(" | ") : "All Customers";
+    var exportTitle   = "SC Customer Report — " + filterSummary;
+
+    // Build filename from active filters
+    var fileParts = ["SC_CustomerReport"];
+    if (dateFrom) fileParts.push("from_" + dateFrom);
+    if (dateTo)   fileParts.push("to_" + dateTo);
+    if (search)   fileParts.push("q_" + search.replace(/\s+/g, "_"));
+    var fileName = fileParts.join("_");
+
+    // Strip HTML — export plain text only
     var exportFormat = {
         body: function (data, row, col, node) {
             return $(node).text().trim();
@@ -235,18 +248,20 @@ $(document).ready(function () {
 
     var table = $('#exportTable').DataTable({
         searching: false, paging: false, lengthChange: false,
-        info: false, ordering: false, autoWidth: false, dom: 'B'
+        info: false, ordering: false, autoWidth: false,
+        dom: 't'
     });
 
-    new $.fn.dataTable.Buttons(table, {
+    var btns = new $.fn.dataTable.Buttons(table, {
         buttons: [
-            { extend: 'csv',   title: fileName, text: '<b>CSV</b>',   exportOptions: { format: exportFormat } },
-            { extend: 'excel', title: fileName, text: '<b>EXCEL</b>', exportOptions: { format: exportFormat } },
-            { extend: 'pdf',   title: fileName, text: '<b>PDF</b>',   exportOptions: { format: exportFormat } },
-            { extend: 'print', title: fileName, text: '<b>PRINT</b>', exportOptions: { format: exportFormat } },
+            { extend: 'csv',   title: exportTitle, filename: fileName, text: '<b>CSV</b>',   exportOptions: { format: exportFormat } },
+            { extend: 'excel', title: exportTitle, filename: fileName, text: '<b>EXCEL</b>', exportOptions: { format: exportFormat } },
+            { extend: 'pdf',   title: exportTitle, filename: fileName, text: '<b>PDF</b>',   exportOptions: { format: exportFormat } },
+            { extend: 'print', title: exportTitle,                     text: '<b>PRINT</b>', exportOptions: { format: exportFormat } }
         ]
     });
-    table.buttons().container().appendTo('#exportButtons');
+
+    btns.container().appendTo('#exportButtons');
 });
 </script>
 {% endblock %}

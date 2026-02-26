@@ -45,7 +45,6 @@
     .invalid-feedback { font-size: 12px; color: #ef4444; display: none; margin-top: 4px; }
     .form-control.is-invalid ~ .invalid-feedback { display: block; }
 
-    /* Customer mode toggle */
     .customer-mode-toggle { display: flex; gap: 10px; margin-bottom: 18px; }
     .mode-btn {
         flex: 1; padding: 10px 14px; border-radius: 8px;
@@ -55,40 +54,30 @@
     }
     .mode-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
 
-    /* Customer lookup status */
     #lookup-status { font-size: 13px; margin-top: 6px; min-height: 20px; }
     .lookup-found    { color: #16a34a; }
     .lookup-notfound { color: #dc2626; }
     .lookup-loading  { color: #94a3b8; }
     .auto-filled { background: #f0fdf4 !important; border-color: #86efac !important; }
 
-    /* Service cards — checkbox style */
     .service-card {
-        border: 2px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px;
-        cursor: pointer;
-        transition: all 0.2s;
-        position: relative;
-        display: block;
+        border: 2px solid #e2e8f0; border-radius: 10px;
+        padding: 14px; cursor: pointer; transition: all 0.2s;
+        position: relative; display: block;
     }
-    .service-card:hover   { border-color: #3b82f6; background: #f8fbff; }
+    .service-card:hover    { border-color: #3b82f6; background: #f8fbff; }
     .service-card.selected { border-color: #3b82f6; background: #eff6ff; }
     .service-card.selected::after {
-        content: '\f00c';
-        font-family: 'Font Awesome 5 Free';
-        font-weight: 900;
-        position: absolute;
-        top: 8px; right: 10px;
-        color: #3b82f6; font-size: 13px;
+        content: '\f00c'; font-family: 'Font Awesome 5 Free'; font-weight: 900;
+        position: absolute; top: 8px; right: 10px; color: #3b82f6; font-size: 13px;
     }
     .service-card input[type="checkbox"] { display: none; }
     .service-price-tag  { font-size: 15px; font-weight: 700; color: #2563eb; }
     .service-name-label { font-weight: 600; font-size: 14px; color: #1e293b; }
     .service-desc       { font-size: 12px; color: #94a3b8; }
-    .service-no-results { border: 2px dashed #e2e8f0; border-radius: 10px; }
+    .service-error { color: #ef4444; font-size: 13px; margin-top: 8px; display: none; }
+    .service-error.visible { display: block; }
 
-    /* Delivery type toggle */
     .delivery-type-wrap { display: flex; gap: 10px; margin-bottom: 18px; }
     .delivery-btn {
         flex: 1; padding: 12px 14px; border-radius: 10px;
@@ -98,6 +87,76 @@
     }
     .delivery-btn.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
     .delivery-btn i { display: block; font-size: 20px; margin-bottom: 6px; }
+
+    /* ── Media Upload Zone ── */
+    .upload-zone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 32px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: #f8fafc;
+        position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+        border-color: #3b82f6;
+        background: #eff6ff;
+    }
+    .upload-zone input[type="file"] {
+        position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-zone-icon { font-size: 32px; color: #94a3b8; margin-bottom: 10px; }
+    .upload-zone-text { font-size: 14px; font-weight: 600; color: #374151; }
+    .upload-zone-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .upload-zone-hint span {
+        display: inline-block; margin: 3px 4px;
+        background: #e2e8f0; border-radius: 4px;
+        padding: 2px 8px; font-size: 11px; color: #64748b;
+    }
+
+    /* ── Preview grid ── */
+    #media-preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 10px;
+        margin-top: 14px;
+    }
+    .preview-item {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #f1f5f9;
+        aspect-ratio: 1;
+        border: 1.5px solid #e2e8f0;
+    }
+    .preview-item img,
+    .preview-item video {
+        width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .preview-item .preview-remove {
+        position: absolute; top: 5px; right: 5px;
+        width: 22px; height: 22px; border-radius: 50%;
+        background: rgba(239,68,68,0.9); color: white;
+        border: none; font-size: 11px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        line-height: 1; z-index: 2;
+    }
+    .preview-item .preview-type-badge {
+        position: absolute; bottom: 5px; left: 5px;
+        background: rgba(0,0,0,0.55); color: white;
+        font-size: 10px; padding: 2px 7px;
+        border-radius: 4px; font-weight: 600;
+    }
+    .preview-item .video-play-icon {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 26px; color: rgba(255,255,255,0.85);
+        pointer-events: none;
+    }
+    #media-count-badge {
+        font-size: 12px; margin-top: 8px; color: #64748b;
+    }
 
     /* Summary */
     .summary-row {
@@ -110,8 +169,6 @@
         display: flex; justify-content: space-between; align-items: center;
         margin-top: 10px; padding-top: 12px; border-top: 2px solid #f1f5f9;
     }
-
-    /* Selected services list in summary */
     #summary-services-list { list-style: none; padding: 0; margin: 0; }
     #summary-services-list li {
         display: flex; justify-content: space-between;
@@ -121,9 +178,6 @@
     #summary-services-list li:last-child { border-bottom: none; }
     #summary-services-list .svc-name  { color: #374151; font-weight: 500; }
     #summary-services-list .svc-price { color: #2563eb; font-weight: 600; }
-
-    .service-error { color: #ef4444; font-size: 13px; margin-top: 8px; display: none; }
-    .service-error.visible { display: block; }
 </style>
 
 <div class="p-3">
@@ -146,7 +200,8 @@
         {% endfor %}
     {% endif %}
 
-    <form method="POST" action="{% url 'store_order_form' %}" id="orderForm" novalidate>
+    <form method="POST" action="{% url 'store_order_form' %}" id="orderForm"
+          enctype="multipart/form-data" novalidate>
         {% csrf_token %}
         <input type="hidden" name="delivery_type" id="input_delivery_type" value="store">
 
@@ -255,7 +310,44 @@
                     </div>
                 </div>
 
-                <!-- ── SERVICE SELECTION (multi-checkbox) ── -->
+                <!-- ── PRODUCT MEDIA UPLOAD ── -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fa fa-images"></i> Product Photos & Videos
+                        <span class="ms-auto text-muted fw-400" style="font-size:12px; text-transform:none; letter-spacing:0;">
+                            Optional
+                        </span>
+                    </div>
+                    <p class="text-muted mb-3" style="font-size:12px;">
+                        <i class="fa fa-info-circle me-1 text-primary"></i>
+                        Upload photos or videos to document the product's condition before service.
+                    </p>
+
+                    <!-- Upload Zone -->
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" name="product_media" id="mediaInput"
+                               accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo"
+                               multiple>
+                        <div class="upload-zone-icon">
+                            <i class="fa fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="upload-zone-text">Click to upload or drag &amp; drop</div>
+                        <div class="upload-zone-hint">
+                            Supported formats:
+                            <span>JPG</span><span>PNG</span><span>WEBP</span>
+                            <span>MP4</span><span>MOV</span><span>AVI</span>
+                        </div>
+                        <div class="upload-zone-hint mt-2" style="color:#94a3b8;">
+                            Max: 10 MB per photo &bull; 100 MB per video
+                        </div>
+                    </div>
+
+                    <!-- Preview Grid -->
+                    <div id="media-preview-grid"></div>
+                    <div id="media-count-badge" style="display:none;"></div>
+                </div>
+
+                <!-- ── SERVICE SELECTION ── -->
                 <div class="form-section">
                     <div class="form-section-title">
                         <i class="fa fa-concierge-bell"></i> Select Services
@@ -287,7 +379,7 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <div class="text-center py-4 text-muted service-no-results">
+                        <div class="text-center py-4 text-muted" style="border:2px dashed #e2e8f0; border-radius:10px;">
                             <i class="fa fa-exclamation-circle fa-2x mb-2 d-block opacity-25"></i>
                             No active services found.
                         </div>
@@ -357,7 +449,6 @@
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
 
-                    <!-- Dynamic selected services breakdown -->
                     <div id="summary-services-section" style="display:none; margin-bottom:10px;">
                         <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
                         <ul id="summary-services-list"></ul>
@@ -365,7 +456,7 @@
 
                     <div class="summary-row" id="no-service-row">
                         <span class="label">Services</span>
-                        <span class="value" id="summary-service-empty">— None selected</span>
+                        <span class="value">— None selected</span>
                     </div>
 
                     <div class="summary-row mt-1">
@@ -381,6 +472,12 @@
                                    placeholder="0.00" min="0" step="0.01" value="0"
                                    oninput="updateTotal()">
                         </div>
+                    </div>
+
+                    <!-- Media count summary -->
+                    <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
+                        <span class="label">Media Attached</span>
+                        <span class="value text-success" id="media-summary-count">0 files</span>
                     </div>
 
                     <div class="summary-total">
@@ -404,7 +501,7 @@
 </div>
 
 <script>
-// ─── Service data from Django ─────────────────────────────────────────────────
+// ─── Service data ─────────────────────────────────────────────────────────────
 const serviceData = {
     {% for service in services %}
     "{{ service.id }}": {
@@ -415,10 +512,136 @@ const serviceData = {
     {% endfor %}
 };
 
-// ─── Globals ──────────────────────────────────────────────────────────────────
 let selectedServicePrice = 0;
 let lookupTimer = null;
 let currentMode = 'new';
+
+// ─── Media Upload ─────────────────────────────────────────────────────────────
+let mediaFiles = []; // { file, url, type }
+
+const mediaInput   = document.getElementById('mediaInput');
+const previewGrid  = document.getElementById('media-preview-grid');
+const countBadge   = document.getElementById('media-count-badge');
+const uploadZone   = document.getElementById('uploadZone');
+
+const MAX_PHOTOS = 10;
+const MAX_VIDEOS = 3;
+
+mediaInput.addEventListener('change', function () {
+    handleFiles(Array.from(this.files));
+    this.value = ''; // reset so same file can be re-added if removed
+});
+
+// Drag & drop
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', ()  => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    handleFiles(Array.from(e.dataTransfer.files));
+});
+
+function handleFiles(files) {
+    const imageTypes = ['image/jpeg','image/png','image/webp'];
+    const videoTypes = ['video/mp4','video/quicktime','video/x-msvideo'];
+
+    files.forEach(file => {
+        const isImage = imageTypes.includes(file.type);
+        const isVideo = videoTypes.includes(file.type);
+
+        if (!isImage && !isVideo) {
+            alert(`"${file.name}" is not a supported type.`);
+            return;
+        }
+
+        // Limits
+        const photoCount = mediaFiles.filter(m => m.type === 'photo').length;
+        const videoCount = mediaFiles.filter(m => m.type === 'video').length;
+
+        if (isImage && photoCount >= MAX_PHOTOS) {
+            alert(`You can upload a maximum of ${MAX_PHOTOS} photos.`); return;
+        }
+        if (isVideo && videoCount >= MAX_VIDEOS) {
+            alert(`You can upload a maximum of ${MAX_VIDEOS} videos.`); return;
+        }
+
+        // Size check
+        if (isImage && file.size > 10 * 1024 * 1024) {
+            alert(`"${file.name}" exceeds the 10 MB photo limit.`); return;
+        }
+        if (isVideo && file.size > 100 * 1024 * 1024) {
+            alert(`"${file.name}" exceeds the 100 MB video limit.`); return;
+        }
+
+        const url      = URL.createObjectURL(file);
+        const fileType = isImage ? 'photo' : 'video';
+        const id       = Date.now() + Math.random();
+        mediaFiles.push({ id, file, url, type: fileType });
+        renderPreview({ id, file, url, type: fileType });
+    });
+
+    syncFileInput();
+    updateMediaSummary();
+}
+
+function renderPreview({ id, url, type }) {
+    const item = document.createElement('div');
+    item.className    = 'preview-item';
+    item.dataset.id   = id;
+
+    if (type === 'photo') {
+        item.innerHTML = `
+            <img src="${url}" alt="preview">
+            <button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button>
+            <span class="preview-type-badge">Photo</span>
+        `;
+    } else {
+        item.innerHTML = `
+            <video src="${url}" muted></video>
+            <div class="video-play-icon"><i class="fa fa-play-circle"></i></div>
+            <button type="button" class="preview-remove" onclick="removeMedia(${id})">&times;</button>
+            <span class="preview-type-badge">Video</span>
+        `;
+    }
+    previewGrid.appendChild(item);
+}
+
+function removeMedia(id) {
+    mediaFiles = mediaFiles.filter(m => m.id !== id);
+    const el = previewGrid.querySelector(`[data-id="${id}"]`);
+    if (el) el.remove();
+    syncFileInput();
+    updateMediaSummary();
+}
+
+function syncFileInput() {
+    // Rebuild a DataTransfer to keep the file input in sync with mediaFiles[]
+    const dt = new DataTransfer();
+    mediaFiles.forEach(m => dt.items.add(m.file));
+    mediaInput.files = dt.files;
+}
+
+function updateMediaSummary() {
+    const total      = mediaFiles.length;
+    const photoCount = mediaFiles.filter(m => m.type === 'photo').length;
+    const videoCount = mediaFiles.filter(m => m.type === 'video').length;
+
+    if (total === 0) {
+        countBadge.style.display = 'none';
+        document.getElementById('media-summary-row').style.display = 'none';
+        return;
+    }
+
+    let parts = [];
+    if (photoCount) parts.push(`${photoCount} photo${photoCount > 1 ? 's' : ''}`);
+    if (videoCount) parts.push(`${videoCount} video${videoCount > 1 ? 's' : ''}`);
+    const label = parts.join(', ');
+
+    countBadge.style.display = 'block';
+    countBadge.innerHTML = `<i class="fa fa-paperclip me-1"></i> ${label} attached`;
+    document.getElementById('media-summary-row').style.display = 'flex';
+    document.getElementById('media-summary-count').textContent = label;
+}
 
 // ─── Customer Mode ─────────────────────────────────────────────────────────────
 function setMode(mode) {
@@ -439,33 +662,28 @@ function setMode(mode) {
 function clearCustomerFields(lock) {
     ['field-name','field-phone','field-email','field-address'].forEach(id => {
         const el = document.getElementById(id);
-        el.value = '';
-        el.classList.remove('auto-filled','is-valid','is-invalid');
-        el.readOnly = lock;
+        el.value = ''; el.classList.remove('auto-filled','is-valid','is-invalid'); el.readOnly = lock;
     });
 }
 
-// ─── Phone Lookup ─────────────────────────────────────────────────────────────
 function handleLookup(phone) {
     const statusEl = document.getElementById('lookup-status');
     clearTimeout(lookupTimer);
     if (phone.length < 10) { statusEl.innerHTML = ''; clearCustomerFields(true); return; }
     statusEl.innerHTML = '<span class="lookup-loading"><i class="fa fa-spinner fa-spin me-1"></i> Searching...</span>';
-
     lookupTimer = setTimeout(() => {
         fetch(`/store/customer-lookup/?phone=${phone}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(r => r.json())
         .then(data => {
             if (data.found) {
-                statusEl.innerHTML = `<span class="lookup-found"><i class="fa fa-check-circle me-1"></i> Customer found: <strong>${data.customer_name}</strong></span>`;
+                statusEl.innerHTML = `<span class="lookup-found"><i class="fa fa-check-circle me-1"></i> Found: <strong>${data.customer_name}</strong></span>`;
                 fillCustomerFields(data);
             } else {
-                statusEl.innerHTML = `<span class="lookup-notfound"><i class="fa fa-times-circle me-1"></i> Not found — will be registered as new.</span>`;
+                statusEl.innerHTML = `<span class="lookup-notfound"><i class="fa fa-times-circle me-1"></i> Not found — will register as new.</span>`;
                 clearCustomerFields(false);
                 document.getElementById('field-phone').value = phone;
             }
-        })
-        .catch(() => { statusEl.innerHTML = '<span class="lookup-notfound">Lookup failed. Try again.</span>'; });
+        });
     }, 500);
 }
 
@@ -477,7 +695,6 @@ function fillCustomerFields(data) {
     });
 }
 
-// ─── Validation helpers ───────────────────────────────────────────────────────
 function validatePhone(input) {
     const val = input.value.replace(/\D/g, '');
     input.classList.toggle('is-valid',   val.length === 10);
@@ -488,53 +705,42 @@ function validateEmail(input) {
     const val = input.value.trim();
     if (!val) { input.classList.remove('is-valid','is-invalid'); return true; }
     const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-    input.classList.toggle('is-valid', ok);
-    input.classList.toggle('is-invalid', !ok);
+    input.classList.toggle('is-valid', ok); input.classList.toggle('is-invalid', !ok);
     return ok;
 }
 
-// ─── Service Selection (multi-checkbox) ──────────────────────────────────────
+// ─── Service Selection ─────────────────────────────────────────────────────────
 function updateSummary() {
-    const checked = document.querySelectorAll('input[name="service_id"]:checked');
-    const listEl  = document.getElementById('summary-services-list');
-    const svcSect = document.getElementById('summary-services-section');
+    const checked  = document.querySelectorAll('input[name="service_id"]:checked');
+    const listEl   = document.getElementById('summary-services-list');
+    const svcSect  = document.getElementById('summary-services-section');
     const noSvcRow = document.getElementById('no-service-row');
-    const badge   = document.getElementById('service-count-badge');
+    const badge    = document.getElementById('service-count-badge');
 
     listEl.innerHTML = '';
     selectedServicePrice = 0;
 
     if (checked.length === 0) {
-        svcSect.style.display  = 'none';
-        noSvcRow.style.display = 'flex';
-        badge.style.display    = 'none';
-        document.getElementById('summary-price').innerText = '₹0.00';
-        updateTotal();
-        return;
+        svcSect.style.display = 'none'; noSvcRow.style.display = 'flex'; badge.style.display = 'none';
+        document.getElementById('summary-price').innerText = '₹0.00'; updateTotal(); return;
     }
 
     checked.forEach(cb => {
-        const d = serviceData[cb.value];
-        if (!d) return;
+        const d = serviceData[cb.value]; if (!d) return;
         selectedServicePrice += d.price;
         const li = document.createElement('li');
         li.innerHTML = `<span class="svc-name">${d.name}</span><span class="svc-price">₹${d.price.toFixed(2)}</span>`;
         listEl.appendChild(li);
     });
 
-    svcSect.style.display  = 'block';
-    noSvcRow.style.display = 'none';
-    badge.style.display    = 'inline-block';
-    badge.textContent      = checked.length + ' selected';
+    svcSect.style.display = 'block'; noSvcRow.style.display = 'none';
+    badge.style.display   = 'inline-block'; badge.textContent = checked.length + ' selected';
     document.getElementById('summary-price').innerText = '₹' + selectedServicePrice.toFixed(2);
     updateTotal();
 }
 
-// Attach checkbox listeners
 document.querySelectorAll('input[name="service_id"]').forEach(cb => {
-    // Init state on page load
     if (cb.checked) cb.closest('.service-card').classList.add('selected');
-
     cb.addEventListener('change', function () {
         this.closest('.service-card').classList.toggle('selected', this.checked);
         document.getElementById('service-error').classList.remove('visible');
@@ -542,16 +748,13 @@ document.querySelectorAll('input[name="service_id"]').forEach(cb => {
     });
 });
 
-// Init summary on load
 updateSummary();
 
-// ─── Auto Delivery Date ───────────────────────────────────────────────────────
+// ─── Auto Delivery Date ────────────────────────────────────────────────────────
 function autoSetDeliveryDate(estimatedTime) {
     const pickupInput = document.getElementById('pickup_date');
     if (!pickupInput.value) return;
-
     if (!estimatedTime) {
-        // Use first checked service's time as reference
         const checked = document.querySelector('input[name="service_id"]:checked');
         if (checked) estimatedTime = serviceData[checked.value]?.time;
     }
@@ -560,22 +763,17 @@ function autoSetDeliveryDate(estimatedTime) {
     let days = 0;
     const dayMatch  = estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i);
     const hourMatch = estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
-
     if (dayMatch) {
         days = dayMatch[2] ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2) : parseInt(dayMatch[1]);
     } else if (hourMatch) {
-        const hours = hourMatch[2] ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2) : parseInt(hourMatch[1]);
-        days = Math.ceil(hours / 24);
+        const h = hourMatch[2] ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2) : parseInt(hourMatch[1]);
+        days = Math.ceil(h / 24);
     }
-
     if (days > 0) {
-        const pickup = new Date(pickupInput.value);
-        pickup.setDate(pickup.getDate() + days);
-        const yyyy = pickup.getFullYear();
-        const mm   = String(pickup.getMonth() + 1).padStart(2, '0');
-        const dd   = String(pickup.getDate()).padStart(2, '0');
-        document.getElementById('delivery_date').value = `${yyyy}-${mm}-${dd}`;
-        document.getElementById('delivery-date-hint').innerText = `Auto-set based on estimated time: ${estimatedTime}`;
+        const d = new Date(pickupInput.value);
+        d.setDate(d.getDate() + days);
+        document.getElementById('delivery_date').value = d.toISOString().split('T')[0];
+        document.getElementById('delivery-date-hint').innerText = `Auto-set from estimated time: ${estimatedTime}`;
     }
 }
 
@@ -583,55 +781,41 @@ document.getElementById('delivery_date').addEventListener('input', () => {
     document.getElementById('delivery-date-hint').innerText = 'Manually set';
 });
 
-// ─── Delivery Type ────────────────────────────────────────────────────────────
+// ─── Delivery Type ─────────────────────────────────────────────────────────────
 function setDelivery(type) {
     document.getElementById('input_delivery_type').value = type;
     document.getElementById('delivery-store').classList.toggle('active', type === 'store');
     document.getElementById('delivery-home').classList.toggle('active',  type === 'home');
-    const homeSection  = document.getElementById('home-address-section');
-    const addressField = document.getElementById('delivery_address');
-    homeSection.style.display = type === 'home' ? 'block' : 'none';
-    addressField.required     = type === 'home';
+    const home = document.getElementById('home-address-section');
+    const addr = document.getElementById('delivery_address');
+    home.style.display = type === 'home' ? 'block' : 'none';
+    addr.required      = type === 'home';
 }
 
-// ─── Total Calculation ────────────────────────────────────────────────────────
 function updateTotal() {
     const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
     document.getElementById('summary-total').innerText = '₹' + (selectedServicePrice + charge).toFixed(2);
 }
 
-// ─── Form Submission Validation ───────────────────────────────────────────────
+// ─── Form Validation ───────────────────────────────────────────────────────────
 document.getElementById('orderForm').addEventListener('submit', function (e) {
     let valid = true;
-
-    // Phone
-    const phoneField = document.getElementById('field-phone');
-    if (currentMode === 'new' && phoneField.value.replace(/\D/g,'').length !== 10) {
-        phoneField.classList.add('is-invalid');
-        valid = false;
+    const phone = document.getElementById('field-phone');
+    if (currentMode === 'new' && phone.value.replace(/\D/g,'').length !== 10) {
+        phone.classList.add('is-invalid'); valid = false;
     }
+    const email = document.getElementById('field-email');
+    if (email.value.trim() && !validateEmail(email)) valid = false;
 
-    // Email
-    const emailField = document.getElementById('field-email');
-    if (emailField.value.trim() !== '' && !validateEmail(emailField)) valid = false;
-
-    // Services — at least one required
-    const checkedServices = document.querySelectorAll('input[name="service_id"]:checked');
-    if (checkedServices.length === 0) {
+    if (!document.querySelector('input[name="service_id"]:checked')) {
         document.getElementById('service-error').classList.add('visible');
-        document.querySelector('.form-section:has(input[name="service_id"])').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('service-error').scrollIntoView({ behavior:'smooth', block:'center' });
         valid = false;
     }
-
-    // Home delivery address
     if (document.getElementById('input_delivery_type').value === 'home') {
         const addr = document.getElementById('delivery_address').value.trim();
-        if (!addr) {
-            document.getElementById('delivery_address').classList.add('is-invalid');
-            valid = false;
-        }
+        if (!addr) { document.getElementById('delivery_address').classList.add('is-invalid'); valid = false; }
     }
-
     if (!valid) e.preventDefault();
 });
 </script>

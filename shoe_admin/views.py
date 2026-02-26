@@ -4,6 +4,11 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from app.models import *
 from .utils import generate_manager_id, generate_centre_code, generate_username, generate_password
+import uuid
+import io
+import zipfile
+from django.http import HttpResponse
+from .utils import generate_qr_code   # your existing utils.py
 
 
 def home(request):
@@ -621,3 +626,125 @@ def delete_collection_point(request, cp_id):
     cp.save()
     messages.success(request, f'Collection point "{cp.collection_point_name}" has been removed.')
     return redirect('collection_points_list')
+
+ # ─────────────────────────────────────────────
+# SCANNERS  (add these to your existing views.py)
+# ─────────────────────────────────────────────
+
+
+def scanners_list(request):
+    scanners = Scanner_db.objects.select_related('current_order').order_by('scanner_label')
+
+    return render(request, 'admin/admin_scanners.html', {
+        'scanners':         scanners,
+        'available_count':  scanners.filter(status='available').count(),
+        'in_use_count':     scanners.filter(status='in_use').count(),
+        'completed_count':  scanners.filter(status='completed').count(),
+        'total_count':      scanners.count(),
+    })
+
+
+def bulk_create_scanners(request):
+    if request.method == 'POST':
+        prefix = request.POST.get('prefix', 'TAG').strip().upper()
+        count  = int(request.POST.get('count', 1))
+
+        # Find the last number used for this prefix
+        last_scanner = Scanner_db.objects.filter(
+            scanner_label__startswith=f"{prefix}-"
+        ).order_by('-id').first()
+
+        if last_scanner:
+            try:
+                last_num = int(last_scanner.scanner_label.split('-')[-1])
+            except ValueError:
+                last_num = 0
+        else:
+            last_num = 0
+
+        # Always continue from where we left off
+        start = last_num + 1
+
+        created, skipped = [], []
+
+        for i in range(start, start + count):
+            label = f"{prefix}-{str(i).zfill(3)}"
+
+            if Scanner_db.objects.filter(scanner_label=label).exists():
+                skipped.append(label)
+                continue
+
+            scanner = Scanner_db(scanner_label=label, status='available')
+            scanner.save()
+
+            qr_file = generate_qr_code(scanner.scanner_code)
+            scanner.qr_code.save(f"qr_{scanner.scanner_code}.png", qr_file, save=True)
+            created.append(label)
+
+        if created:
+            messages.success(request, f'{len(created)} scanner(s) created: {created[0]} → {created[-1]}')
+        if skipped:
+            messages.warning(request, f'Skipped {len(skipped)} duplicate(s): {", ".join(skipped)}')
+
+    return redirect('scanners_list')
+
+def delete_scanner(request, scanner_id):
+    scanner = get_object_or_404(Scanner_db, id=scanner_id)
+
+    if scanner.status == 'in_use':
+        messages.error(request, f'Cannot delete "{scanner.scanner_label}" — it is currently in use.')
+        return redirect('scanners_list')
+
+    label = scanner.scanner_label
+    scanner.delete()
+    messages.success(request, f'Scanner "{label}" deleted successfully.')
+    return redirect('scanners_list')
+
+
+def reset_scanner(request, scanner_id):
+    """
+    Resets a completed scanner back to available.
+    The ServiceOrder_db record is NOT touched — data lives forever.
+    """
+    scanner = get_object_or_404(Scanner_db, id=scanner_id)
+
+    if scanner.status != 'completed':
+        messages.error(request, f'"{scanner.scanner_label}" is not in completed state.')
+        return redirect('scanners_list')
+
+    scanner.reset()   # sets current_order=None, status='available'
+    messages.success(request, f'Scanner "{scanner.scanner_label}" reset and is now available for reuse.')
+    return redirect('scanners_list')
+
+
+def download_scanner_qr_zip(request):
+    """
+    Download QR code images for selected scanners as a ZIP file.
+    Admin sends this ZIP to the physical tag printer.
+    Usage: /admin/scanners/download-zip/?ids=1,2,3  or  ?ids=all
+    """
+    ids = request.GET.get('ids', '')
+
+    if ids == 'all':
+        scanners = Scanner_db.objects.all()
+    else:
+        id_list  = [int(x) for x in ids.split(',') if x.strip().isdigit()]
+        if not id_list:
+            messages.error(request, 'No valid scanner IDs provided.')
+            return redirect('scanners_list')
+        scanners = Scanner_db.objects.filter(id__in=id_list)
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w') as zf:
+        for scanner in scanners:
+            if scanner.qr_code:
+                try:
+                    with scanner.qr_code.open('rb') as f:
+                        zf.writestr(f"{scanner.scanner_label}.png", f.read())
+                except Exception:
+                    pass  # skip if file missing on disk
+
+    buffer.seek(0)
+    response = HttpResponse(buffer, content_type='application/zip')
+    response['Content-Disposition'] = 'attachment; filename="scanner_qr_codes.zip"'
+    return response

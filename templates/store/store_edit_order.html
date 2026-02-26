@@ -45,7 +45,7 @@
     .invalid-feedback { font-size: 12px; color: #ef4444; display: none; margin-top: 4px; }
     .form-control.is-invalid ~ .invalid-feedback { display: block; }
 
-    /* Service cards — checkbox style */
+    /* Service cards */
     .service-card {
         border: 2px solid #e2e8f0;
         border-radius: 10px;
@@ -55,7 +55,7 @@
         position: relative;
         display: block;
     }
-    .service-card:hover   { border-color: #3b82f6; background: #f8fbff; }
+    .service-card:hover    { border-color: #3b82f6; background: #f8fbff; }
     .service-card.selected { border-color: #3b82f6; background: #eff6ff; }
     .service-card.selected::after {
         content: '\f00c';
@@ -89,8 +89,6 @@
         display: flex; justify-content: space-between; align-items: center;
         margin-top: 10px; padding-top: 12px; border-top: 2px solid #f1f5f9;
     }
-
-    /* Selected services list in summary */
     #summary-services-list { list-style: none; padding: 0; margin: 0; }
     #summary-services-list li {
         display: flex; justify-content: space-between;
@@ -103,6 +101,100 @@
 
     .service-error { color: #ef4444; font-size: 13px; margin-top: 8px; display: none; }
     .service-error.visible { display: block; }
+
+    /* ── Media Upload ── */
+    .media-section-label {
+        font-size: 11px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.6px; color: #94a3b8; margin-bottom: 8px;
+    }
+    .upload-zone {
+        border: 2px dashed #cbd5e1; border-radius: 12px;
+        padding: 28px 20px; text-align: center; cursor: pointer;
+        transition: all 0.2s; background: #f8fafc; position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over { border-color: #3b82f6; background: #eff6ff; }
+    .upload-zone input[type="file"] {
+        position: absolute; inset: 0; opacity: 0;
+        cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-zone-icon { font-size: 28px; color: #94a3b8; margin-bottom: 8px; }
+    .upload-zone-text { font-size: 14px; font-weight: 600; color: #374151; }
+    .upload-zone-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .upload-zone-hint span {
+        display: inline-block; margin: 2px 3px;
+        background: #e2e8f0; border-radius: 4px;
+        padding: 1px 7px; font-size: 11px; color: #64748b;
+    }
+
+    /* Media grids */
+    .media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    /* Existing media items */
+    .existing-media-item {
+        position: relative; border-radius: 10px; overflow: hidden;
+        background: #f1f5f9; aspect-ratio: 1;
+        border: 2px solid #e2e8f0; transition: border-color 0.2s;
+    }
+    .existing-media-item img,
+    .existing-media-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .existing-media-item .media-type-badge {
+        position: absolute; bottom: 5px; left: 5px;
+        background: rgba(0,0,0,0.55); color: white;
+        font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
+    }
+    .existing-media-item .video-play {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px; color: rgba(255,255,255,0.85); pointer-events: none;
+    }
+    /* Delete toggle */
+    .existing-media-item .delete-overlay {
+        position: absolute; inset: 0;
+        background: rgba(239,68,68,0.75);
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0; transition: opacity 0.2s; border-radius: 8px;
+    }
+    .existing-media-item.marked-delete .delete-overlay { opacity: 1; }
+    .existing-media-item.marked-delete              { border-color: #ef4444; }
+    .existing-media-item .delete-overlay i { color: white; font-size: 22px; }
+    .existing-media-item .toggle-delete-btn {
+        position: absolute; top: 5px; right: 5px;
+        width: 22px; height: 22px; border-radius: 50%;
+        border: none; font-size: 11px; cursor: pointer; z-index: 3;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .existing-media-item:not(.marked-delete) .toggle-delete-btn { background: rgba(239,68,68,0.85); color: white; }
+    .existing-media-item.marked-delete .toggle-delete-btn       { background: white; color: #374151; }
+
+    /* New upload preview items */
+    .preview-item {
+        position: relative; border-radius: 10px; overflow: hidden;
+        background: #f1f5f9; aspect-ratio: 1; border: 1.5px solid #e2e8f0;
+    }
+    .preview-item img,
+    .preview-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .preview-item .preview-remove {
+        position: absolute; top: 5px; right: 5px;
+        width: 22px; height: 22px; border-radius: 50%;
+        background: rgba(239,68,68,0.9); color: white;
+        border: none; font-size: 11px; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; z-index: 2;
+    }
+    .preview-item .preview-type-badge {
+        position: absolute; bottom: 5px; left: 5px;
+        background: rgba(0,0,0,0.55); color: white;
+        font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
+    }
+    .preview-item .video-play-icon {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px; color: rgba(255,255,255,0.85); pointer-events: none;
+    }
 </style>
 
 <div class="p-3">
@@ -132,14 +224,15 @@
         {% endfor %}
     {% endif %}
 
-    <form method="POST" action="{% url 'store_edit_order' order.order_id %}" id="editForm" novalidate>
+    <form method="POST" action="{% url 'store_edit_order' order.order_id %}"
+          id="editForm" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
         <input type="hidden" name="delivery_type" id="input_delivery_type" value="{{ order.delivery_type }}">
 
         <div class="row g-3">
             <div class="col-xl-8">
 
-                <!-- Customer Info -->
+                <!-- ── CUSTOMER INFO ── -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-user"></i> Customer Information</div>
                     <div class="row g-3">
@@ -174,7 +267,7 @@
                     </div>
                 </div>
 
-                <!-- Product Details -->
+                <!-- ── PRODUCT DETAILS ── -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-shoe-prints"></i> Product Details</div>
                     <div class="row g-3">
@@ -216,7 +309,90 @@
                     </div>
                 </div>
 
-                <!-- Service Selection (multi-checkbox) -->
+                <!-- ── PRODUCT MEDIA ── -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fa fa-images"></i> Product Photos & Videos
+                        <span class="ms-auto fw-400 text-muted"
+                              style="font-size:12px; text-transform:none; letter-spacing:0;">
+                            {% with total=order.media.count %}
+                                {% if total %}{{ total }} file{{ total|pluralize }} saved{% else %}None saved{% endif %}
+                            {% endwith %}
+                        </span>
+                    </div>
+                    <p class="text-muted mb-3" style="font-size:12px;">
+                        <i class="fa fa-info-circle me-1 text-primary"></i>
+                        Mark existing files for deletion or upload new ones below.
+                    </p>
+
+                    <!-- Existing saved media -->
+                    {% with existing_media=order.media.all %}
+                    {% if existing_media %}
+                    <div class="mb-4">
+                        <div class="media-section-label">
+                            <i class="fa fa-paperclip me-1"></i> Saved Media
+                            <span style="text-transform:none; letter-spacing:0; font-weight:500; color:#ef4444;">
+                                — click × to mark for deletion
+                            </span>
+                        </div>
+                        <div class="media-grid">
+                            {% for media in existing_media %}
+                            <div class="existing-media-item" id="existing-{{ media.id }}">
+
+                                {% if media.is_photo %}
+                                    <img src="{{ media.file.url }}" alt="photo">
+                                {% else %}
+                                    <video src="{{ media.file.url }}" muted></video>
+                                    <div class="video-play"><i class="fa fa-play-circle"></i></div>
+                                {% endif %}
+
+                                <span class="media-type-badge">
+                                    {% if media.is_photo %}Photo{% else %}Video{% endif %}
+                                </span>
+
+                                <button type="button" class="toggle-delete-btn"
+                                        onclick="toggleDelete({{ media.id }})">&times;</button>
+
+                                <div class="delete-overlay">
+                                    <i class="fa fa-trash-alt"></i>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div id="delete-count-hint"
+                             style="font-size:12px; color:#ef4444; margin-top:8px; display:none;">
+                            <i class="fa fa-exclamation-circle me-1"></i>
+                            <span id="delete-count-text"></span> will be permanently deleted on save.
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endwith %}
+
+                    <!-- Add new media -->
+                    <div class="media-section-label">
+                        <i class="fa fa-plus me-1"></i> Add New Media
+                    </div>
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" name="product_media" id="mediaInput"
+                               accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo"
+                               multiple>
+                        <div class="upload-zone-icon"><i class="fa fa-cloud-upload-alt"></i></div>
+                        <div class="upload-zone-text">Click to upload or drag &amp; drop</div>
+                        <div class="upload-zone-hint">
+                            <span>JPG</span><span>PNG</span><span>WEBP</span>
+                            <span>MP4</span><span>MOV</span><span>AVI</span>
+                        </div>
+                        <div class="upload-zone-hint mt-1" style="color:#94a3b8;">
+                            Max: 10 MB / photo &bull; 100 MB / video
+                        </div>
+                    </div>
+
+                    <div class="media-grid" id="new-preview-grid"></div>
+                    <div id="new-media-count"
+                         style="font-size:12px; color:#64748b; margin-top:8px; display:none;"></div>
+                </div>
+
+                <!-- ── SERVICE SELECTION ── -->
                 <div class="form-section">
                     <div class="form-section-title">
                         <i class="fa fa-concierge-bell"></i> Select Services
@@ -260,7 +436,7 @@
                     </div>
                 </div>
 
-                <!-- Delivery Section -->
+                <!-- ── DELIVERY ── -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-truck"></i> Delivery Details</div>
 
@@ -292,7 +468,7 @@
 
             </div>
 
-            <!-- RIGHT COLUMN -->
+            <!-- ── RIGHT COLUMN ── -->
             <div class="col-xl-4">
 
                 <!-- Dates -->
@@ -316,9 +492,9 @@
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
 
-                    <!-- Dynamic selected services breakdown -->
                     <div id="summary-services-section" style="display:none; margin-bottom:10px;">
-                        <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
+                        <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;
+                                    text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
                         <ul id="summary-services-list"></ul>
                     </div>
 
@@ -341,6 +517,12 @@
                                    value="{{ order.delivery_charge|default:'0' }}"
                                    oninput="updateTotal()">
                         </div>
+                    </div>
+
+                    <!-- Media summary pill -->
+                    <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
+                        <span class="label">New Media</span>
+                        <span class="value text-success" id="media-summary-count"></span>
                     </div>
 
                     <div class="summary-total">
@@ -378,7 +560,7 @@ const serviceData = {
 
 let selectedServicePrice = 0;
 
-// ─── Service Selection (multi-checkbox) ──────────────────────────────────────
+// ─── Service Selection ─────────────────────────────────────────────────────────
 function updateSummary() {
     const checked  = document.querySelectorAll('input[name="service_id"]:checked');
     const listEl   = document.getElementById('summary-services-list');
@@ -415,7 +597,6 @@ function updateSummary() {
     updateTotal();
 }
 
-// Attach listeners + init
 document.querySelectorAll('input[name="service_id"]').forEach(cb => {
     if (cb.checked) cb.closest('.service-card').classList.add('selected');
     cb.addEventListener('change', function () {
@@ -425,9 +606,157 @@ document.querySelectorAll('input[name="service_id"]').forEach(cb => {
     });
 });
 
-document.addEventListener('DOMContentLoaded', () => {
-    updateSummary();
+document.addEventListener('DOMContentLoaded', () => updateSummary());
+
+// ─── Existing media: mark / unmark for deletion ───────────────────────────────
+const markedForDelete = new Set();
+
+function toggleDelete(mediaId) {
+    const item    = document.getElementById('existing-' + mediaId);
+    const btn     = item.querySelector('.toggle-delete-btn');
+    const form    = document.getElementById('editForm');
+    const inputId = 'delete-input-' + mediaId;
+
+    if (markedForDelete.has(mediaId)) {
+        // Undo
+        markedForDelete.delete(mediaId);
+        item.classList.remove('marked-delete');
+        btn.textContent = '×';
+        const el = document.getElementById(inputId);
+        if (el) el.remove();
+    } else {
+        // Mark for delete
+        markedForDelete.add(mediaId);
+        item.classList.add('marked-delete');
+        btn.innerHTML = '<i class="fa fa-undo" style="font-size:10px;"></i>';
+        const input   = document.createElement('input');
+        input.type    = 'hidden';
+        input.name    = 'delete_media';
+        input.value   = mediaId;
+        input.id      = inputId;
+        form.appendChild(input);
+    }
+
+    // Update deletion hint below the grid
+    const hint      = document.getElementById('delete-count-hint');
+    const countText = document.getElementById('delete-count-text');
+    if (markedForDelete.size > 0) {
+        hint.style.display  = 'block';
+        countText.textContent = markedForDelete.size + ' file' + (markedForDelete.size > 1 ? 's' : '');
+    } else {
+        hint.style.display = 'none';
+    }
+}
+
+// ─── New media upload ─────────────────────────────────────────────────────────
+let newMediaFiles = [];
+
+const mediaInput  = document.getElementById('mediaInput');
+const previewGrid = document.getElementById('new-preview-grid');
+const uploadZone  = document.getElementById('uploadZone');
+
+const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const videoTypes = ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
+
+mediaInput.addEventListener('change', function () {
+    handleFiles(Array.from(this.files));
+    this.value = '';
 });
+
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', ()  => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    handleFiles(Array.from(e.dataTransfer.files));
+});
+
+function handleFiles(files) {
+    files.forEach(file => {
+        const isImage = imageTypes.includes(file.type);
+        const isVideo = videoTypes.includes(file.type);
+
+        if (!isImage && !isVideo) {
+            alert(`"${file.name}" is not a supported type.`); return;
+        }
+
+        const photoCount = newMediaFiles.filter(m => m.type === 'photo').length;
+        const videoCount = newMediaFiles.filter(m => m.type === 'video').length;
+
+        if (isImage && photoCount >= 10)  { alert('Maximum 10 photos allowed.'); return; }
+        if (isVideo && videoCount >= 3)   { alert('Maximum 3 videos allowed.'); return; }
+        if (isImage && file.size > 10  * 1024 * 1024) { alert(`"${file.name}" exceeds the 10 MB photo limit.`); return; }
+        if (isVideo && file.size > 100 * 1024 * 1024) { alert(`"${file.name}" exceeds the 100 MB video limit.`); return; }
+
+        const id   = Date.now() + Math.random();
+        const url  = URL.createObjectURL(file);
+        const type = isImage ? 'photo' : 'video';
+        newMediaFiles.push({ id, file, url, type });
+        renderPreview({ id, url, type });
+    });
+
+    syncFileInput();
+    updateMediaSummary();
+}
+
+function renderPreview({ id, url, type }) {
+    const item = document.createElement('div');
+    item.className  = 'preview-item';
+    item.dataset.id = id;
+
+    if (type === 'photo') {
+        item.innerHTML = `
+            <img src="${url}" alt="preview">
+            <button type="button" class="preview-remove" onclick="removeNew(${id})">&times;</button>
+            <span class="preview-type-badge">Photo</span>`;
+    } else {
+        item.innerHTML = `
+            <video src="${url}" muted></video>
+            <div class="video-play-icon"><i class="fa fa-play-circle"></i></div>
+            <button type="button" class="preview-remove" onclick="removeNew(${id})">&times;</button>
+            <span class="preview-type-badge">Video</span>`;
+    }
+    previewGrid.appendChild(item);
+}
+
+function removeNew(id) {
+    newMediaFiles = newMediaFiles.filter(m => m.id !== id);
+    const el = previewGrid.querySelector(`[data-id="${id}"]`);
+    if (el) el.remove();
+    syncFileInput();
+    updateMediaSummary();
+}
+
+function syncFileInput() {
+    const dt = new DataTransfer();
+    newMediaFiles.forEach(m => dt.items.add(m.file));
+    mediaInput.files = dt.files;
+}
+
+function updateMediaSummary() {
+    const total      = newMediaFiles.length;
+    const photoCount = newMediaFiles.filter(m => m.type === 'photo').length;
+    const videoCount = newMediaFiles.filter(m => m.type === 'video').length;
+    const countEl    = document.getElementById('new-media-count');
+    const row        = document.getElementById('media-summary-row');
+    const cnt        = document.getElementById('media-summary-count');
+
+    if (total === 0) {
+        countEl.style.display = 'none';
+        row.style.display     = 'none';
+        return;
+    }
+
+    let parts = [];
+    if (photoCount) parts.push(`${photoCount} photo${photoCount > 1 ? 's' : ''}`);
+    if (videoCount) parts.push(`${videoCount} video${videoCount > 1 ? 's' : ''}`);
+    const label = parts.join(', ');
+
+    countEl.style.display = 'block';
+    countEl.innerHTML     = `<i class="fa fa-plus-circle me-1 text-success"></i> ${label} ready to upload`;
+    row.style.display     = 'flex';
+    cnt.textContent       = label;
+}
 
 // ─── Auto delivery date ───────────────────────────────────────────────────────
 function autoSetDeliveryDate(estimatedTime) {
@@ -445,20 +774,22 @@ function autoSetDeliveryDate(estimatedTime) {
     const hourMatch = estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
 
     if (dayMatch) {
-        days = dayMatch[2] ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2) : parseInt(dayMatch[1]);
+        days = dayMatch[2]
+            ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2)
+            : parseInt(dayMatch[1]);
     } else if (hourMatch) {
-        const hours = hourMatch[2] ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2) : parseInt(hourMatch[1]);
-        days = Math.ceil(hours / 24);
+        const h = hourMatch[2]
+            ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2)
+            : parseInt(hourMatch[1]);
+        days = Math.ceil(h / 24);
     }
 
     if (days > 0) {
         const pickup = new Date(pickupInput.value);
         pickup.setDate(pickup.getDate() + days);
-        const yyyy = pickup.getFullYear();
-        const mm   = String(pickup.getMonth() + 1).padStart(2, '0');
-        const dd   = String(pickup.getDate()).padStart(2, '0');
-        document.getElementById('delivery_date').value = `${yyyy}-${mm}-${dd}`;
-        document.getElementById('delivery-date-hint').innerText = `Auto-set from estimated time: ${estimatedTime}`;
+        document.getElementById('delivery_date').value = pickup.toISOString().split('T')[0];
+        document.getElementById('delivery-date-hint').innerText =
+            `Auto-set from estimated time: ${estimatedTime}`;
     }
 }
 
@@ -466,7 +797,7 @@ document.getElementById('delivery_date').addEventListener('input', () => {
     document.getElementById('delivery-date-hint').innerText = 'Manually set';
 });
 
-// ─── Delivery type ────────────────────────────────────────────────────────────
+// ─── Delivery type ─────────────────────────────────────────────────────────────
 function setDelivery(type) {
     document.getElementById('input_delivery_type').value = type;
     document.getElementById('delivery-store').classList.toggle('active', type === 'store');
@@ -477,13 +808,14 @@ function setDelivery(type) {
     addressField.required     = type === 'home';
 }
 
-// ─── Total ────────────────────────────────────────────────────────────────────
+// ─── Total ─────────────────────────────────────────────────────────────────────
 function updateTotal() {
     const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
-    document.getElementById('summary-total').innerText = '₹' + (selectedServicePrice + charge).toFixed(2);
+    document.getElementById('summary-total').innerText =
+        '₹' + (selectedServicePrice + charge).toFixed(2);
 }
 
-// ─── Validation ───────────────────────────────────────────────────────────────
+// ─── Validation ────────────────────────────────────────────────────────────────
 function validatePhone(input) {
     const val = input.value.replace(/\D/g, '');
     input.classList.toggle('is-valid',   val.length === 10);
@@ -492,7 +824,7 @@ function validatePhone(input) {
 
 function validateEmail(input) {
     const val = input.value.trim();
-    if (!val) { input.classList.remove('is-valid','is-invalid'); return true; }
+    if (!val) { input.classList.remove('is-valid', 'is-invalid'); return true; }
     const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
     input.classList.toggle('is-valid', ok);
     input.classList.toggle('is-invalid', !ok);
@@ -503,15 +835,14 @@ document.getElementById('editForm').addEventListener('submit', function (e) {
     let valid = true;
 
     const phone = document.getElementById('field-phone');
-    if (phone.value.replace(/\D/g,'').length !== 10) {
+    if (phone.value.replace(/\D/g, '').length !== 10) {
         phone.classList.add('is-invalid'); valid = false;
     }
 
     const email = document.querySelector('input[name="email"]');
     if (email.value.trim() && !validateEmail(email)) valid = false;
 
-    const checkedServices = document.querySelectorAll('input[name="service_id"]:checked');
-    if (checkedServices.length === 0) {
+    if (!document.querySelector('input[name="service_id"]:checked')) {
         document.getElementById('service-error').classList.add('visible');
         valid = false;
     }

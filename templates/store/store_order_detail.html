@@ -39,46 +39,6 @@
     .info-label { color: #94a3b8; font-weight: 500; min-width: 140px; }
     .info-value { color: #1e293b; font-weight: 600; text-align: right; }
     .badge-status { font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 20px; }
-
-    /* Service items table inside detail card */
-    .service-item-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 0;
-        border-bottom: 1px solid #f1f5f9;
-        font-size: 14px;
-    }
-    .service-item-row:last-child { border-bottom: none; }
-    .service-item-name {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-    }
-    .service-item-name .name {
-        font-weight: 600;
-        color: #1e293b;
-    }
-    .service-item-name .meta {
-        font-size: 12px;
-        color: #94a3b8;
-    }
-    .service-item-price {
-        font-weight: 700;
-        color: #2563eb;
-        font-size: 15px;
-        white-space: nowrap;
-    }
-    .service-badge {
-        display: inline-block;
-        background: #eff6ff;
-        color: #2563eb;
-        font-size: 11px;
-        font-weight: 600;
-        padding: 2px 10px;
-        border-radius: 20px;
-    }
-
     .timeline-item {
         display: flex;
         gap: 14px;
@@ -109,7 +69,6 @@
     .timeline-dot.done    { background: #dcfce7; color: #16a34a; }
     .timeline-dot.active  { background: #dbeafe; color: #2563eb; }
     .timeline-dot.pending { background: #f1f5f9; color: #94a3b8; }
-
     .delivery-type-badge {
         display: inline-flex;
         align-items: center;
@@ -121,21 +80,85 @@
     }
     .delivery-type-badge.store { background: #eff6ff; color: #2563eb; }
     .delivery-type-badge.home  { background: #f0fdf4; color: #16a34a; }
-
     .billing-divider {
         border: none;
         border-top: 1.5px dashed #e2e8f0;
         margin: 12px 0;
     }
-    .billing-service-line {
-        display: flex;
-        justify-content: space-between;
-        font-size: 13px;
-        padding: 4px 0;
-        color: #374151;
+
+    /* ── Media Gallery ── */
+    .media-gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 10px;
     }
-    .billing-service-line .svc-name { color: #64748b; }
-    .billing-service-line .svc-price { font-weight: 600; color: #1e293b; }
+    .media-thumb {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        aspect-ratio: 1;
+        background: #f1f5f9;
+        border: 1.5px solid #e2e8f0;
+        cursor: pointer;
+        transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .media-thumb:hover {
+        transform: scale(1.03);
+        box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    }
+    .media-thumb img,
+    .media-thumb video {
+        width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .media-thumb .media-type-badge {
+        position: absolute; bottom: 5px; left: 5px;
+        background: rgba(0,0,0,0.55); color: white;
+        font-size: 10px; padding: 2px 7px;
+        border-radius: 4px; font-weight: 600;
+    }
+    .media-thumb .video-play {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px; color: rgba(255,255,255,0.9);
+        pointer-events: none;
+    }
+
+    /* Lightbox */
+    #mediaLightbox {
+        display: none;
+        position: fixed; inset: 0; z-index: 9999;
+        background: rgba(0,0,0,0.92);
+        align-items: center; justify-content: center;
+        flex-direction: column;
+    }
+    #mediaLightbox.open { display: flex; }
+    #mediaLightbox img,
+    #mediaLightbox video {
+        max-width: 92vw; max-height: 82vh;
+        border-radius: 10px;
+        object-fit: contain;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    }
+    .lightbox-close {
+        position: absolute; top: 18px; right: 22px;
+        color: white; font-size: 28px; cursor: pointer;
+        background: none; border: none; line-height: 1;
+        opacity: 0.8; transition: opacity 0.2s;
+    }
+    .lightbox-close:hover { opacity: 1; }
+    .lightbox-nav {
+        position: absolute; top: 50%; transform: translateY(-50%);
+        background: rgba(255,255,255,0.15); border: none; color: white;
+        font-size: 22px; padding: 12px 16px; border-radius: 8px;
+        cursor: pointer; transition: background 0.2s;
+    }
+    .lightbox-nav:hover { background: rgba(255,255,255,0.28); }
+    .lightbox-nav.prev { left: 16px; }
+    .lightbox-nav.next { right: 16px; }
+    .lightbox-counter {
+        color: rgba(255,255,255,0.65); font-size: 13px;
+        margin-top: 14px; letter-spacing: 0.5px;
+    }
 </style>
 
 <!-- Header -->
@@ -235,62 +258,64 @@
             </div>
         </div>
 
-        <!-- Service Details — multi-service -->
+        <!-- Product Media Gallery -->
+        {% with media_list=order.media.all %}
+        {% if media_list %}
         <div class="detail-card">
             <div class="detail-card-header">
-                <i class="fa fa-concierge-bell"></i> Service Details
-                {% with count=order.items.count %}
-                {% if count > 1 %}
-                    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary" style="font-size:11px; border-radius:20px; padding:3px 10px;">
-                        {{ count }} services
-                    </span>
-                {% endif %}
-                {% endwith %}
+                <i class="fa fa-images"></i> Product Photos & Videos
+                <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+                      style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0;">
+                    {{ media_list.count }} file{{ media_list.count|pluralize }}
+                </span>
             </div>
             <div class="detail-card-body">
+                <div class="media-gallery-grid">
+                    {% for media in media_list %}
+                    <div class="media-thumb"
+                         onclick="openLightbox({{ forloop.counter0 }})"
+                         data-src="{{ media.file.url }}"
+                         data-type="{{ media.media_type }}">
 
-                {% if order.items.all %}
-                    <!-- Multi-service items list -->
-                    {% for item in order.items.all %}
-                    <div class="service-item-row">
-                        <div class="service-item-name">
-                            <span class="name">
-                                <span class="service-badge me-1">{{ forloop.counter }}</span>
-                                {{ item.service.get_service_name_display }}
-                            </span>
-                            <span class="meta">
-                                {{ item.service.category.category_name }}
-                                &bull;
-                                <i class="fa fa-clock me-1" style="font-size:11px;"></i>{{ item.service.estimated_time }}
-                            </span>
-                        </div>
-                        <div class="service-item-price">₹{{ item.price|floatformat:2 }}</div>
+                        {% if media.is_photo %}
+                            <img src="{{ media.file.url }}" alt="product photo {{ forloop.counter }}">
+                        {% else %}
+                            <video src="{{ media.file.url }}" muted preload="metadata"></video>
+                            <div class="video-play"><i class="fa fa-play-circle"></i></div>
+                        {% endif %}
+
+                        <span class="media-type-badge">
+                            {% if media.is_photo %}Photo{% else %}Video{% endif %}
+                        </span>
                     </div>
                     {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endwith %}
 
-                {% else %}
-                    <!-- Fallback: legacy single service field -->
-                    {% if order.service %}
-                    <div class="service-item-row">
-                        <div class="service-item-name">
-                            <span class="name">{{ order.service.get_service_name_display }}</span>
-                            <span class="meta">
-                                {{ order.service.category.category_name }}
-                                &bull;
-                                <i class="fa fa-clock me-1" style="font-size:11px;"></i>{{ order.service.estimated_time }}
-                            </span>
-                        </div>
-                        <div class="service-item-price">₹{{ order.service.service_price|floatformat:2 }}</div>
-                    </div>
-                    {% else %}
-                    <div class="text-muted text-center py-3" style="font-size:13px;">
-                        <i class="fa fa-info-circle me-1"></i> No service information found.
-                    </div>
-                    {% endif %}
-                {% endif %}
-
-                <!-- Special instructions & dates always shown below -->
-                <div class="info-row mt-2">
+                <!-- Service Details -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-concierge-bell"></i> Service Details</div>
+            <div class="detail-card-body">
+                <div class="info-row">
+                    <span class="info-label">Service</span>
+                    <span class="info-value">
+                        <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-1">
+                            {{ order.service.get_service_name_display }}
+                        </span>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Category</span>
+                    <span class="info-value">{{ order.service.category.category_name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Estimated Time</span>
+                    <span class="info-value">{{ order.service.estimated_time }}</span>
+                </div>
+                <div class="info-row">
                     <span class="info-label">Special Instructions</span>
                     <span class="info-value">{{ order.special_instructions|default:"—" }}</span>
                 </div>
@@ -402,29 +427,14 @@
                     <span class="info-label">Last Updated</span>
                     <span class="info-value">{{ order.updated_at|date:"d M Y" }}</span>
                 </div>
-
                 <hr class="billing-divider">
-
-                <!-- Service line items breakdown -->
-                {% if order.items.all %}
-                    {% for item in order.items.all %}
-                    <div class="billing-service-line">
-                        <span class="svc-name">{{ item.service.get_service_name_display }}</span>
-                        <span class="svc-price">₹{{ item.price|floatformat:2 }}</span>
-                    </div>
-                    {% endfor %}
-                {% else %}
-                    {% if order.service %}
-                    <div class="billing-service-line">
-                        <span class="svc-name">{{ order.service.get_service_name_display }}</span>
-                        <span class="svc-price">₹{{ order.service.service_price|floatformat:2 }}</span>
-                    </div>
-                    {% endif %}
-                {% endif %}
-
-                <div class="info-row mt-1">
-                    <span class="info-label" style="font-size:13px;">Delivery Charge</span>
-                    <span class="info-value" style="font-size:13px;">
+                <div class="info-row">
+                    <span class="info-label">Service Price</span>
+                    <span class="info-value">₹{{ order.service.service_price|floatformat:2 }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Delivery Charge</span>
+                    <span class="info-value">
                         {% if order.delivery_charge %}
                             ₹{{ order.delivery_charge|floatformat:2 }}
                         {% else %}
@@ -432,9 +442,7 @@
                         {% endif %}
                     </span>
                 </div>
-
                 <hr class="billing-divider">
-
                 <div class="d-flex justify-content-between align-items-center mt-2">
                     <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
                     <span class="fw-800 text-primary" style="font-size:22px;">₹{{ order.total_amount|floatformat:2 }}</span>
@@ -442,9 +450,82 @@
             </div>
         </div>
 
-       
-
     </div>
 </div>
+
+<!-- ── Lightbox ── -->
+<div id="mediaLightbox" onclick="closeLightboxOnBackdrop(event)">
+    <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+    <button class="lightbox-nav prev" onclick="shiftLightbox(-1)"><i class="fa fa-chevron-left"></i></button>
+    <button class="lightbox-nav next" onclick="shiftLightbox(1)"><i class="fa fa-chevron-right"></i></button>
+    <div id="lightboxMedia"></div>
+    <div class="lightbox-counter" id="lightboxCounter"></div>
+</div>
+
+<script>
+// Build media index from thumbnails
+const mediaItems = Array.from(document.querySelectorAll('.media-thumb')).map(el => ({
+    src:  el.dataset.src,
+    type: el.dataset.type
+}));
+
+let currentIndex = 0;
+
+function openLightbox(index) {
+    currentIndex = index;
+    renderLightbox();
+    document.getElementById('mediaLightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+    const lb = document.getElementById('mediaLightbox');
+    lb.classList.remove('open');
+    document.body.style.overflow = '';
+    // Pause any playing video
+    const vid = lb.querySelector('video');
+    if (vid) vid.pause();
+}
+
+function closeLightboxOnBackdrop(e) {
+    if (e.target === document.getElementById('mediaLightbox')) closeLightbox();
+}
+
+function shiftLightbox(dir) {
+    currentIndex = (currentIndex + dir + mediaItems.length) % mediaItems.length;
+    renderLightbox();
+}
+
+function renderLightbox() {
+    const item    = mediaItems[currentIndex];
+    const wrapper = document.getElementById('lightboxMedia');
+    const counter = document.getElementById('lightboxCounter');
+
+    // Pause old video if any
+    const oldVid = wrapper.querySelector('video');
+    if (oldVid) oldVid.pause();
+
+    if (item.type === 'photo') {
+        wrapper.innerHTML = `<img src="${item.src}" alt="media ${currentIndex + 1}">`;
+    } else {
+        wrapper.innerHTML = `<video src="${item.src}" controls autoplay style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
+    }
+
+    counter.textContent = (currentIndex + 1) + ' / ' + mediaItems.length;
+
+    // Hide nav arrows if only one item
+    document.querySelector('.lightbox-nav.prev').style.display = mediaItems.length > 1 ? '' : 'none';
+    document.querySelector('.lightbox-nav.next').style.display = mediaItems.length > 1 ? '' : 'none';
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+    const lb = document.getElementById('mediaLightbox');
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'ArrowLeft')  shiftLightbox(-1);
+    if (e.key === 'ArrowRight') shiftLightbox(1);
+    if (e.key === 'Escape')     closeLightbox();
+});
+</script>
 
 {% endblock %}
