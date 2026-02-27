@@ -50,7 +50,10 @@
                                     <i class="fa fa-location-dot text-muted small"></i>
                                 </div>
                                 <div>
-                                    <div class="text-primary fw-semibold">{{ cp.collection_point_name }}</div>
+                                    {% comment %} <div class="text-primary fw-semibold">{{ cp.collection_point_name }}</div> {% endcomment %}
+                                    <a href="{% url 'sc_cp_detail' cp.pk %}" class="text-primary fw-semibold text-decoration-none">
+    {{ cp.cp_name|default:cp.collection_point_name }}
+</a>
                                     <div class="small text-muted">{{ cp.collection_point_code }}</div>
                                 </div>
                             </div>

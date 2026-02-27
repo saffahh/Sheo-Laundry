@@ -184,6 +184,152 @@
     .service-item-name  { font-weight: 600; color: #1e293b; }
     .service-item-cat   { font-size: 12px; color: #94a3b8; margin-top: 2px; }
     .service-item-price { font-weight: 700; color: #2563eb; white-space: nowrap; }
+
+    /* ── Payment Transactions ── */
+    .txn-item {
+        padding: 16px 20px;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background 0.15s;
+    }
+    .txn-item:last-of-type {
+        border-bottom: none;
+    }
+    .txn-item:hover {
+        background: #fafcff;
+    }
+    .txn-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .txn-badges {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .txn-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+    .txn-amount {
+        font-size: 15px;
+        font-weight: 800;
+        color: #1e293b;
+        white-space: nowrap;
+    }
+    .txn-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #64748b;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+    .txn-meta .dot { color: #cbd5e1; }
+    .badge-advance {
+        background: #ff6b35;
+        color: white;
+        font-size: 11px;
+        font-weight: 700;
+        border-radius: 6px;
+        padding: 3px 10px;
+        letter-spacing: 0.3px;
+    }
+    .badge-full {
+        background: #16a34a;
+        color: white;
+        font-size: 11px;
+        font-weight: 700;
+        border-radius: 6px;
+        padding: 3px 10px;
+        letter-spacing: 0.3px;
+    }
+    .badge-method {
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 6px;
+        padding: 3px 10px;
+        text-transform: capitalize;
+    }
+    .badge-paid-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #dcfce7;
+        color: #16a34a;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 20px;
+        padding: 2px 9px;
+    }
+    .razorpay-block {
+        background: #f0f7ff;
+        border-left: 3px solid #3b82f6;
+        border-radius: 6px;
+        padding: 10px 14px;
+        font-size: 12px;
+    }
+    .razorpay-block .rz-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 3px;
+    }
+    .razorpay-block .rz-label i { font-size: 10px; }
+    .razorpay-block .rz-value {
+        font-weight: 600;
+        word-break: break-all;
+        margin-bottom: 8px;
+    }
+    .razorpay-block .rz-value.primary  { color: #2563eb; font-size: 13px; }
+    .razorpay-block .rz-value.secondary { color: #64748b; font-size: 12px; }
+    .razorpay-block .rz-value:last-child { margin-bottom: 0; }
+
+    .txn-footer {
+        padding: 14px 20px;
+        background: #f8fafc;
+        border-radius: 0 0 12px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .txn-footer-item {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .txn-footer-label {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+    .txn-footer-value {
+        font-size: 15px;
+        font-weight: 800;
+    }
+    .txn-empty {
+        text-align: center;
+        padding: 30px 20px;
+        color: #94a3b8;
+        font-size: 13px;
+    }
 </style>
 
 <!-- ── Header ── -->
@@ -283,7 +429,7 @@
             </div>
         </div>
 
-        <!-- ── Product Media Gallery ── -->
+        <!-- Product Media Gallery -->
         <div class="detail-card">
             <div class="detail-card-header">
                 <i class="fa fa-images"></i> Product Photos & Videos
@@ -301,19 +447,12 @@
                              onclick="openLightbox({{ forloop.counter0 }})"
                              data-src="{{ media.file.url }}"
                              data-type="{{ media.media_type }}">
-
                             {% if media.is_photo %}
-                                <img src="{{ media.file.url }}"
-                                     alt="product photo {{ forloop.counter }}"
-                                     loading="lazy">
+                                <img src="{{ media.file.url }}" alt="product photo {{ forloop.counter }}" loading="lazy">
                             {% else %}
-                                <video src="{{ media.file.url }}"
-                                       muted preload="metadata"></video>
-                                <div class="video-play">
-                                    <i class="fa fa-play-circle"></i>
-                                </div>
+                                <video src="{{ media.file.url }}" muted preload="metadata"></video>
+                                <div class="video-play"><i class="fa fa-play-circle"></i></div>
                             {% endif %}
-
                             <span class="media-type-badge">
                                 {% if media.is_photo %}Photo{% else %}Video{% endif %}
                             </span>
@@ -333,7 +472,6 @@
         <div class="detail-card">
             <div class="detail-card-header"><i class="fa fa-concierge-bell"></i> Service Details</div>
             <div class="detail-card-body">
-
                 {% if order.items.all %}
                     {% for item in order.items.all %}
                     <div class="service-item-row">
@@ -344,8 +482,7 @@
                                 </span>
                             </div>
                             <div class="service-item-cat">
-                                {{ item.service.category.category_name }}
-                                &bull; {{ item.service.estimated_time }}
+                                {{ item.service.category.category_name }} &bull; {{ item.service.estimated_time }}
                             </div>
                         </div>
                         <div class="service-item-price">₹{{ item.price|floatformat:2 }}</div>
@@ -360,8 +497,7 @@
                                 </span>
                             </div>
                             <div class="service-item-cat">
-                                {{ order.service.category.category_name }}
-                                &bull; {{ order.service.estimated_time }}
+                                {{ order.service.category.category_name }} &bull; {{ order.service.estimated_time }}
                             </div>
                         </div>
                         <div class="service-item-price">₹{{ order.service.service_price|floatformat:2 }}</div>
@@ -393,13 +529,9 @@
                     <span class="info-label">Delivery Type</span>
                     <span class="info-value">
                         {% if order.delivery_type == 'home' %}
-                            <span class="delivery-type-badge home">
-                                <i class="fa fa-home"></i> Home Delivery
-                            </span>
+                            <span class="delivery-type-badge home"><i class="fa fa-home"></i> Home Delivery</span>
                         {% else %}
-                            <span class="delivery-type-badge store">
-                                <i class="fa fa-store"></i> Store Pickup
-                            </span>
+                            <span class="delivery-type-badge store"><i class="fa fa-store"></i> Store Pickup</span>
                         {% endif %}
                     </span>
                 </div>
@@ -410,9 +542,7 @@
                 {% if order.delivery_type == 'home' %}
                 <div class="info-row">
                     <span class="info-label">Delivery Address</span>
-                    <span class="info-value" style="max-width:260px;">
-                        {{ order.delivery_address|default:"—" }}
-                    </span>
+                    <span class="info-value" style="max-width:260px;">{{ order.delivery_address|default:"—" }}</span>
                 </div>
                 {% endif %}
             </div>
@@ -491,7 +621,6 @@
 
                 <hr class="billing-divider">
 
-                <!-- Services breakdown -->
                 {% if order.items.all %}
                     {% for item in order.items.all %}
                     <div class="info-row">
@@ -526,7 +655,6 @@
                     </span>
                 </div>
 
-                <!-- Payment status -->
                 <div class="mt-3 pt-2" style="border-top: 1px solid #f1f5f9;">
                     <div class="info-row">
                         <span class="info-label">Payment Status</span>
@@ -553,11 +681,105 @@
                     </div>
                     {% endif %}
                 </div>
-
             </div>
         </div>
 
-    </div>
+        <!-- ── Payment Transactions ── -->
+        {% with txns=order.transactions.all %}
+        <div class="detail-card">
+            <div class="detail-card-header">
+                <i class="fa fa-credit-card"></i> Payment Transactions
+                <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+                      style="font-size:11px; border-radius:20px; padding:3px 10px;
+                             text-transform:none; letter-spacing:0;">
+                    {{ txns.count }}
+                </span>
+            </div>
+
+            {% if txns %}
+
+                {% for txn in txns %}
+                <div class="txn-item">
+
+                    <!-- Header: Transaction # + badges + amount -->
+                    <div class="txn-header">
+                        <div class="txn-badges">
+                            <span class="txn-label">Transaction #{{ txn.transaction_no }}</span>
+                            {% if txn.payment_type == 'advance' %}
+                                <span class="badge-advance">Advance</span>
+                            {% else %}
+                                <span class="badge-full">Full</span>
+                            {% endif %}
+                            <span class="badge-method">
+                                {% if txn.payment_method == 'upi' %}
+                                    <i class="fa fa-mobile-alt me-1"></i>
+                                {% else %}
+                                    <i class="fa fa-money-bill me-1"></i>
+                                {% endif %}
+                                {{ txn.payment_method|capfirst }}
+                            </span>
+                        </div>
+                        <span class="txn-amount">₹{{ txn.amount|floatformat:2 }}</span>
+                    </div>
+
+                    <!-- Meta: date · paid badge · store name -->
+                    <div class="txn-meta">
+                        <i class="fa fa-clock"></i>
+                        <span>{{ txn.created_at|date:"d M Y, h:i A" }}</span>
+                        <span class="dot">·</span>
+                        <span class="badge-paid-check">
+                            <i class="fa fa-check-circle"></i> Paid
+                        </span>
+                        {% if txn.paid_by %}
+                            <span class="dot">·</span>
+                            <span>{{ txn.paid_by }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Razorpay details (UPI only) -->
+                    {% if txn.razorpay_payment_id %}
+                    <div class="razorpay-block">
+                        <div class="rz-label">
+                            <i class="fa fa-check-circle text-success"></i> Payment ID
+                        </div>
+                        <div class="rz-value primary">{{ txn.razorpay_payment_id }}</div>
+                        {% if txn.razorpay_order_id %}
+                        <div class="rz-label">
+                            <i class="fa fa-hashtag"></i> Razorpay Order ID
+                        </div>
+                        <div class="rz-value secondary">{{ txn.razorpay_order_id }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                </div>
+                {% endfor %}
+
+                <!-- Footer totals -->
+                <div class="txn-footer">
+                    <div class="txn-footer-item">
+                        <span class="txn-footer-label">Total Paid</span>
+                        <span class="txn-footer-value text-success">₹{{ total_paid_txn|floatformat:2 }}</span>
+                    </div>
+                    <div class="txn-footer-item" style="text-align:right;">
+                        <span class="txn-footer-label">Payment Method</span>
+                        <span class="txn-footer-value text-dark" style="font-size:13px; text-transform:capitalize;">
+                            {% if last_txn %}{{ last_txn.payment_method|capfirst }}{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+            {% else %}
+                <div class="txn-empty">
+                    <i class="fa fa-credit-card fa-2x mb-2 d-block opacity-25"></i>
+                    No payment transactions recorded yet.
+                </div>
+            {% endif %}
+
+        </div>
+        {% endwith %}
+
+    </div><!-- end right col -->
 </div>
 
 <!-- ── Lightbox ── -->
@@ -578,7 +800,6 @@ const mediaItems = Array.from(document.querySelectorAll('.media-thumb')).map(el 
     src:  el.dataset.src,
     type: el.dataset.type
 }));
-
 let currentIndex = 0;
 
 function openLightbox(index) {
@@ -587,7 +808,6 @@ function openLightbox(index) {
     document.getElementById('mediaLightbox').classList.add('open');
     document.body.style.overflow = 'hidden';
 }
-
 function closeLightbox() {
     const lb = document.getElementById('mediaLightbox');
     lb.classList.remove('open');
@@ -595,36 +815,29 @@ function closeLightbox() {
     const vid = lb.querySelector('video');
     if (vid) vid.pause();
 }
-
 function closeLightboxOnBackdrop(e) {
     if (e.target === document.getElementById('mediaLightbox')) closeLightbox();
 }
-
 function shiftLightbox(dir) {
     currentIndex = (currentIndex + dir + mediaItems.length) % mediaItems.length;
     renderLightbox();
 }
-
 function renderLightbox() {
     const item    = mediaItems[currentIndex];
     const wrapper = document.getElementById('lightboxMedia');
     const counter = document.getElementById('lightboxCounter');
-
-    const oldVid = wrapper.querySelector('video');
+    const oldVid  = wrapper.querySelector('video');
     if (oldVid) oldVid.pause();
-
     if (item.type === 'photo') {
         wrapper.innerHTML = `<img src="${item.src}" alt="media ${currentIndex + 1}">`;
     } else {
         wrapper.innerHTML = `<video src="${item.src}" controls autoplay
             style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
     }
-
     counter.textContent = (currentIndex + 1) + ' / ' + mediaItems.length;
     document.querySelector('.lightbox-nav.prev').style.display = mediaItems.length > 1 ? '' : 'none';
     document.querySelector('.lightbox-nav.next').style.display = mediaItems.length > 1 ? '' : 'none';
 }
-
 document.addEventListener('keydown', (e) => {
     const lb = document.getElementById('mediaLightbox');
     if (!lb.classList.contains('open')) return;

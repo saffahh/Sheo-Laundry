@@ -130,14 +130,14 @@
                     <div class="menu-header">Management</div>
 
                     <div class="menu-item {% active 'store_home' %}">
-                        <a href="{}" class="menu-link">
+                        <a href="{% url 'store_home' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-shop"></i></span>
                             <span class="menu-text">Home</span>
                         </a>
                     </div>
 
                     <div class="menu-item {% active 'store_analytics' %}">
-                        <a href="{}" class="menu-link">
+                        <a href="{% url 'store_analytics' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-chart-line"></i></span>
                             <span class="menu-text">Analytics</span>
                         </a>
@@ -213,7 +213,7 @@
                     <div class="menu-header">Settings</div>
 
                     <div class="menu-item {% active 'store_profile' %}">
-                        <a href="{}" class="menu-link">
+                        <a href="{% url 'store_profile' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-user-circle"></i></span>
                             <span class="menu-text">Profile</span>
                         </a>

@@ -1,0 +1,270 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}{{ store.store_name }}{% endblock %}
+
+{% block content %}
+
+<!-- BREADCRUMB + HEADER -->
+<div class="mb-3">
+    <ul class="breadcrumb mb-1">
+        <li class="breadcrumb-item"><a href="{% url 'sc_stores' %}">Stores</a></li>
+        <li class="breadcrumb-item active">{{ store.store_name }}</li>
+    </ul>
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div>
+            <h4 class="fw-bold mb-0">{{ store.store_name }}</h4>
+            <small class="text-muted">{{ store.store_code }} &bull; {{ store.location|default:"—" }}</small>
+        </div>
+        <a href="?export=csv" class="btn btn-light border btn-sm">
+            <i class="fa fa-download me-1 text-muted"></i> Export CSV
+        </a>
+    </div>
+</div>
+
+<!-- STAT CARDS -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="text-muted small mb-1">Total Orders</div>
+                <div class="fw-bold fs-4 text-dark">{{ total_orders }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="text-muted small mb-1">Revenue</div>
+                <div class="fw-bold fs-5 text-primary">₹{{ total_revenue|floatformat:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="text-muted small mb-1">Pending</div>
+                <div class="fw-bold fs-4 text-warning">{{ pending_count }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="text-muted small mb-1">Delivered</div>
+                <div class="fw-bold fs-4 text-success">{{ delivered_count }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="text-muted small mb-1">Cancelled</div>
+                <div class="fw-bold fs-4 text-danger">{{ cancelled_count }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center py-3">
+                <div class="text-muted small mb-1">Customers</div>
+                <div class="fw-bold fs-4 text-info">{{ total_customers }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <!-- LEFT: Store & Owner Info -->
+    <div class="col-lg-4">
+        <div class="sticky-top" style="top: 20px;">
+
+            <!-- Store Info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light fw-semibold" style="font-size:13px;">
+                    <i class="fa fa-shop me-2 text-primary"></i>Store Information
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Store Code</small>
+                        <span class="fw-semibold">{{ store.store_code|default:"—" }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Location</small>
+                        <span class="fw-semibold">{{ store.location|default:"—" }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Status</small>
+                        {% if store.status == 'active' %}
+                            <span class="badge bg-success bg-opacity-15 text-success px-2 py-1">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary bg-opacity-15 text-secondary px-2 py-1">Inactive</span>
+                        {% endif %}
+                    </div>
+                    <div class="mb-0">
+                        <small class="text-muted d-block mb-1">Joined</small>
+                        <span class="fw-semibold">{{ store.created_at|date:"d M Y" }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Owner Info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light fw-semibold" style="font-size:13px;">
+                    <i class="fa fa-user me-2 text-primary"></i>Owner Information
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Name</small>
+                        <span class="fw-semibold">{{ store.owner_full_name|default:"—" }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Phone</small>
+                        <a href="tel:{{ store.owner_phone }}"
+                           class="fw-semibold text-decoration-none text-dark">
+                            <i class="fa fa-phone me-1 text-muted" style="font-size:11px;"></i>
+                            {{ store.owner_phone|default:"—" }}
+                        </a>
+                    </div>
+                    <div class="mb-0">
+                        <small class="text-muted d-block mb-1">Email</small>
+                        <span class="fw-semibold" style="word-break:break-all;">
+                            {{ store.owner_email|default:"—" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Collection Points -->
+            {% if collection_points %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light fw-semibold" style="font-size:13px;">
+                    <i class="fa fa-map-pin me-2 text-primary"></i>Collection Points
+                    <span class="badge bg-primary ms-1" style="font-size:10px;">{{ collection_points|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    {% for cp in collection_points %}
+                    <div class="px-3 py-2 {% if not forloop.last %}border-bottom{% endif %}"
+                         style="font-size:13px;">
+                        <div class="fw-semibold">{{ cp.cp_name|default:cp.collection_point_name|default:"—" }}</div>
+                        <div class="text-muted">{{ cp.location|default:"" }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!-- RIGHT: Orders Table -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-light d-flex align-items-center justify-content-between"
+                 style="font-size:13px;">
+                <span class="fw-semibold">
+                    <i class="fa fa-list me-2 text-primary"></i>Orders
+                </span>
+                <span class="badge bg-light border text-dark">
+                    {{ orders.paginator.count }} total
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size:13px;">
+                        <thead>
+                            <tr class="table-light text-muted" style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px;">
+                                <th class="ps-3">Order ID</th>
+                                <th>Customer</th>
+                                <th>Payment</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end">Paid</th>
+                                <th class="text-end">Balance</th>
+                                <th class="text-center pe-3">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td class="ps-3">
+                                    <a href="{% url 'sc_order_detail' order.pk %}"
+                                       class="fw-semibold text-decoration-none text-primary">
+                                        {{ order.order_id }}
+                                    </a>
+                                </td>
+                                <td>{{ order.customer.customer_name|default:"Guest" }}</td>
+                                <td>
+                                    {% if order.balance_due <= 0 %}
+                                        <span class="badge bg-success bg-opacity-15 text-success">Paid</span>
+                                    {% elif order.amount_paid > 0 %}
+                                        <span class="badge bg-warning bg-opacity-15 text-warning">Partial</span>
+                                    {% else %}
+                                        <span class="badge bg-danger bg-opacity-15 text-danger">Unpaid</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end fw-semibold">₹{{ order.total|floatformat:2 }}</td>
+                                <td class="text-end text-success">₹{{ order.amount_paid|floatformat:2 }}</td>
+                                <td class="text-end text-danger">₹{{ order.balance_due|floatformat:2 }}</td>
+                                <td class="text-center text-muted pe-3">{{ order.date|date:"d M Y" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="fa fa-inbox fa-2x d-block mb-2 opacity-25"></i>
+                                    No orders found for this store.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- PAGINATION -->
+                {% if orders.paginator.num_pages > 1 %}
+                <nav class="p-3">
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if orders.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ orders.previous_page_number }}">
+                                    <i class="fa fa-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link"><i class="fa fa-chevron-left"></i></span>
+                            </li>
+                        {% endif %}
+
+                        {% for num in orders.paginator.page_range %}
+                            {% if orders.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% elif num > orders.number|add:'-3' and num < orders.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if orders.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ orders.next_page_number }}">
+                                    <i class="fa fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link"><i class="fa fa-chevron-right"></i></span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

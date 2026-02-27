@@ -10,7 +10,9 @@ urlpatterns = [
     path('home/',              views.sc_home,             name='sc_home'),
     path('analytics/',         views.sc_analytics,        name='sc_analytics'),
     path('stores/',            views.sc_stores,           name='sc_stores'),
+    path('stores/<int:store_id>/', views.sc_store_detail, name='sc_store_detail'),
     path('collection-points/', views.sc_collection_points, name='sc_collection_points'),
+    path('collection-points/<int:cp_id>/', views.sc_cp_detail, name='sc_cp_detail'),
     path('scan/',        views.sc_scan,        name='sc_scan'),
     path('scan/lookup/', views.sc_scan_lookup, name='sc_scan_lookup'),
     # Sales

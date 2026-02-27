@@ -1,5 +1,5 @@
 from functools import wraps
-from django.shortcuts import render, redirect,get_object_or_404
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from app.models import *
 from django.db.models import Q, Sum, Count, Max
@@ -80,34 +80,307 @@ def store_logout(request):
 # ─────────────────────────────────────────────
 # MANAGEMENT
 # ─────────────────────────────────────────────
+
 @store_login_required
 def store_home(request):
+    from django.utils import timezone
+    from datetime import timedelta
+    from django.db.models import Sum, Count, Q
+    from decimal import Decimal
+    import json
+
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+
+    today = timezone.now().date()
+
+    # ── Revenue ──────────────────────────────────────────────────────────
+    total_earnings = ServiceOrder_db.objects.filter(
+        store=store
+    ).aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
+
+    store_sales = ServiceOrder_db.objects.filter(
+        store=store, order_type='store'
+    ).aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
+
+    kiosk_sales = ServiceOrder_db.objects.filter(
+        store=store, order_type='kiosk'
+    ).aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
+
+    # ── Order Counts ─────────────────────────────────────────────────────
+    all_orders_qs           = ServiceOrder_db.objects.filter(store=store)
+    total_orders_count      = all_orders_qs.count()
+    store_orders_count      = all_orders_qs.filter(order_type='store').count()
+    kiosk_orders_count      = all_orders_qs.filter(order_type='kiosk').count()
+    new_orders_count        = all_orders_qs.filter(order_status='Pending').count()
+    completed_orders_count  = all_orders_qs.filter(order_status='Delivered').count()
+    processing_orders_count = all_orders_qs.filter(order_status='Processing').count()
+
+    store_pct = round((store_orders_count / total_orders_count * 100) if total_orders_count else 0)
+    kiosk_pct = 100 - store_pct
+
+    # ── Payment Overview ─────────────────────────────────────────────────
+    paid_orders_count    = all_orders_qs.filter(payment_status='Paid').count()
+    advance_orders_count = all_orders_qs.filter(payment_status='Advance').count()
+    pending_payment_count = all_orders_qs.filter(payment_status='Pending').count()
+
+    paid_revenue    = all_orders_qs.filter(payment_status='Paid').aggregate(
+        t=Sum('total_amount'))['t'] or Decimal('0')
+    advance_revenue = all_orders_qs.filter(payment_status='Advance').aggregate(
+        t=Sum('advance_amount'))['t'] or Decimal('0')
+    pending_revenue = all_orders_qs.filter(payment_status='Pending').aggregate(
+        t=Sum('total_amount'))['t'] or Decimal('0')
+
+    payment_total = paid_orders_count + advance_orders_count + pending_payment_count
+    paid_pct    = round((paid_orders_count    / payment_total * 100) if payment_total else 0)
+    advance_pct = round((advance_orders_count / payment_total * 100) if payment_total else 0)
+    pending_pct = 100 - paid_pct - advance_pct
+
+    # ── Customers ────────────────────────────────────────────────────────
+    total_customers = Customer_db.objects.filter(store=store).count()
+    active_pc       = 100  # adjust if you have an activity threshold
+
+    # ── Collection Points ─────────────────────────────────────────────────
+    total_kiosks  = CollectionPoint_db.objects.filter(store=store).count()
+    active_kiosks = CollectionPoint_db.objects.filter(store=store, is_active=True).count()
+
+    # ── Sales Chart — last 30 days ────────────────────────────────────────
+    chart_data = []
+    for i in range(29, -1, -1):
+        d     = today - timedelta(days=i)
+        total = ServiceOrder_db.objects.filter(
+            store=store, created_at__date=d
+        ).aggregate(t=Sum('total_amount'))['t'] or 0
+        chart_data.append({'date': d.strftime('%d %b'), 'total': float(total)})
+
+    chart_dates_json  = json.dumps([r['date']  for r in chart_data])
+    chart_totals_json = json.dumps([r['total'] for r in chart_data])
+
+    # ── Recent Orders ─────────────────────────────────────────────────────
+    latest_transactions = ServiceOrder_db.objects.filter(
+        store=store
+    ).select_related('customer').order_by('-created_at')[:5]
+
     context = {
-        'total_orders':    0,
-        'pending_orders':  0,
-        'total_customers': 0,
-        'total_revenue':   '0.00',
-        'recent_orders':   [],
+        'store':                    store,
+        # earnings
+        'total_earnings':           total_earnings,
+        'store_sales':              store_sales,
+        'kiosk_sales':              kiosk_sales,
+        # order counts
+        'total_orders_count':       total_orders_count,
+        'store_orders_count':       store_orders_count,
+        'kiosk_orders_count':       kiosk_orders_count,
+        'store_pct':                store_pct,
+        'kiosk_pct':                kiosk_pct,
+        'new_orders_count':         new_orders_count,
+        'completed_orders_count':   completed_orders_count,
+        'processing_orders_count':  processing_orders_count,
+        # payment overview
+        'paid_orders_count':        paid_orders_count,
+        'advance_orders_count':     advance_orders_count,
+        'pending_payment_count':    pending_payment_count,
+        'paid_revenue':             paid_revenue,
+        'advance_revenue':          advance_revenue,
+        'pending_revenue':          pending_revenue,
+        'paid_pct':                 paid_pct,
+        'advance_pct':              advance_pct,
+        'pending_pct':              pending_pct,
+        # customers & collection points
+        'total_customers':          total_customers,
+        'active_pc':                active_pc,
+        'total_kiosks':             total_kiosks,
+        'active_kiosks':            active_kiosks,
+        # chart
+        'chart_dates_json':         chart_dates_json,
+        'chart_totals_json':        chart_totals_json,
+        # recent orders
+        'latest_transactions':      latest_transactions,
     }
+
     return render(request, 'store/store_home.html', context)
 
 
 @store_login_required
 def store_analytics(request):
-    return render(request, 'store/store_analytics.html')
+    from django.utils import timezone
+    from datetime import timedelta
+    from django.db.models import Sum, Count, Q
+    from decimal import Decimal
+    import json
 
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
 
-@store_login_required
-def store_products(request):
-    return render(request, 'store/store_products.html')
+    # ── Period filter ─────────────────────────────────────────────────────
+    current_period = request.GET.get('period', 'last_week')
+    today = timezone.now().date()
+
+    if current_period == 'today':
+        start_date = today
+        chart_days = 1
+    elif current_period == 'last_month':
+        start_date = today - timedelta(days=30)
+        chart_days = 30
+    elif current_period == 'last_3_months':
+        start_date = today - timedelta(days=90)
+        chart_days = 90
+    elif current_period == 'last_6_months':
+        start_date = today - timedelta(days=180)
+        chart_days = 180
+    elif current_period == 'last_year':
+        start_date = today - timedelta(days=365)
+        chart_days = 365
+    else:  # last_week default
+        current_period = 'last_week'
+        start_date = today - timedelta(days=7)
+        chart_days = 7
+
+    orders_qs = ServiceOrder_db.objects.filter(
+        store=store,
+        created_at__date__gte=start_date,
+        created_at__date__lte=today,
+    )
+
+    # ── KPI totals ────────────────────────────────────────────────────────
+    total_earnings     = orders_qs.aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
+    total_orders_count = orders_qs.count()
+    store_orders_count = orders_qs.filter(order_type='store').count()
+    kiosk_orders_count = orders_qs.filter(order_type='kiosk').count()
+
+    # ── Order status counts ───────────────────────────────────────────────
+    pending_count    = orders_qs.filter(order_status='Pending').count()
+    processing_count = orders_qs.filter(order_status='Processing').count()
+    ready_count      = orders_qs.filter(order_status='Ready').count()
+    delivered_count  = orders_qs.filter(order_status='Delivered').count()
+    cancelled_count  = orders_qs.filter(order_status='Cancelled').count()
+
+    # ── Payment split ─────────────────────────────────────────────────────
+    paid_revenue    = orders_qs.filter(payment_status='Paid').aggregate(
+        t=Sum('total_amount'))['t'] or Decimal('0')
+    advance_revenue = orders_qs.filter(payment_status='Advance').aggregate(
+        t=Sum('advance_amount'))['t'] or Decimal('0')
+    pending_revenue = orders_qs.filter(payment_status='Pending').aggregate(
+        t=Sum('total_amount'))['t'] or Decimal('0')
+
+    # ── Delivery type ─────────────────────────────────────────────────────
+    store_pickup_count   = orders_qs.filter(delivery_type='store').count()
+    home_delivery_count  = orders_qs.filter(delivery_type='home').count()
+
+    # ── Top customers ─────────────────────────────────────────────────────
+    top_customers = (
+        orders_qs
+        .values('customer__customer_name')
+        .annotate(total_spent=Sum('total_amount'))
+        .order_by('-total_spent')[:5]
+    )
+
+    # ── Top services (by order item count) ───────────────────────────────
+    top_services = (
+        ServiceOrderItem_db.objects
+        .filter(order__store=store, order__created_at__date__gte=start_date)
+        .values('service__service_name')
+        .annotate(order_count=Count('id'))
+        .order_by('-order_count')[:5]
+    )
+
+    # ── Chart data — one point per day ───────────────────────────────────
+    chart_dates  = []
+    chart_totals = []
+    order_data   = []
+    customer_data = []
+
+    # For long ranges, group by week to keep chart readable
+    if chart_days <= 30:
+        step = 1
+        fmt  = '%d %b'
+    elif chart_days <= 90:
+        step = 7
+        fmt  = '%d %b'
+    else:
+        step = 30
+        fmt  = '%b %Y'
+
+    d = start_date
+    while d <= today:
+        end_d = min(d + timedelta(days=step - 1), today)
+        day_orders = ServiceOrder_db.objects.filter(
+            store=store,
+            created_at__date__gte=d,
+            created_at__date__lte=end_d,
+        )
+        day_total = day_orders.aggregate(t=Sum('total_amount'))['t'] or 0
+        day_count = day_orders.count()
+        new_custs = Customer_db.objects.filter(
+            store=store,
+            created_at__date__gte=d,
+            created_at__date__lte=end_d,
+        ).count()
+
+        chart_dates.append(d.strftime(fmt))
+        chart_totals.append(float(day_total))
+        order_data.append(day_count)
+        customer_data.append(new_custs)
+        d += timedelta(days=step)
+
+    # ── JSON for charts ───────────────────────────────────────────────────
+    chart_dates_json  = json.dumps(chart_dates)
+    chart_totals_json = json.dumps(chart_totals)
+    order_data_json   = json.dumps(order_data)
+    customer_data_json = json.dumps(customer_data)
+
+    status_labels_json = json.dumps(['Pending', 'Processing', 'Ready', 'Delivered', 'Cancelled'])
+    status_values_json = json.dumps([pending_count, processing_count, ready_count, delivered_count, cancelled_count])
+
+    service_labels_json = json.dumps([s['service__service_name'].capitalize() for s in top_services])
+    service_values_json = json.dumps([s['order_count'] for s in top_services])
+
+    top_customer_labels_json = json.dumps([c['customer__customer_name'] for c in top_customers])
+    top_customer_values_json = json.dumps([float(c['total_spent']) for c in top_customers])
+
+    context = {
+        'store':                    store,
+        'current_period':           current_period,
+        # KPIs
+        'total_earnings':           total_earnings,
+        'total_orders_count':       total_orders_count,
+        'store_orders_count':       store_orders_count,
+        'kiosk_orders_count':       kiosk_orders_count,
+        # Order status
+        'pending_count':            pending_count,
+        'processing_count':         processing_count,
+        'ready_count':              ready_count,
+        'delivered_count':          delivered_count,
+        'cancelled_count':          cancelled_count,
+        # Payment
+        'paid_revenue':             paid_revenue,
+        'advance_revenue':          advance_revenue,
+        'pending_revenue':          pending_revenue,
+        # Delivery
+        'store_pickup_count':       store_pickup_count,
+        'home_delivery_count':      home_delivery_count,
+        # Top lists
+        'top_customers':            top_customers,
+        'top_services':             top_services,
+        # Chart JSON
+        'chart_dates_json':         chart_dates_json,
+        'chart_totals_json':        chart_totals_json,
+        'order_data_json':          order_data_json,
+        'customer_data_json':       customer_data_json,
+        'status_labels_json':       status_labels_json,
+        'status_values_json':       status_values_json,
+        'service_labels_json':      service_labels_json,
+        'service_values_json':      service_values_json,
+        'top_customer_labels_json': top_customer_labels_json,
+        'top_customer_values_json': top_customer_values_json,
+    }
+
+    return render(request, 'store/store_analytics.html', context)
+
 
 
 @store_login_required
 def customer_lookup(request):
-    """
-    AJAX endpoint: GET /store/customer-lookup/?phone=9876543210
-    Returns JSON with customer details if found in this store.
-    """
     store_id = request.session.get('store_id')
     phone    = request.GET.get('phone', '').strip()
 
@@ -129,33 +402,15 @@ def customer_lookup(request):
 
 
 # ─────────────────────────────────────────────
-# ORDER FORM (Create) — multi-service
+# SCAN
 # ─────────────────────────────────────────────
-# ─────────────────────────────────────────────────────────────────────────────
-# REPLACE the two scan views in store/views.py with these
-# ─────────────────────────────────────────────────────────────────────────────
-
 @store_login_required
 def store_scan(request):
-    """Dedicated QR scan page."""
     return render(request, 'store/store_scan.html')
 
 
 @store_login_required
 def store_scan_lookup(request):
-    """
-    AJAX lookup called by the scan page.
-    GET /store/scan/lookup/?barcode=TAG-001
-         or ?barcode=http://localhost:8000/qr?barcode=TAG-001
-
-    QR scanners send the FULL URL that's encoded in the QR image.
-    We extract just the barcode value from it regardless.
-
-    Responses:
-        { status: 'found',     order_id, redirect_url }   → order exists → go edit
-        { status: 'no_order',  redirect_url }              → scanner ok but no order → new order form
-        { status: 'not_found' }                            → barcode unknown
-    """
     from urllib.parse import urlparse, parse_qs
 
     raw = request.GET.get('barcode', '').strip()
@@ -163,13 +418,10 @@ def store_scan_lookup(request):
     if not raw:
         return JsonResponse({'status': 'not_found'})
 
-    # ── Extract the barcode value whether it's a full URL or plain label ──────
-    # Case 1: full URL  →  http://localhost:8000/qr?barcode=TAG-001
-    # Case 2: plain     →  TAG-001
     if raw.startswith('http://') or raw.startswith('https://'):
         try:
-            parsed = urlparse(raw)
-            params = parse_qs(parsed.query)
+            parsed  = urlparse(raw)
+            params  = parse_qs(parsed.query)
             barcode = params.get('barcode', [None])[0]
             if not barcode:
                 return JsonResponse({'status': 'not_found'})
@@ -180,7 +432,6 @@ def store_scan_lookup(request):
 
     barcode = barcode.strip()
 
-    # ── Look up the scanner ───────────────────────────────────────────────────
     try:
         scanner = Scanner_db.objects.select_related('current_order').get(
             scanner_label=barcode
@@ -188,7 +439,6 @@ def store_scan_lookup(request):
     except Scanner_db.DoesNotExist:
         return JsonResponse({'status': 'not_found'})
 
-    # ── Scanner found — does it have a linked order? ──────────────────────────
     if scanner.current_order:
         order = scanner.current_order
         return JsonResponse({
@@ -197,7 +447,6 @@ def store_scan_lookup(request):
             'redirect_url': f'/store/orders/{order.order_id}/edit/',
         })
 
-    # ── No order linked yet → open new order form ─────────────────────────────
     return JsonResponse({
         'status':       'no_order',
         'redirect_url': f'/store/order/new/?scanner={barcode}',
@@ -205,7 +454,7 @@ def store_scan_lookup(request):
 
 
 # ─────────────────────────────────────────────
-# SALES
+# ALL ORDERS
 # ─────────────────────────────────────────────
 @store_login_required
 def all_orders(request):
@@ -220,7 +469,13 @@ def all_orders(request):
     from_date     = request.GET.get('from_date', '')
     to_date       = request.GET.get('to_date', '')
 
-    orders = ServiceOrder_db.objects.filter(store=store).select_related('customer', 'service').order_by('-created_at')
+    orders = (
+        ServiceOrder_db.objects
+        .filter(store=store)
+        .select_related('customer', 'service', 'collection_point')
+        .prefetch_related('items__service')
+        .order_by('-created_at')
+    )
 
     if active_status != 'all':
         orders = orders.filter(order_status=active_status)
@@ -234,7 +489,6 @@ def all_orders(request):
 
     if from_date:
         orders = orders.filter(created_at__date__gte=from_date)
-
     if to_date:
         orders = orders.filter(created_at__date__lte=to_date)
 
@@ -246,10 +500,34 @@ def all_orders(request):
 
     paginator   = Paginator(orders, 15)
     page_number = request.GET.get('page')
-    orders      = paginator.get_page(page_number)
+    page_obj    = paginator.get_page(page_number)
+
+    for order in page_obj:
+        if order.items.exists():
+            order.services_str = ', '.join(
+                item.service.get_service_name_display()
+                for item in order.items.all()
+                if item.service
+            )
+        elif order.service:
+            order.services_str = order.service.get_service_name_display()
+        else:
+            order.services_str = '—'
+
+        order.pay_label = order.payment_status
+
+        grand_total = order.total_amount
+        if order.payment_status == 'Paid':
+            order.paid_display = grand_total
+        elif order.payment_status == 'Advance':
+            order.paid_display = order.advance_amount
+        else:
+            order.paid_display = 0
+
+        order.balance_display = max(grand_total - order.paid_display, 0)
 
     return render(request, 'store/store_all_orders.html', {
-        'orders':          orders,
+        'orders':          page_obj,
         'active_status':   active_status,
         'query':           query,
         'from_date':       from_date,
@@ -259,7 +537,6 @@ def all_orders(request):
         'pending_count':   pending_count,
         'delivered_count': delivered_count,
     })
-
 
 @store_login_required
 def store_orderss(request):
@@ -290,7 +567,6 @@ def store_orderss(request):
 
     if from_date:
         orders = orders.filter(created_at__date__gte=from_date)
-
     if to_date:
         orders = orders.filter(created_at__date__lte=to_date)
 
@@ -317,11 +593,15 @@ def store_orderss(request):
     })
 
 
+# ─────────────────────────────────────────────
+# ORDER DETAIL  ← updated with transactions
+# ─────────────────────────────────────────────
 @store_login_required
 def store_order_detail(request, order_id):
     store_id = request.session.get("store_id")
     store    = Store_db.objects.get(id=store_id)
-    order    = ServiceOrder_db.objects.select_related(
+
+    order = ServiceOrder_db.objects.select_related(
         "customer",
         "service",
         "service__category",
@@ -329,9 +609,21 @@ def store_order_detail(request, order_id):
         "items__service",
         "items__service__category",
         "media",
+        "transactions",          # ← prefetch payment transactions
     ).get(order_id=order_id, store=store)
 
-    return render(request, "store/store_order_detail.html", {"order": order})
+    # Calculate total paid from actual transaction records
+    total_paid_txn = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+
+    # Last transaction for footer method display (avoid negative indexing in template)
+    last_txn = order.transactions.order_by('transaction_no').last()
+
+    return render(request, "store/store_order_detail.html", {
+        "order":           order,
+        "total_paid_txn":  total_paid_txn,
+        "last_txn":        last_txn,
+    })
+
 
 @store_login_required
 def store_update_order_status(request, order_id):
@@ -351,7 +643,7 @@ def store_update_order_status(request, order_id):
 
 
 # ─────────────────────────────────────────────
-# EDIT ORDER — multi-service
+# EDIT ORDER
 # ─────────────────────────────────────────────
 @store_login_required
 def store_edit_order(request, order_id):
@@ -366,35 +658,29 @@ def store_edit_order(request, order_id):
     services   = Service_db.objects.filter(status=True).select_related('category')
     categories = Category_db.objects.filter(status='active').order_by('category_name')
 
-    # Current service IDs — fall back to legacy field if no items yet
     current_service_ids = list(order.items.values_list('service_id', flat=True))
     if not current_service_ids and order.service_id:
         current_service_ids = [order.service_id]
 
     if request.method == 'POST':
 
-        # ── Customer fields ──────────────────────────────────────
         customer_name = request.POST.get('customer_name', '').strip()
         phone         = request.POST.get('phone', '').strip()
         email         = request.POST.get('email', '').strip() or None
         address       = request.POST.get('address', '').strip() or None
 
-        # ── Product fields ───────────────────────────────────────
         product_type      = request.POST.get('product_type', '').strip()
         product_brand     = request.POST.get('product_brand', '').strip() or None
         product_model     = request.POST.get('product_model', '').strip() or None
         product_color     = request.POST.get('product_color', '').strip() or None
         product_condition = request.POST.get('product_condition', '').strip() or None
 
-        # ── Service fields ───────────────────────────────────────
         service_ids          = request.POST.getlist('service_id')
         special_instructions = request.POST.get('special_instructions', '').strip() or None
 
-        # ── Date fields ──────────────────────────────────────────
         pickup_date   = request.POST.get('pickup_date') or None
         delivery_date = request.POST.get('delivery_date') or None
 
-        # ── Delivery fields ──────────────────────────────────────
         delivery_type    = request.POST.get('delivery_type', 'store')
         delivery_city    = request.POST.get('delivery_city', '').strip() or None
         delivery_address = request.POST.get('delivery_address', '').strip() or None
@@ -404,37 +690,34 @@ def store_edit_order(request, order_id):
         except ValueError:
             delivery_charge = 0.00
 
-        # ── Media ────────────────────────────────────────────────
+        payment_action = request.POST.get('payment_action', '')
+        try:
+            new_advance_amount = round(float(request.POST.get('new_advance_amount', '0') or '0'), 2)
+        except ValueError:
+            new_advance_amount = 0.0
+
         uploaded_files   = request.FILES.getlist('product_media')
         delete_media_ids = request.POST.getlist('delete_media')
 
-        # ── Validation ───────────────────────────────────────────
         errors = []
 
         if not customer_name:
             errors.append('Customer name is required.')
-
         if not phone or len(phone) != 10 or not phone.isdigit():
             errors.append('A valid 10-digit phone number is required.')
-
         if email:
             import re
             if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
                 errors.append('Please enter a valid email address.')
-
         if not product_type:
             errors.append('Product category is required.')
-
         if not service_ids:
             errors.append('Please select at least one service.')
-
         if not delivery_city:
             errors.append('City is required.')
-
         if delivery_type == 'home' and not delivery_address:
             errors.append('Delivery address is required for home delivery.')
 
-        # Validate uploaded media files
         allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
         allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
 
@@ -446,7 +729,7 @@ def store_edit_order(request, order_id):
                 if f.size > 100 * 1024 * 1024:
                     errors.append(f'Video "{f.name}" exceeds the 100 MB limit.')
             else:
-                errors.append(f'"{f.name}" is not a supported file type (JPG, PNG, WEBP, MP4, MOV, AVI).')
+                errors.append(f'"{f.name}" is not a supported file type.')
 
         if errors:
             for err in errors:
@@ -458,7 +741,6 @@ def store_edit_order(request, order_id):
                 'selected_service_ids': [int(i) for i in service_ids],
             })
 
-        # ── Fetch services ────────────────────────────────────────
         selected_services = Service_db.objects.filter(id__in=service_ids)
         if not selected_services.exists():
             messages.error(request, 'Selected services are invalid.')
@@ -469,9 +751,7 @@ def store_edit_order(request, order_id):
                 'selected_service_ids': current_service_ids,
             })
 
-        # ── Update customer ──────────────────────────────────────
         customer = order.customer
-
         if customer.phone != phone:
             existing = Customer_db.objects.filter(
                 store=store, phone=phone
@@ -483,24 +763,20 @@ def store_edit_order(request, order_id):
                 customer.phone = phone
 
         customer.customer_name = customer_name
-        if email:
-            customer.email = email
-        if address:
-            customer.address = address
+        if email:    customer.email   = email
+        if address:  customer.address = address
         customer.save()
 
-        # ── Calculate total ──────────────────────────────────────
         service_total = sum(float(s.service_price) for s in selected_services)
         total_amount  = service_total + delivery_charge
 
-        # ── Update order fields ──────────────────────────────────
         order.customer             = customer
         order.product_type         = product_type
         order.product_brand        = product_brand
         order.product_model        = product_model
         order.product_color        = product_color
         order.product_condition    = product_condition
-        order.service              = selected_services.first()  # legacy field
+        order.service              = selected_services.first()
         order.special_instructions = special_instructions
         order.total_amount         = total_amount
         order.pickup_date          = pickup_date
@@ -511,16 +787,66 @@ def store_edit_order(request, order_id):
         order.delivery_charge      = delivery_charge
         order.save()
 
-        # ── Replace order items ───────────────────────────────────
+        # ── Payment update with transaction logging ────────────────
+        # If razorpay_payment_id is present, verify_razorpay_payment already
+        # logged the transaction — skip logging here to avoid duplicates.
+        rz_payment_id_post = request.POST.get('razorpay_payment_id', '').strip()
+        upi_already_logged = bool(rz_payment_id_post)
+
+        if payment_action == 'full':
+            already_paid = PaymentTransaction_db.objects.filter(
+                order=order, payment_type='full'
+            ).exists()
+            if not already_paid:
+                # Calculate remaining balance so we only log what was actually collected now
+                already_paid_sum = PaymentTransaction_db.objects.filter(
+                    order=order
+                ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
+                order_total = Decimal(str(order.total_amount))
+                balance_due = max(order_total - already_paid_sum, Decimal('0'))
+                txn_amount  = balance_due if balance_due > 0 else order_total
+
+                order.payment_status = 'Paid'
+                order.advance_amount = order.total_amount
+                order.save()
+
+                if not upi_already_logged:
+                    txn_count = PaymentTransaction_db.objects.filter(order=order).count()
+                    PaymentTransaction_db.objects.create(
+                        order          = order,
+                        transaction_no = txn_count + 1,
+                        payment_type   = 'full',
+                        payment_method = 'cash',
+                        amount         = txn_amount,
+                        paid_by        = store.store_name,
+                    )
+                messages.success(request, f'Payment recorded — order {order.order_id} is now fully paid.')
+            else:
+                messages.info(request, f'Order {order.order_id} is already fully paid — no duplicate transaction logged.')
+
+        elif payment_action == 'advance' and new_advance_amount > 0:
+            order.advance_amount = new_advance_amount
+            order.payment_status = 'Advance'
+            order.save()
+
+            if not upi_already_logged:
+                txn_count = PaymentTransaction_db.objects.filter(order=order).count()
+                PaymentTransaction_db.objects.create(
+                    order          = order,
+                    transaction_no = txn_count + 1,
+                    payment_type   = 'advance',
+                    payment_method = 'cash',
+                    amount         = Decimal(str(new_advance_amount)),
+                    paid_by        = store.store_name,
+                )
+            messages.success(request, f'Advance of ₹{new_advance_amount} recorded for order {order.order_id}.')
+
         order.items.all().delete()
         for svc in selected_services:
             ServiceOrderItem_db.objects.create(
-                order   = order,
-                service = svc,
-                price   = svc.service_price,
+                order=order, service=svc, price=svc.service_price,
             )
 
-        # ── Delete removed media ──────────────────────────────────
         if delete_media_ids:
             media_to_delete = ServiceOrderMedia_db.objects.filter(
                 id__in=delete_media_ids, order=order
@@ -532,19 +858,15 @@ def store_edit_order(request, order_id):
                         os.remove(media.file.path)
             media_to_delete.delete()
 
-        # ── Save new uploads ──────────────────────────────────────
         for f in uploaded_files:
             media_type = 'photo' if f.content_type in allowed_image_types else 'video'
             ServiceOrderMedia_db.objects.create(
-                order      = order,
-                file       = f,
-                media_type = media_type,
+                order=order, file=f, media_type=media_type,
             )
 
         messages.success(request, f'Order {order.order_id} updated successfully.')
         return redirect('store_order_detail', order_id=order.order_id)
 
-    # ── GET ──────────────────────────────────────────────────────
     return render(request, 'store/store_edit_order.html', {
         'order':                order,
         'services':             services,
@@ -553,7 +875,7 @@ def store_edit_order(request, order_id):
     })
 
 
-    # ─────────────────────────────────────────────
+# ─────────────────────────────────────────────
 # CUSTOMER LIST
 # ─────────────────────────────────────────────
 @store_login_required
@@ -563,21 +885,18 @@ def store_customers(request):
     active_tab = request.GET.get('tab', 'all')
     query      = request.GET.get('q', '').strip()
 
-    # Base queryset — annotate total spent and order count
     customers = Customer_db.objects.filter(store=store).annotate(
         actual_total_spent=Sum('orders__total_amount'),
         order_count=Count('orders'),
         last_seen=Max('orders__created_at'),
     ).order_by('-last_seen')
 
-    # Tab filtering
     thirty_days_ago = timezone.now() - timedelta(days=30)
     if active_tab == 'new':
         customers = customers.filter(created_at__gte=thirty_days_ago)
     elif active_tab == 'returning':
         customers = customers.filter(order_count__gt=1)
 
-    # Search
     if query:
         customers = customers.filter(
             Q(customer_name__icontains=query) |
@@ -586,13 +905,12 @@ def store_customers(request):
             Q(address__icontains=query)
         )
 
-    # Stats for header cards
-    total_customers    = Customer_db.objects.filter(store=store).count()
-    new_this_month     = Customer_db.objects.filter(store=store, created_at__gte=thirty_days_ago).count()
-    returning_count    = Customer_db.objects.filter(store=store).annotate(
+    total_customers = Customer_db.objects.filter(store=store).count()
+    new_this_month  = Customer_db.objects.filter(store=store, created_at__gte=thirty_days_ago).count()
+    returning_count = Customer_db.objects.filter(store=store).annotate(
         oc=Count('orders')
     ).filter(oc__gt=1).count()
-    total_revenue      = ServiceOrder_db.objects.filter(store=store).aggregate(
+    total_revenue   = ServiceOrder_db.objects.filter(store=store).aggregate(
         t=Sum('total_amount')
     )['t'] or 0
 
@@ -622,25 +940,26 @@ def store_customer_detail(request, customer_id):
 
     orders = ServiceOrder_db.objects.filter(
         store=store, customer=customer
-    ).prefetch_related('items__service').order_by('-created_at')
+    ).select_related('service', 'service__category').order_by('-created_at')
 
-    total_spent    = orders.aggregate(t=Sum('total_amount'))['t'] or 0
-    total_orders   = orders.count()
-    pending_orders = orders.filter(order_status='Pending').count()
-    completed      = orders.filter(order_status='Delivered').count()
-
-    paginator   = Paginator(orders, 10)
-    page_number = request.GET.get('page')
-    orders_page = paginator.get_page(page_number)
+    stats = orders.aggregate(
+        total_spent  = Sum('total_amount'),
+        total_orders = Count('id'),
+    )
+    total_spent  = stats['total_spent']  or Decimal('0')
+    total_orders = stats['total_orders'] or 0
+    delivered    = orders.filter(order_status='Delivered').count()
+    pending      = orders.filter(order_status='Pending').count()
 
     return render(request, 'store/store_customer_detail.html', {
-        'customer':      customer,
-        'orders':        orders_page,
-        'total_spent':   total_spent,
-        'total_orders':  total_orders,
-        'pending_orders': pending_orders,
-        'completed':     completed,
+        'customer':     customer,
+        'orders':       orders,
+        'total_spent':  total_spent,
+        'total_orders': total_orders,
+        'delivered':    delivered,
+        'pending':      pending,
     })
+
 
 # ─────────────────────────────────────────────
 # ORDER REPORT
@@ -650,7 +969,6 @@ def store_order_report(request):
     store_id = request.session.get('store_id')
     store    = Store_db.objects.get(id=store_id)
 
-    # ── Filters from GET ─────────────────────
     date_range     = request.GET.get('date_range', 'all')
     payment_status = request.GET.get('payment_status', '')
     order_status   = request.GET.get('order_status', '')
@@ -662,11 +980,9 @@ def store_order_report(request):
         'customer', 'service'
     ).prefetch_related('items__service').order_by('-created_at')
 
-    # ── Date filtering ────────────────────────
     today = timezone.now().date()
 
     if start_date or end_date:
-        # Explicit date range overrides dropdown
         if start_date:
             orders_qs = orders_qs.filter(created_at__date__gte=start_date)
         if end_date:
@@ -679,11 +995,11 @@ def store_order_report(request):
         elif date_range == '30d':
             orders_qs = orders_qs.filter(created_at__date__gte=today - timedelta(days=30))
 
-    # ── Order status filter ───────────────────
     if order_status:
         orders_qs = orders_qs.filter(order_status=order_status)
+    if payment_status:
+        orders_qs = orders_qs.filter(payment_status=payment_status)
 
-    # ── Search ────────────────────────────────
     if search:
         orders_qs = orders_qs.filter(
             Q(order_id__icontains=search) |
@@ -692,36 +1008,22 @@ def store_order_report(request):
             Q(product_type__icontains=search)
         )
 
-    # ── Build order rows with payment info ────
-    # Since we don't have a Payment model yet, we derive payment status
-    # from order_status: Delivered = Paid, else Pending.
-    # Replace this logic when you add a Payment model.
     order_rows = []
     for order in orders_qs:
-        total      = float(order.total_amount or 0)
-        # Simple derivation — swap for real payment data when available
-        if order.order_status == 'Delivered':
+        total = float(order.total_amount or 0)
+
+        if order.payment_status == 'Paid':
             amount_paid = total
-        elif order.order_status == 'Cancelled':
-            amount_paid = 0.0
+            pay_label   = 'Paid'
+        elif order.payment_status == 'Advance':
+            amount_paid = float(order.advance_amount or 0)
+            pay_label   = 'Advance'
         else:
             amount_paid = 0.0
+            pay_label   = 'Pending'
 
         balance_due = round(total - amount_paid, 2)
 
-        # Derive payment label
-        if balance_due <= 0 and total > 0:
-            pay_label = 'Paid'
-        elif amount_paid > 0:
-            pay_label = 'Advance'
-        else:
-            pay_label = 'Pending'
-
-        # Apply payment_status filter
-        if payment_status and pay_label != payment_status:
-            continue
-
-        # Services summary
         items = order.items.all()
         if items:
             services_str = ', '.join(
@@ -733,20 +1035,19 @@ def store_order_report(request):
             services_str = '—'
 
         order_rows.append({
-            'order_id':    order.order_id,
-            'customer':    order.customer,
-            'product_type': order.product_type,
-            'services_str': services_str,
-            'order_status': order.order_status,
-            'pay_label':   pay_label,
-            'total':       total,
-            'amount_paid': amount_paid,
-            'balance_due': balance_due,
-            'date':        order.created_at,
+            'order_id':      order.order_id,
+            'customer':      order.customer,
+            'product_type':  order.product_type,
+            'services_str':  services_str,
+            'order_status':  order.order_status,
+            'pay_label':     pay_label,
+            'total':         total,
+            'amount_paid':   amount_paid,
+            'balance_due':   balance_due,
+            'date':          order.created_at,
             'delivery_type': order.delivery_type,
         })
 
-    # ── KPIs (based on filtered rows) ────────
     total_revenue = sum(r['total'] for r in order_rows)
     total_paid    = sum(r['amount_paid'] for r in order_rows)
     total_balance = sum(r['balance_due'] for r in order_rows)
@@ -770,8 +1071,12 @@ def store_order_report(request):
         'search':         search,
     })
 
+
 @store_login_required
 def store_customer_report(request):
+    from django.db.models import Q, Sum, Count, Max, DecimalField, Case, When, F
+    from django.db.models.functions import Coalesce
+
     store_id = request.session.get('store_id')
     store    = Store_db.objects.get(id=store_id)
 
@@ -780,50 +1085,67 @@ def store_customer_report(request):
     start_date  = request.GET.get('start_date', '')
     end_date    = request.GET.get('end_date', '')
 
-    # ── Base queryset with annotations ──────────────────────────
-    customers = Customer_db.objects.filter(store=store).annotate(
-        total_spent  = Coalesce(Sum('orders__total_amount', filter=Q(orders__order_status='Delivered')), Decimal('0')),
-        order_count  = Count('orders', distinct=True),
-        last_seen    = Max('orders__created_at'),
+    date_filter   = Q()
+    recent_filter = Q()
+
+    if start_date:
+        date_filter   &= Q(orders__created_at__date__gte=start_date)
+        recent_filter &= Q(orders__created_at__date__gte=start_date)
+    if end_date:
+        date_filter   &= Q(orders__created_at__date__lte=end_date)
+        recent_filter &= Q(orders__created_at__date__lte=end_date)
+
+    from django.db.models import DecimalField as DF
+    paid_amount_expr = Sum(
+        Case(
+            When(Q(orders__payment_status='Paid') & date_filter,
+                 then=F('orders__total_amount')),
+            When(Q(orders__payment_status='Advance') & date_filter,
+                 then=F('orders__advance_amount')),
+            default=0,
+            output_field=DF()
+        )
     )
 
-    # ── Date filter on orders ────────────────────────────────────
-    if start_date:
-        customers = customers.filter(orders__created_at__date__gte=start_date)
-    if end_date:
-        customers = customers.filter(orders__created_at__date__lte=end_date)
+    customers = Customer_db.objects.filter(store=store).annotate(
+        total_spent = Coalesce(paid_amount_expr, Decimal('0'), output_field=DF()),
+        order_count = Count('orders', filter=date_filter, distinct=True),
+        last_seen   = Max('orders__created_at', filter=recent_filter),
+    )
 
-    # ── Search ───────────────────────────────────────────────────
     if search:
         customers = customers.filter(
             Q(customer_name__icontains=search) |
-            Q(email__icontains=search)         |
             Q(phone__icontains=search)         |
+            Q(email__icontains=search)         |
             Q(address__icontains=search)
         )
 
-    # ── Sorting ──────────────────────────────────────────────────
     if filter_type == 'most_ordered':
         customers = customers.order_by('-order_count', '-total_spent')
     elif filter_type == 'newest':
         customers = customers.order_by('-created_at')
-    else:  # top_spenders (default)
+    else:
         customers = customers.order_by('-total_spent', '-order_count')
 
-    customers = customers.distinct()
+    kpi_paid_expr = Sum(
+        Case(
+            When(orders__payment_status='Paid',    then=F('orders__total_amount')),
+            When(orders__payment_status='Advance', then=F('orders__advance_amount')),
+            default=0,
+            output_field=DF()
+        )
+    )
 
-    # ── KPIs ─────────────────────────────────────────────────────
     all_customers = Customer_db.objects.filter(store=store).annotate(
-        total_spent = Coalesce(Sum('orders__total_amount', filter=Q(orders__order_status='Delivered')), Decimal('0')),
+        total_spent = Coalesce(kpi_paid_expr, Decimal('0'), output_field=DF()),
         order_count = Count('orders', distinct=True),
     )
 
-    total_customers         = all_customers.count()
-    total_revenue_all_time  = all_customers.aggregate(t=Sum('total_spent'))['t'] or Decimal('0')
-    avg_spent_per_customer  = (total_revenue_all_time / total_customers) if total_customers else Decimal('0')
-
-    # VIP = customers in top 20% by spend (or spent > avg)
-    top_tier_customers = all_customers.filter(total_spent__gt=avg_spent_per_customer).count()
+    total_customers        = all_customers.count()
+    total_revenue_all_time = all_customers.aggregate(t=Sum('total_spent'))['t'] or Decimal('0')
+    avg_spent_per_customer = (total_revenue_all_time / total_customers) if total_customers else Decimal('0')
+    top_tier_customers     = all_customers.filter(total_spent__gt=avg_spent_per_customer).count()
 
     kpis = {
         'total_customers':        total_customers,
@@ -842,50 +1164,17 @@ def store_customer_report(request):
     })
 
 
-@store_login_required
-def store_customer_detail(request, customer_id):
-    store_id = request.session.get('store_id')
-    store    = Store_db.objects.get(id=store_id)
-
-    from django.shortcuts import get_object_or_404
-    customer = get_object_or_404(Customer_db, id=customer_id, store=store)
-
-    orders = ServiceOrder_db.objects.filter(
-        store=store, customer=customer
-    ).select_related('service', 'service__category').order_by('-created_at')
-
-    from django.db.models import Sum, Count
-    from decimal import Decimal
-    stats = orders.aggregate(
-        total_spent  = Sum('total_amount'),
-        total_orders = Count('id'),
-    )
-    total_spent  = stats['total_spent']  or Decimal('0')
-    total_orders = stats['total_orders'] or 0
-    delivered    = orders.filter(order_status='Delivered').count()
-    pending      = orders.filter(order_status='Pending').count()
-
-    return render(request, 'store/store_customer_detail.html', {
-        'customer':     customer,
-        'orders':       orders,
-        'total_spent':  total_spent,
-        'total_orders': total_orders,
-        'delivered':    delivered,
-        'pending':      pending,
-    })
-
 # ─────────────────────────────────────────────────────────────────────────────
-# PAYMENT VIEWS
+# PAYMENT VIEWS  ← updated with transaction logging
 # ─────────────────────────────────────────────────────────────────────────────
 
 @store_login_required
 def create_razorpay_order(request):
-    """POST /store/payment/create-order/  — creates a Razorpay order."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     try:
         data   = json.loads(request.body)
-        amount = int(data.get('amount', 0))   # in paise
+        amount = int(data.get('amount', 0))
         if amount <= 0:
             return JsonResponse({'error': 'Invalid amount'}, status=400)
 
@@ -907,10 +1196,6 @@ def create_razorpay_order(request):
 
 @store_login_required
 def verify_razorpay_payment(request):
-    """
-    POST /store/payment/verify/
-    Called after order is created to link verified payment to it.
-    """
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     try:
@@ -933,13 +1218,41 @@ def verify_razorpay_payment(request):
         amount_paid  = float(data.get('amount_paid', 0))
 
         order = ServiceOrder_db.objects.get(order_id=order_id, store=store)
+
+        # Calculate how much has already been paid via previous transactions
+        already_paid_sum = PaymentTransaction_db.objects.filter(
+            order=order
+        ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
+        balance_due = max(Decimal(str(order.total_amount)) - already_paid_sum, Decimal('0'))
+
         if payment_type == 'full':
             order.payment_status = 'Paid'
             order.advance_amount = order.total_amount
+            # Log only the remaining balance (not the full total again)
+            txn_amount = float(balance_due) if balance_due > 0 else float(order.total_amount)
         else:
             order.payment_status = 'Advance'
             order.advance_amount = amount_paid
+            txn_amount = amount_paid
+
         order.save()
+
+        # ── Log transaction — skip if this payment_id already recorded ────
+        already_logged = PaymentTransaction_db.objects.filter(
+            order=order, razorpay_payment_id=rz_payment_id
+        ).exists()
+        if not already_logged:
+            txn_count = PaymentTransaction_db.objects.filter(order=order).count()
+            PaymentTransaction_db.objects.create(
+                order               = order,
+                transaction_no      = txn_count + 1,
+                payment_type        = payment_type,
+                payment_method      = 'upi',
+                amount              = Decimal(str(txn_amount)),
+                razorpay_payment_id = rz_payment_id,
+                razorpay_order_id   = rz_order_id,
+                paid_by             = store.store_name,
+            )
 
         return JsonResponse({'success': True, 'order_id': order.order_id})
 
@@ -951,7 +1264,6 @@ def verify_razorpay_payment(request):
 
 @store_login_required
 def record_cash_payment(request):
-    """POST /store/payment/cash/  — records a cash payment on an existing order."""
     if request.method != 'POST':
         return JsonResponse({'error': 'POST required'}, status=405)
     try:
@@ -963,13 +1275,53 @@ def record_cash_payment(request):
         advance_amt  = float(data.get('advance_amount', 0))
 
         order = ServiceOrder_db.objects.get(order_id=order_id, store=store)
+
+        # Calculate how much has already been paid via previous transactions
+        already_paid_sum = PaymentTransaction_db.objects.filter(
+            order=order
+        ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
+        balance_due = max(Decimal(str(order.total_amount)) - already_paid_sum, Decimal('0'))
+
         if payment_type == 'full':
             order.payment_status = 'Paid'
             order.advance_amount = order.total_amount
+            # Log only the remaining balance (not the full total again)
+            txn_amount = float(balance_due) if balance_due > 0 else float(order.total_amount)
         else:
             order.payment_status = 'Advance'
             order.advance_amount = advance_amt
+            txn_amount = advance_amt
+
         order.save()
+
+        # ── Log transaction — skip duplicates ────────────────────────────
+        # Block duplicate full payments
+        already_full = payment_type == 'full' and PaymentTransaction_db.objects.filter(
+            order=order, payment_type='full'
+        ).exists()
+
+        # Block duplicate advance — if an advance of the same amount was logged
+        # in the last 60 seconds (catches UPI + cash double-fire)
+        from django.utils import timezone as tz
+        from datetime import timedelta
+        already_advance = payment_type == 'advance' and PaymentTransaction_db.objects.filter(
+            order=order,
+            payment_type='advance',
+            amount=Decimal(str(txn_amount)),
+            created_at__gte=tz.now() - timedelta(seconds=60)
+        ).exists()
+
+        if not already_full and not already_advance:
+            txn_count = PaymentTransaction_db.objects.filter(order=order).count()
+            PaymentTransaction_db.objects.create(
+                order          = order,
+                transaction_no = txn_count + 1,
+                payment_type   = payment_type,
+                payment_method = 'cash',
+                amount         = Decimal(str(txn_amount)),
+                paid_by        = store.store_name,
+            )
+
         return JsonResponse({'success': True, 'order_id': order.order_id})
 
     except ServiceOrder_db.DoesNotExist:
@@ -979,9 +1331,8 @@ def record_cash_payment(request):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# UPDATED store_order_form — handles payment fields on POST
+# ORDER FORM (Create)
 # ─────────────────────────────────────────────────────────────────────────────
-
 @store_login_required
 def store_order_form(request):
     store_id   = request.session.get('store_id')
@@ -1006,28 +1357,23 @@ def store_order_form(request):
 
         scanner_label_post = request.POST.get('scanner_label', '').strip()
 
-        # ── Customer ─────────────────────────────────────────────────────────
         customer_name = request.POST.get('customer_name', '').strip()
         phone         = request.POST.get('phone', '').strip()
         email         = request.POST.get('email', '').strip() or None
         address       = request.POST.get('address', '').strip() or None
 
-        # ── Product ──────────────────────────────────────────────────────────
         product_type      = request.POST.get('product_type', '').strip()
         product_brand     = request.POST.get('product_brand', '').strip() or None
         product_model     = request.POST.get('product_model', '').strip() or None
         product_color     = request.POST.get('product_color', '').strip() or None
         product_condition = request.POST.get('product_condition', '').strip() or None
 
-        # ── Service ───────────────────────────────────────────────────────────
         service_ids          = request.POST.getlist('service_id')
         special_instructions = request.POST.get('special_instructions', '').strip() or None
 
-        # ── Dates ─────────────────────────────────────────────────────────────
         pickup_date   = request.POST.get('pickup_date') or None
         delivery_date = request.POST.get('delivery_date') or None
 
-        # ── Delivery ──────────────────────────────────────────────────────────
         delivery_type    = request.POST.get('delivery_type', 'store')
         delivery_city    = request.POST.get('delivery_city', '').strip() or None
         delivery_address = request.POST.get('delivery_address', '').strip() or None
@@ -1036,11 +1382,11 @@ def store_order_form(request):
         except ValueError:
             delivery_charge = 0.00
 
-        # ── Payment fields ────────────────────────────────────────────────────
-        payment_method   = request.POST.get('payment_method', 'pending')   # cash | upi | pending
-        payment_type_val = request.POST.get('payment_type', 'pending')     # full | advance | pending
+        payment_method   = request.POST.get('payment_method', 'pending')
+        payment_type_val = request.POST.get('payment_type', 'pending')
         payment_done     = request.POST.get('payment_done', '0') == '1'
         rz_payment_id    = request.POST.get('razorpay_payment_id', '') or None
+        rz_order_id_post = request.POST.get('razorpay_order_id', '') or None
         try:
             advance_amount = round(float(request.POST.get('advance_amount', '0') or '0'), 2)
         except ValueError:
@@ -1048,7 +1394,6 @@ def store_order_form(request):
 
         uploaded_files = request.FILES.getlist('product_media')
 
-        # ── Validation ────────────────────────────────────────────────────────
         errors = []
         if not customer_name:
             errors.append('Customer name is required.')
@@ -1102,7 +1447,6 @@ def store_order_form(request):
                 'razorpay_key':  settings.RAZORPAY_KEY_ID,
             })
 
-        # ── Customer upsert ───────────────────────────────────────────────────
         customer, created = Customer_db.objects.get_or_create(
             store=store, phone=phone,
             defaults={'customer_name': customer_name, 'email': email, 'address': address}
@@ -1113,11 +1457,9 @@ def store_order_form(request):
             if address: customer.address = address
             customer.save()
 
-        # ── Totals ────────────────────────────────────────────────────────────
         service_total = sum(float(s.service_price) for s in selected_services)
-        total_amount  = service_total   # delivery stored separately; grand_total = total_amount + delivery_charge
+        total_amount  = service_total + delivery_charge   # ← include delivery
 
-        # ── Determine payment_status ──────────────────────────────────────────
         if payment_done:
             if payment_type_val == 'full':
                 payment_status = 'Paid'
@@ -1126,7 +1468,6 @@ def store_order_form(request):
         else:
             payment_status = 'Pending'
 
-        # ── Create Order ──────────────────────────────────────────────────────
         order = ServiceOrder_db.objects.create(
             store                = store,
             customer             = customer,
@@ -1160,27 +1501,38 @@ def store_order_form(request):
             media_type = 'photo' if f.content_type in allowed_image_types else 'video'
             ServiceOrderMedia_db.objects.create(order=order, file=f, media_type=media_type)
 
-        # ── Link scanner ───────────────────────────────────────────────────────
+        # ── Link scanner ──────────────────────────────────────────
         if scanner_label_post:
             try:
                 sc = Scanner_db.objects.get(scanner_label=scanner_label_post)
                 sc.current_order = order
                 sc.status        = 'in_use'
                 sc.save()
+
+                # Write the FK back onto the order too (was missing before)
+                order.scanner           = sc
+                order.scanner_code_used = sc.scanner_code
+                order.save(update_fields=['scanner', 'scanner_code_used'])
             except Scanner_db.DoesNotExist:
                 pass
 
-        # ── Post-order: verify Razorpay signature if UPI payment ──────────────
-        if payment_done and payment_method == 'upi' and rz_payment_id:
-            # The signature was stored in sessionStorage client-side.
-            # For server-side verification, the client should POST to /store/payment/verify/
-            # after redirect. We just mark it recorded here.
-            pass
+        # ── Log initial payment transaction if payment was collected ──
+        if payment_done and payment_status != 'Pending':
+            txn_amount = float(order.total_amount) if payment_type_val == 'full' else advance_amount
+            PaymentTransaction_db.objects.create(
+                order               = order,
+                transaction_no      = 1,
+                payment_type        = payment_type_val,
+                payment_method      = payment_method if payment_method != 'pending' else 'cash',
+                amount              = Decimal(str(txn_amount)),
+                razorpay_payment_id = rz_payment_id,
+                razorpay_order_id   = rz_order_id_post,
+                paid_by             = store.store_name,
+            )
 
         messages.success(request, f'Order {order.order_id} created successfully!')
         return redirect('store_order_detail', order_id=order.order_id)
 
-    # ── GET ────────────────────────────────────────────────────────────────────
     return render(request, 'store/store_order_form.html', {
         'services':             services,
         'categories':           categories,
@@ -1189,15 +1541,70 @@ def store_order_form(request):
         'razorpay_key':         settings.RAZORPAY_KEY_ID,
     })
 
+@store_login_required
+def store_profile(request):
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
 
+    if request.method == 'POST':
+        form_type = request.POST.get('form_type')
 
+        # ── Store Info Update ─────────────────────────────────────────────
+        if form_type == 'store_update':
+            store_name = request.POST.get('store_name', '').strip()
+            location   = request.POST.get('location', '').strip()
+            address    = request.POST.get('address', '').strip()
 
+            if not store_name or not location:
+                messages.error(request, 'Store name and location are required.')
+            else:
+                store.store_name = store_name
+                store.location   = location
+                store.address    = address or None
+                store.save()
+                # Update session store name
+                request.session['store_name'] = store.store_name
+                messages.success(request, 'Store information updated successfully.')
 
+        # ── Owner Settings Update ─────────────────────────────────────────
+        elif form_type == 'operator_update':
+            operator_name = request.POST.get('operator_name', '').strip()
+            phone         = request.POST.get('phone', '').strip()
+            email         = request.POST.get('email', '').strip()
 
+            if not operator_name or not phone or not email:
+                messages.error(request, 'All owner fields are required.')
+            elif len(phone) != 10 or not phone.isdigit():
+                messages.error(request, 'Enter a valid 10-digit phone number.')
+            else:
+                # Check email uniqueness (exclude current store)
+                if Store_db.objects.filter(owner_email=email).exclude(id=store.id).exists():
+                    messages.error(request, 'This email is already in use by another store.')
+                else:
+                    store.owner_full_name = operator_name
+                    store.owner_phone     = phone
+                    store.owner_email     = email
+                    store.save()
+                    request.session['owner_name'] = store.owner_full_name
+                    messages.success(request, 'Owner profile updated successfully.')
 
+        # ── Password Update ───────────────────────────────────────────────
+        elif form_type == 'password_update':
+            current_password = request.POST.get('current_password', '')
+            new_password     = request.POST.get('new_password', '')
+            confirm_password = request.POST.get('confirm_password', '')
 
+            if store.password != current_password:
+                messages.error(request, 'Current password is incorrect.')
+            elif len(new_password) < 6:
+                messages.error(request, 'New password must be at least 6 characters.')
+            elif new_password != confirm_password:
+                messages.error(request, 'New passwords do not match.')
+            else:
+                store.password = new_password
+                store.save()
+                messages.success(request, 'Password changed successfully.')
 
+        return redirect('store_profile')
 
-
-
-
+    return render(request, 'store/store_profile.html', {'store': store})

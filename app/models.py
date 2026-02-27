@@ -12,19 +12,14 @@ class Managers_db(models.Model):
     full_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=15)
     email = models.EmailField(unique=True)
-
-   
     address = models.TextField(blank=True, null=True)
     date_of_birth = models.DateField(blank=True, null=True)
-
     status = models.CharField(
         max_length=10,
         choices=[('active', 'Active'), ('inactive', 'Inactive')],
         default='active'
     )
-
     is_active = models.BooleanField(default=True)
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     permissions = models.TextField(blank=True, null=True)
@@ -56,11 +51,10 @@ class ServiceCentre_db(models.Model):
         return self.service_centre_name or self.service_centre_code
 
 
-
 class Category_db(models.Model):
     category_name = models.CharField(max_length=255)
     category_code = models.CharField(max_length=255)
-    slug = models.SlugField(max_length=255, unique=True, blank=True)  
+    slug = models.SlugField(max_length=255, unique=True, blank=True)
     created_on = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=50, default='active')
 
@@ -79,39 +73,29 @@ class Category_db(models.Model):
         super().save(*args, **kwargs)
 
 
-
 class Service_db(models.Model):
-
     SERVICE_NAME_CHOICES = [
         ('cleaning', 'Cleaning'),
         ('repairing', 'Repairing'),
         ('polishing', 'Polishing'),
         ('restoration', 'Restoration'),
     ]
-
-    service_name = models.CharField(
-        max_length=50,
-        choices=SERVICE_NAME_CHOICES
-    )
-
+    service_name = models.CharField(max_length=50, choices=SERVICE_NAME_CHOICES)
     service_description = models.TextField()
-
     category = models.ForeignKey(
         'Category_db',
         on_delete=models.CASCADE,
         related_name='services'
     )
-
     service_price = models.DecimalField(max_digits=10, decimal_places=2)
     estimated_time = models.CharField(max_length=50)
-
     status = models.BooleanField(default=True)
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.get_service_name_display()} - {self.category.category_name}"
+
 
 class Store_db(models.Model):
     service_centre = models.ForeignKey(ServiceCentre_db, on_delete=models.SET_NULL, null=True)
@@ -121,10 +105,10 @@ class Store_db(models.Model):
     owner_full_name = models.CharField(max_length=150)
     owner_phone = models.CharField(max_length=15)
     owner_email = models.EmailField(unique=True)
-    store_name = models.TextField(blank=True, null=True) 
+    store_name = models.TextField(blank=True, null=True)
     location = models.CharField(max_length=150)
-    address = models.TextField(blank=True, null=True) 
-    status = models.CharField(max_length=10, choices=[('active','Active'), ('inactive','Inactive')], default='active')
+    address = models.TextField(blank=True, null=True)
+    status = models.CharField(max_length=10, choices=[('active', 'Active'), ('inactive', 'Inactive')], default='active')
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -132,56 +116,36 @@ class Store_db(models.Model):
     def __str__(self):
         return self.store_name
 
-class CollectionPoint_db(models.Model):
 
+class CollectionPoint_db(models.Model):
     COLLECTION_POINT_TYPE_CHOICES = [
         ('store', 'Store'),
         ('independent', 'Independent'),
     ]
-
     collection_point_code = models.CharField(max_length=150, unique=True)
     username = models.CharField(max_length=150, unique=True)
     password = models.CharField(max_length=255)
-
-    # Linked to store (optional — independent points won't have one)
     store = models.ForeignKey(
         'Store_db',
         on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
+        null=True, blank=True,
         related_name='collection_points'
     )
-
-    # Also optionally linked to a service centre directly
     service_centre = models.ForeignKey(
         'ServiceCentre_db',
         on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
+        null=True, blank=True,
         related_name='collection_points'
     )
-
-    point_type = models.CharField(
-        max_length=20,
-        choices=COLLECTION_POINT_TYPE_CHOICES,
-        default='store'
-    )
-
+    point_type = models.CharField(max_length=20, choices=COLLECTION_POINT_TYPE_CHOICES, default='store')
     operator_full_name = models.CharField(max_length=150)
     operator_phone = models.CharField(max_length=15)
     operator_email = models.EmailField(unique=True)
-
     collection_point_name = models.CharField(max_length=150)
     location = models.CharField(max_length=150)
     address = models.TextField(blank=True, null=True)
-
-    status = models.CharField(
-        max_length=10,
-        choices=[('active', 'Active'), ('inactive', 'Inactive')],
-        default='active'
-    )
+    status = models.CharField(max_length=10, choices=[('active', 'Active'), ('inactive', 'Inactive')], default='active')
     is_active = models.BooleanField(default=True)
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -189,9 +153,6 @@ class CollectionPoint_db(models.Model):
         return f"{self.collection_point_name} ({self.get_point_type_display()})"
 
 
-# ─────────────────────────────────────────────
-# CUSTOMER
-# ─────────────────────────────────────────────
 class Customer_db(models.Model):
     store = models.ForeignKey(Store_db, on_delete=models.CASCADE, related_name='customers')
     customer_name = models.CharField(max_length=150)
@@ -205,13 +166,60 @@ class Customer_db(models.Model):
 
 
 # ─────────────────────────────────────────────
+# SCANNER
+# Defined BEFORE ServiceOrder_db so the FK below resolves cleanly.
+# ─────────────────────────────────────────────
+class Scanner_db(models.Model):
+    STATUS_CHOICES = [
+        ('available', 'Available'),
+        ('in_use',    'In Use'),
+        ('completed', 'Completed'),
+    ]
+
+    scanner_label = models.CharField(max_length=50, unique=True)
+    scanner_code  = models.CharField(max_length=50, unique=True, blank=True)
+    status        = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
+    qr_code       = models.ImageField(upload_to='scanner_qr/', blank=True, null=True)
+
+    # Points to the CURRENT active order.
+    # SET_NULL when scanner.reset() is called — the order row is NEVER deleted.
+    current_order = models.ForeignKey(
+        'ServiceOrder_db',
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='scanner_current'   # renamed to avoid clash with ServiceOrder_db.scanner field
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if not self.scanner_code:
+            self.scanner_code = self.scanner_label
+        super().save(*args, **kwargs)
+
+    def reset(self):
+        """
+        Free this physical tag after service is done.
+        Sets current_order=None and status='available'.
+        Nothing in ServiceOrder_db is touched — all data lives forever there.
+        """
+        self.current_order = None
+        self.status = 'available'
+        self.save()
+
+    def __str__(self):
+        return self.scanner_label
+
+
+# ─────────────────────────────────────────────
 # SERVICE ORDER
 # ─────────────────────────────────────────────
 class ServiceOrder_db(models.Model):
 
     DELIVERY_TYPE_CHOICES = [
-    ('store', 'Store Pickup'),
-    ('home',  'Home Delivery'),
+        ('store', 'Store Pickup'),
+        ('home',  'Home Delivery'),
     ]
     PAYMENT_STATUS_CHOICES = [
         ('Pending', 'Pending'),
@@ -220,51 +228,41 @@ class ServiceOrder_db(models.Model):
         ('Failed',  'Failed'),
     ]
     STATUS_CHOICES = [
-        ('Pending', 'Pending'),
+        ('Pending',    'Pending'),
         ('Processing', 'Processing'),
-        ('Ready', 'Ready'),
-        ('Delivered', 'Delivered'),
-        ('Cancelled', 'Cancelled'),
+        ('Ready',      'Ready'),
+        ('Delivered',  'Delivered'),
+        ('Cancelled',  'Cancelled'),
     ]
-
     ORDER_TYPE_CHOICES = [
         ('store', 'Store'),
         ('kiosk', 'Kiosk'),
     ]
 
-    # Auto-generated order ID
     order_id = models.CharField(max_length=50, unique=True, blank=True)
 
-    # Relations
-    store = models.ForeignKey(Store_db, on_delete=models.CASCADE, related_name='orders')
+    store    = models.ForeignKey(Store_db,    on_delete=models.CASCADE, related_name='orders')
     customer = models.ForeignKey(Customer_db, on_delete=models.CASCADE, related_name='orders')
 
-    # Product details
-    product_type = models.CharField(max_length=150)   # e.g. Sneakers, Boots, Sandals
-    product_brand = models.CharField(max_length=150, blank=True, null=True)
-    product_model = models.CharField(max_length=150, blank=True, null=True)
-    product_color = models.CharField(max_length=100, blank=True, null=True)
-    product_condition = models.TextField(blank=True, null=True)  # notes on condition
+    product_type      = models.CharField(max_length=150)
+    product_brand     = models.CharField(max_length=150, blank=True, null=True)
+    product_model     = models.CharField(max_length=150, blank=True, null=True)
+    product_color     = models.CharField(max_length=100, blank=True, null=True)
+    product_condition = models.TextField(blank=True, null=True)
 
-    # Service
-    service = models.ForeignKey(Service_db, on_delete=models.SET_NULL, null=True, related_name='orders')
+    service              = models.ForeignKey(Service_db, on_delete=models.SET_NULL, null=True, related_name='orders')
     special_instructions = models.TextField(blank=True, null=True)
-    notes                = models.TextField(blank=True, null=True)   # ← NEW: internal notes
+    notes                = models.TextField(blank=True, null=True)
 
-    # Pricing
     total_amount   = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    advance_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00) 
+    advance_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
 
-    
-
-    # Dates
-    pickup_date = models.DateField(blank=True, null=True)
+    pickup_date   = models.DateField(blank=True, null=True)
     delivery_date = models.DateField(blank=True, null=True)
 
-    # Status
-    order_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Pending')
+    order_status   = models.CharField(max_length=20, choices=STATUS_CHOICES,         default='Pending')
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='Pending')
-    order_type = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES, default='store')
+    order_type     = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES,     default='store')
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -273,10 +271,27 @@ class ServiceOrder_db(models.Model):
     delivery_city    = models.CharField(max_length=150, blank=True, null=True)
     delivery_address = models.TextField(blank=True, null=True)
     delivery_charge  = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
-    # Add inside ServiceOrder_db
-    scanner_label_used = models.CharField(max_length=100, blank=True, null=True)
-    scanner_code_used  = models.UUIDField(blank=True, null=True)
 
+    # ── CHANGE 1: scanner_code_used was UUIDField — changed to CharField ──────
+    # Your scanner_code is a plain string (same as scanner_label, e.g. "TAG-001"),
+    # not a UUID. This field now correctly stores that string for the audit trail.
+    scanner_label_used = models.CharField(max_length=100, blank=True, null=True)
+    scanner_code_used  = models.CharField(max_length=100, blank=True, null=True)  # was UUIDField
+    
+    # ── CHANGE 2: FK to Scanner_db (the live link) ────────────────────────────
+    # Written when the order is created via QR scan.
+    # Cleared (set to NULL) when scanner.reset() is called.
+    # Use scanner_label_used for the permanent audit trail after reset.
+    scanner = models.ForeignKey(
+        Scanner_db,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='orders',
+    )
+    collection_point = models.ForeignKey(
+    'CollectionPoint_db', on_delete=models.SET_NULL,
+    null=True, blank=True, related_name='orders'
+    )
     @property
     def grand_total(self):
         return self.total_amount
@@ -293,7 +308,6 @@ class ServiceOrder_db(models.Model):
     def balance_due(self):
         return max(self.grand_total - self.amount_paid, 0)
 
-
     def save(self, *args, **kwargs):
         if not self.order_id:
             last = ServiceOrder_db.objects.order_by('-id').first()
@@ -303,6 +317,7 @@ class ServiceOrder_db(models.Model):
 
     def __str__(self):
         return f"{self.order_id} - {self.customer.customer_name}"
+
 
 class ServiceOrderItem_db(models.Model):
     order    = models.ForeignKey('ServiceOrder_db', on_delete=models.CASCADE, related_name='items')
@@ -318,20 +333,15 @@ class ServiceOrderItem_db(models.Model):
     def __str__(self):
         return f"{self.order.order_id} – {self.service}"
 
-class ServiceOrderMedia_db(models.Model):
 
+class ServiceOrderMedia_db(models.Model):
     MEDIA_TYPE_CHOICES = [
         ('photo', 'Photo'),
         ('video', 'Video'),
     ]
-
-    order = models.ForeignKey(
-        'ServiceOrder_db',
-        on_delete=models.CASCADE,
-        related_name='media'
-    )
-    file       = models.FileField(upload_to='order_media/%Y/%m/')
-    media_type = models.CharField(max_length=10, choices=MEDIA_TYPE_CHOICES)
+    order       = models.ForeignKey('ServiceOrder_db', on_delete=models.CASCADE, related_name='media')
+    file        = models.FileField(upload_to='order_media/%Y/%m/')
+    media_type  = models.CharField(max_length=10, choices=MEDIA_TYPE_CHOICES)
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -344,48 +354,6 @@ class ServiceOrderMedia_db(models.Model):
     @property
     def is_video(self):
         return self.media_type == 'video'
-
-
-
-class Scanner_db(models.Model):
-    STATUS_CHOICES = [
-        ('available', 'Available'),
-        ('in_use',    'In Use'),
-        ('completed', 'Completed'),
-    ]
-
-    # Human-readable label like TAG-001, QR-042
-    scanner_label = models.CharField(max_length=50, unique=True)
-
-    # This is what goes into the QR URL — same as scanner_label (no UUID)
-    scanner_code  = models.CharField(max_length=50, unique=True, blank=True)
-
-    status        = models.CharField(max_length=20, choices=STATUS_CHOICES, default='available')
-    qr_code       = models.ImageField(upload_to='scanner_qr/', blank=True, null=True)
-
-    current_order = models.ForeignKey(
-        'ServiceOrder_db',
-        on_delete=models.SET_NULL,
-        null=True, blank=True,
-        related_name='scanner'
-    )
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def save(self, *args, **kwargs):
-        # scanner_code mirrors scanner_label — no UUID
-        if not self.scanner_code:
-            self.scanner_code = self.scanner_label
-        super().save(*args, **kwargs)
-
-    def reset(self):
-        self.current_order = None
-        self.status = 'available'
-        self.save()
-
-    def __str__(self):
-        return self.scanner_label
 
 
 class OrderStatusLog_db(models.Model):
@@ -414,5 +382,30 @@ class CallLog_db(models.Model):
 
     def __str__(self):
         return f"{self.order.order_id} – {self.call_status} @ {self.called_at:%d %b %H:%M}"
+
+
+class PaymentTransaction_db(models.Model):
+    PAYMENT_TYPE_CHOICES = [
+        ('full',    'Full'),
+        ('advance', 'Advance'),
+    ]
+    METHOD_CHOICES = [
+        ('cash', 'Cash'),
+        ('upi',  'Upi'),
+    ]
+
+    order             = models.ForeignKey(ServiceOrder_db, on_delete=models.CASCADE, related_name='transactions')
+    transaction_no    = models.PositiveIntegerField(default=1)          # 1, 2, 3 …
+    payment_type      = models.CharField(max_length=10, choices=PAYMENT_TYPE_CHOICES)
+    payment_method    = models.CharField(max_length=10, choices=METHOD_CHOICES, default='cash')
+    amount            = models.DecimalField(max_digits=10, decimal_places=2)
+    razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
+    razorpay_order_id   = models.CharField(max_length=100, blank=True, null=True)
+    paid_by           = models.CharField(max_length=150, blank=True, null=True)  # store name / staff
+    created_at        = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.order.order_id} – Txn #{self.transaction_no}"
+        
 
 # Create your models here.

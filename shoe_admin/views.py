@@ -740,3 +740,138 @@ def download_scanner_qr_zip(request):
     response = HttpResponse(buffer, content_type='application/zip')
     response['Content-Disposition'] = 'attachment; filename="scanner_qr_codes.zip"'
     return response
+
+def admin_all_orders(request):
+    from django.db.models import Sum
+    from django.core.paginator import Paginator
+
+    orders = (
+        ServiceOrder_db.objects
+        .select_related('customer', 'store', 'collection_point', 'service')
+        .prefetch_related('items__service')
+        .order_by('-created_at')
+    )
+
+    # ── Filters ───────────────────────────────────────────────────────────
+    order_status   = request.GET.get('order_status', '').strip()
+    payment_status = request.GET.get('payment_status', '').strip()
+    from_date      = request.GET.get('from_date', '').strip()
+    to_date        = request.GET.get('to_date', '').strip()
+
+    if order_status:
+        orders = orders.filter(order_status=order_status)
+    if payment_status:
+        orders = orders.filter(payment_status=payment_status)
+    if from_date:
+        orders = orders.filter(created_at__date__gte=from_date)
+    if to_date:
+        orders = orders.filter(created_at__date__lte=to_date)
+
+    # ── KPIs (always from full dataset, not filtered) ─────────────────────
+    all_orders       = ServiceOrder_db.objects.all()
+    total_orders     = all_orders.count()
+    pending_orders   = all_orders.filter(order_status='Pending').count()
+    delivered_orders = all_orders.filter(order_status='Delivered').count()
+    total_revenue    = all_orders.aggregate(t=Sum('total_amount'))['t'] or 0
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator   = Paginator(orders, 15)
+    page_number = request.GET.get('page')
+    orders      = paginator.get_page(page_number)
+
+    return render(request, 'admin/admin_all_orders.html', {
+        'orders':           orders,
+        'total_orders':     total_orders,
+        'pending_orders':   pending_orders,
+        'delivered_orders': delivered_orders,
+        'total_revenue':    total_revenue,
+    })
+
+def admin_store_orders(request):
+    from django.db.models import Sum
+    from django.core.paginator import Paginator
+
+    orders = (
+        ServiceOrder_db.objects
+        .select_related('customer', 'store', 'service')
+        .prefetch_related('items__service')
+        .filter(collection_point__isnull=True)  # store orders only
+        .order_by('-created_at')
+    )
+
+    # ── Filters ───────────────────────────────────────────────────────────
+    order_status   = request.GET.get('order_status', '').strip()
+    payment_status = request.GET.get('payment_status', '').strip()
+    from_date      = request.GET.get('from_date', '').strip()
+    to_date        = request.GET.get('to_date', '').strip()
+    store_id       = request.GET.get('store', '').strip()
+
+    if order_status:
+        orders = orders.filter(order_status=order_status)
+    if payment_status:
+        orders = orders.filter(payment_status=payment_status)
+    if from_date:
+        orders = orders.filter(created_at__date__gte=from_date)
+    if to_date:
+        orders = orders.filter(created_at__date__lte=to_date)
+    if store_id:
+        orders = orders.filter(store__id=store_id)
+
+    # ── KPIs (store orders only, unfiltered) ──────────────────────────────
+    base_qs          = ServiceOrder_db.objects.filter(collection_point__isnull=True)
+    total_orders     = base_qs.count()
+    pending_orders   = base_qs.filter(order_status='Pending').count()
+    delivered_orders = base_qs.filter(order_status='Delivered').count()
+    total_revenue    = base_qs.aggregate(t=Sum('total_amount'))['t'] or 0
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator   = Paginator(orders, 15)
+    page_number = request.GET.get('page')
+    orders      = paginator.get_page(page_number)
+
+    stores = Store_db.objects.filter(status='active').order_by('store_name')
+
+    return render(request, 'admin/admin_store_orders.html', {
+        'orders':           orders,
+        'total_orders':     total_orders,
+        'pending_orders':   pending_orders,
+        'delivered_orders': delivered_orders,
+        'total_revenue':    total_revenue,
+        'stores':           stores,
+    })
+
+def admin_customers(request):
+    from django.db.models import Count, Q
+    from django.core.paginator import Paginator
+
+    search = request.GET.get('search', '').strip()
+
+    customers = (
+        Customer_db.objects
+        .select_related('store')
+        .annotate(order_count=Count('orders'))
+        .order_by('-created_at')
+    )
+
+    if search:
+        customers = customers.filter(
+            Q(customer_name__icontains=search) | Q(phone__icontains=search)
+        )
+
+    # ── KPIs ──────────────────────────────────────────────────────────────
+    total_customers    = Customer_db.objects.count()
+    customers_today    = Customer_db.objects.filter(created_at__date=timezone.now().date()).count()
+    customers_with_orders = Customer_db.objects.filter(orders__isnull=False).distinct().count()
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator   = Paginator(customers, 15)
+    page_number = request.GET.get('page')
+    customers   = paginator.get_page(page_number)
+
+    return render(request, 'admin/admin_customers.html', {
+        'customers':              customers,
+        'total_customers':        total_customers,
+        'customers_today':        customers_today,
+        'customers_with_orders':  customers_with_orders,
+        'search':                 search,
+    })

@@ -2,7 +2,10 @@ from django.shortcuts import render, redirect
 from django.db.models import Sum, Count, Q
 from django.utils import timezone
 from datetime import timedelta
+from django.core.paginator import Paginator
 import json
+from django.contrib import messages
+from decimal import Decimal
 
 from app.models import (
     ServiceCentre_db,
@@ -13,6 +16,8 @@ from app.models import (
     OrderStatusLog_db,
     CallLog_db,
     Service_db,
+    Scanner_db,
+    PaymentTransaction_db,
 )
 
 
@@ -28,18 +33,15 @@ def sc_login_required(view_func):
 
 
 def get_sc(request):
-    """Returns the logged-in ServiceCentre_db object or None."""
     sc_id = request.session.get('sc_id')
     return ServiceCentre_db.objects.filter(id=sc_id).first()
 
 
 def _sc_stores(sc):
-    """All stores under this service centre."""
     return Store_db.objects.filter(service_centre=sc)
 
 
 def _sc_collection_points(sc):
-    """All collection points under this SC (directly or via its stores)."""
     stores = _sc_stores(sc)
     return (
         CollectionPoint_db.objects.filter(service_centre=sc) |
@@ -48,13 +50,11 @@ def _sc_collection_points(sc):
 
 
 def _sc_orders(sc):
-    """All ServiceOrders that belong to stores under this SC."""
     stores = _sc_stores(sc)
     return ServiceOrder_db.objects.filter(store__in=stores)
 
 
 def _date_range_from_period(period):
-    """Returns (start_datetime, end_datetime) for the given period key."""
     now = timezone.now()
     mapping = {
         'today':         timedelta(days=1),
@@ -65,20 +65,13 @@ def _date_range_from_period(period):
         'last_6_months': timedelta(days=180),
         'last_year':     timedelta(days=365),
     }
-    delta = mapping.get(period, timedelta(days=30))
-    return now - delta, now
+    return now - mapping.get(period, timedelta(days=30)), now
 
 
 def _build_chart_data(orders_qs, period):
-    """
-    Groups orders by day/month and returns (labels_json, values_json)
-    suitable for Chart.js.
-    """
     from django.db.models.functions import TruncDay, TruncMonth
-
     trunc_fn = TruncMonth if period in ('last_6_months', 'last_year') else TruncDay
     date_fmt = '%b %Y'    if period in ('last_6_months', 'last_year') else '%d %b'
-
     rows = (
         orders_qs
         .annotate(bucket=trunc_fn('created_at'))
@@ -86,9 +79,10 @@ def _build_chart_data(orders_qs, period):
         .annotate(revenue=Sum('total_amount'))
         .order_by('bucket')
     )
-    labels = [r['bucket'].strftime(date_fmt) for r in rows]
-    values = [float(r['revenue'] or 0)       for r in rows]
-    return json.dumps(labels), json.dumps(values)
+    return (
+        json.dumps([r['bucket'].strftime(date_fmt) for r in rows]),
+        json.dumps([float(r['revenue'] or 0) for r in rows]),
+    )
 
 
 CHART_COLORS = [
@@ -102,28 +96,22 @@ CHART_COLORS = [
 def sc_login(request):
     if request.session.get('sc_logged_in'):
         return redirect('sc_home')
-
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '').strip()
-
         try:
             sc = ServiceCentre_db.objects.get(username=username, is_active=True)
         except ServiceCentre_db.DoesNotExist:
             return render(request, 'servicecentre/sc_login.html', {'error': True})
-
         if sc.password != password:
             return render(request, 'servicecentre/sc_login.html', {'error': True})
-
         if sc.status != 'active':
             return render(request, 'servicecentre/sc_login.html', {'inactive': True})
-
         request.session['sc_logged_in'] = True
         request.session['sc_id']        = sc.id
         request.session['sc_name']      = sc.service_centre_name or sc.service_centre_code
         request.session['sc_username']  = sc.username
         return redirect('sc_home')
-
     return render(request, 'servicecentre/sc_login.html')
 
 
@@ -145,42 +133,86 @@ def sc_home(request):
     cps    = _sc_collection_points(sc)
     orders = _sc_orders(sc)
 
-    # Summary stats
-    total_earnings         = orders.aggregate(s=Sum('total_amount'))['s'] or 0
     total_orders           = orders.count()
+    total_earnings         = orders.aggregate(s=Sum('total_amount'))['s'] or 0
     completed_orders_count = orders.filter(order_status='Delivered').count()
     total_customers_count  = Customer_db.objects.filter(store__in=stores).count()
 
-    # ServiceOrder_db is tied to stores only for now
-    total_store_orders = total_orders
-    total_cp_orders    = 0   # extend when CP order model is added
+    week_ago         = timezone.now() - timedelta(days=7)
+    new_orders_count = orders.filter(order_status='Pending').count()
+    new_store_orders = orders.filter(created_at__gte=week_ago).count()
+    new_cp_orders    = 0
 
-    # Top 5 stores by order count
-    top_stores = (
-        stores
-        .annotate(order_count=Count('orders'))
-        .order_by('-order_count')[:5]
+    pending_count    = orders.filter(order_status='Pending').count()
+    processing_count = orders.filter(order_status='Processing').count()
+    delivered_count  = orders.filter(order_status='Delivered').count()
+    cancelled_count  = orders.filter(order_status='Cancelled').count()
+
+    def pct(n):
+        return round(n / total_orders * 100, 1) if total_orders else 0
+
+    order_status_percent = {
+        'pending':    pct(pending_count),
+        'processing': pct(processing_count),
+        'delivered':  pct(delivered_count),
+        'cancelled':  pct(cancelled_count),
+    }
+
+    this_week_start = timezone.now() - timedelta(days=7)
+    last_week_start = timezone.now() - timedelta(days=14)
+
+    this_week_earn = orders.filter(created_at__gte=this_week_start).aggregate(s=Sum('total_amount'))['s'] or 0
+    last_week_earn = orders.filter(created_at__gte=last_week_start, created_at__lt=this_week_start).aggregate(s=Sum('total_amount'))['s'] or 0
+
+    earning_growth = (
+        round(((this_week_earn - last_week_earn) / last_week_earn) * 100, 1)
+        if last_week_earn and last_week_earn > 0 else 0
     )
 
-    # 10 most recent orders
-    latest_orders = (
-        orders
-        .select_related('customer', 'store')
-        .order_by('-created_at')[:10]
+    new_cust_this = Customer_db.objects.filter(store__in=stores, created_at__gte=this_week_start).count()
+    new_cust_last = Customer_db.objects.filter(store__in=stores, created_at__gte=last_week_start, created_at__lt=this_week_start).count()
+
+    customer_growth = (
+        round(((new_cust_this - new_cust_last) / new_cust_last) * 100, 1)
+        if new_cust_last and new_cust_last > 0 else 0
     )
+
+    from django.db.models.functions import TruncDay
+    weekly_rows = (
+        orders.filter(created_at__gte=this_week_start)
+        .annotate(day=TruncDay('created_at'))
+        .values('day').annotate(revenue=Sum('total_amount')).order_by('day')
+    )
+    daily_map = {row['day'].strftime('%a'): float(row['revenue'] or 0) for row in weekly_rows}
+    chart_data = [daily_map.get(d, 0) for d in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']]
+
+    top_stores = stores.annotate(order_count=Count('orders')).order_by('-order_count')[:5]
+
+    raw_orders = orders.select_related('customer', 'store').order_by('-created_at')[:5]
+    latest_orders = []
+    for o in raw_orders:
+        o.total = o.total_amount
+        latest_orders.append(o)
 
     context = {
-        'sc':                     sc,
-        'total_earnings':         total_earnings,
-        'total_orders':           total_orders,
-        'total_store_orders':     total_store_orders,
-        'total_cp_orders':        total_cp_orders,
-        'completed_orders_count': completed_orders_count,
-        'total_customers_count':  total_customers_count,
-        'total_stores':           stores.count(),
+        'sc':                      sc,
+        'total_earnings':          total_earnings,
+        'earning_growth':          earning_growth,
+        'total_store_orders':      total_orders,
+        'total_cp_orders':         new_cp_orders,
+        'new_orders_count':        new_orders_count,
+        'completed_orders_count':  completed_orders_count,
+        'new_store_orders':        new_store_orders,
+        'new_cp_orders':           new_cp_orders,
+        'total_customers_count':   total_customers_count,
+        'customer_growth':         customer_growth,
+        'total_orders':            total_orders,
+        'order_status_percent':    order_status_percent,
+        'chart_data':              json.dumps(chart_data),
+        'top_stores':              top_stores,
+        'latest_orders':           latest_orders,
+        'total_stores':            stores.count(),
         'total_collection_points': cps.count(),
-        'top_stores':             top_stores,
-        'latest_orders':          latest_orders,
     }
     return render(request, 'servicecentre/sc_home.html', context)
 
@@ -192,41 +224,18 @@ def sc_analytics(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
     period = request.GET.get('period', 'last_month')
     start, end = _date_range_from_period(period)
-
     stores = _sc_stores(sc)
-
-    # All orders in the selected period
-    period_orders = (
-        _sc_orders(sc)
-        .filter(created_at__gte=start, created_at__lte=end)
-    )
-
-    total_sales       = period_orders.aggregate(s=Sum('total_amount'))['s'] or 0
-    total_store_sales = total_sales   # CP orders not in model yet
-    total_cp_sales    = 0
-
-    # Line chart data
-    chart_labels,       chart_values       = _build_chart_data(period_orders, period)
-    store_chart_labels, store_chart_values = chart_labels, chart_values
-    cp_chart_labels    = json.dumps([])
-    cp_chart_values    = json.dumps([])
-
-    # Top 5 customers by spend in this period
+    period_orders = _sc_orders(sc).filter(created_at__gte=start, created_at__lte=end)
+    total_sales = period_orders.aggregate(s=Sum('total_amount'))['s'] or 0
+    chart_labels, chart_values = _build_chart_data(period_orders, period)
     top_customers = (
         Customer_db.objects
-        .filter(
-            store__in=stores,
-            orders__created_at__gte=start,
-            orders__created_at__lte=end,
-        )
+        .filter(store__in=stores, orders__created_at__gte=start, orders__created_at__lte=end)
         .annotate(total_spent=Sum('orders__total_amount'))
         .order_by('-total_spent')[:5]
     )
-
-    # Top stores donut
     top_stores_qs = (
         stores
         .filter(orders__created_at__gte=start, orders__created_at__lte=end)
@@ -234,34 +243,25 @@ def sc_analytics(request):
         .filter(sales__isnull=False)
         .order_by('-sales')[:5]
     )
-    store_labels = json.dumps([s.store_name for s in top_stores_qs])
-    store_values = json.dumps([float(s.sales or 0) for s in top_stores_qs])
-    store_colors = json.dumps(CHART_COLORS[:top_stores_qs.count()])
-
-    # CP donut — placeholder
-    cp_labels = json.dumps([])
-    cp_values = json.dumps([])
-    cp_colors = json.dumps([])
-
     context = {
         'sc':                  sc,
         'current_period':      period,
         'total_sales':         total_sales,
-        'total_store_sales':   total_store_sales,
-        'total_cp_sales':      total_cp_sales,
+        'total_store_sales':   total_sales,
+        'total_cp_sales':      0,
         'chart_labels':        chart_labels,
         'chart_values':        chart_values,
-        'store_chart_labels':  store_chart_labels,
-        'store_chart_values':  store_chart_values,
-        'cp_chart_labels':     cp_chart_labels,
-        'cp_chart_values':     cp_chart_values,
+        'store_chart_labels':  chart_labels,
+        'store_chart_values':  chart_values,
+        'cp_chart_labels':     json.dumps([]),
+        'cp_chart_values':     json.dumps([]),
         'top_customers':       top_customers,
-        'store_labels':        store_labels,
-        'store_values':        store_values,
-        'store_colors':        store_colors,
-        'cp_labels':           cp_labels,
-        'cp_values':           cp_values,
-        'cp_colors':           cp_colors,
+        'store_labels':        json.dumps([s.store_name for s in top_stores_qs]),
+        'store_values':        json.dumps([float(s.sales or 0) for s in top_stores_qs]),
+        'store_colors':        json.dumps(CHART_COLORS[:top_stores_qs.count()]),
+        'cp_labels':           json.dumps([]),
+        'cp_values':           json.dumps([]),
+        'cp_colors':           json.dumps([]),
     }
     return render(request, 'servicecentre/sc_analytics.html', context)
 
@@ -273,13 +273,82 @@ def sc_stores(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
     stores = (
         _sc_stores(sc)
         .annotate(collection_points_count=Count('collection_points'))
         .order_by('-created_at')
     )
     return render(request, 'servicecentre/sc_stores.html', {'sc': sc, 'stores': stores})
+
+
+# ─── Store Detail ─────────────────────────────────────────────────────────────
+
+@sc_login_required
+def sc_store_detail(request, store_id):
+    sc = get_sc(request)
+    if not sc:
+        return redirect('sc_login')
+
+    store = _sc_stores(sc).filter(pk=store_id).first()
+    if not store:
+        return redirect('sc_stores')
+
+    if request.GET.get('export') == 'csv':
+        import csv
+        from django.http import HttpResponse
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = f'attachment; filename="{store.store_code}_orders.csv"'
+        writer = csv.writer(response)
+        writer.writerow(['Order ID', 'Customer', 'Payment Status', 'Total', 'Amount Paid', 'Balance Due', 'Date'])
+        for o in ServiceOrder_db.objects.filter(store=store).select_related('customer').order_by('-created_at'):
+            writer.writerow([
+                o.order_id,
+                o.customer.customer_name if o.customer else 'Guest',
+                o.payment_status,
+                o.total_amount,
+                o.amount_paid,
+                o.balance_due,
+                o.created_at.strftime('%Y-%m-%d'),
+            ])
+        return response
+
+    store_orders_qs = (
+        ServiceOrder_db.objects
+        .filter(store=store)
+        .select_related('customer')
+        .order_by('-created_at')
+    )
+
+    order_list = []
+    for o in store_orders_qs:
+        o.total = o.total_amount
+        o.date  = o.created_at
+        order_list.append(o)
+
+    paginator   = Paginator(order_list, 20)
+    orders      = paginator.get_page(request.GET.get('page', 1))
+
+    all_store_orders = ServiceOrder_db.objects.filter(store=store)
+    total_revenue    = all_store_orders.aggregate(s=Sum('total_amount'))['s'] or 0
+    total_orders     = all_store_orders.count()
+    pending_count    = all_store_orders.filter(order_status='Pending').count()
+    delivered_count  = all_store_orders.filter(order_status='Delivered').count()
+    cancelled_count  = all_store_orders.filter(order_status='Cancelled').count()
+    total_customers  = Customer_db.objects.filter(store=store).count()
+    collection_points = store.collection_points.all()
+
+    return render(request, 'servicecentre/sc_store_detail.html', {
+        'sc':                sc,
+        'store':             store,
+        'orders':            orders,
+        'total_revenue':     total_revenue,
+        'total_orders':      total_orders,
+        'pending_count':     pending_count,
+        'delivered_count':   delivered_count,
+        'cancelled_count':   cancelled_count,
+        'total_customers':   total_customers,
+        'collection_points': collection_points,
+    })
 
 
 # ─── Collection Points ────────────────────────────────────────────────────────
@@ -289,13 +358,87 @@ def sc_collection_points(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
-    collection_points = _sc_collection_points(sc).order_by('-created_at')
-
     return render(request, 'servicecentre/sc_collection_points.html', {
         'sc':                sc,
-        'collection_points': collection_points,
+        'collection_points': _sc_collection_points(sc).order_by('-created_at'),
     })
+
+
+# ─── Collection Point Detail ──────────────────────────────────────────────────
+
+@sc_login_required
+def sc_cp_detail(request, cp_id):
+    sc = get_sc(request)
+    if not sc:
+        return redirect('sc_login')
+
+    cp = _sc_collection_points(sc).filter(pk=cp_id).first()
+    if not cp:
+        return redirect('sc_collection_points')
+
+    # ── Orders placed at this specific Collection Point ────────────────────────
+    # All orders are in ServiceOrder_db. collection_point FK is set when the order
+    # was created from a CP. NULL = store order (not shown here).
+    cp_orders_qs = (
+        ServiceOrder_db.objects
+        .filter(collection_point=cp)
+        .select_related('customer', 'store', 'service')
+        .order_by('-created_at')
+    )
+
+    # ── CSV export ─────────────────────────────────────────────────────────────
+    if request.GET.get('export') == 'csv':
+        import csv
+        from django.http import HttpResponse
+        response = HttpResponse(content_type='text/csv')
+        cp_name  = cp.collection_point_name or f'cp_{cp_id}'
+        response['Content-Disposition'] = f'attachment; filename="{cp_name}_orders.csv"'
+        writer = csv.writer(response)
+        writer.writerow(['Order ID', 'Customer', 'Status', 'Payment', 'Total', 'Balance', 'Date'])
+        for o in cp_orders_qs:
+            writer.writerow([
+                o.order_id,
+                o.customer.customer_name if o.customer else '—',
+                o.order_status,
+                o.payment_status,
+                o.total_amount,
+                o.balance_due,
+                o.created_at.strftime('%Y-%m-%d'),
+            ])
+        return response
+
+    # ── Paginate ───────────────────────────────────────────────────────────────
+    paginator = Paginator(cp_orders_qs, 20)
+    orders    = paginator.get_page(request.GET.get('page'))
+
+    # ── Stats ──────────────────────────────────────────────────────────────────
+    total_revenue   = cp_orders_qs.aggregate(s=Sum('total_amount'))['s'] or 0
+    total_orders    = cp_orders_qs.count()
+    pending_count   = cp_orders_qs.filter(order_status='Pending').count()
+    delivered_count = cp_orders_qs.filter(order_status='Delivered').count()
+    cancelled_count = cp_orders_qs.filter(order_status='Cancelled').count()
+    total_customers = (
+        cp_orders_qs
+        .exclude(customer__isnull=True)
+        .values('customer')
+        .distinct()
+        .count()
+    )
+
+    return render(request, 'servicecentre/sc_collection_point_detail.html', {
+        'sc':               sc,
+        'cp':               cp,
+        'orders':           orders,
+        'total_revenue':    total_revenue,
+        'total_orders':     total_orders,
+        'pending_count':    pending_count,
+        'delivered_count':  delivered_count,
+        'cancelled_count':  cancelled_count,
+        'total_customers':  total_customers,
+    })
+
+
+
 
 
 # ─── All Orders ───────────────────────────────────────────────────────────────
@@ -306,29 +449,42 @@ def sc_all_orders(request):
     if not sc:
         return redirect('sc_login')
 
+    active_status = request.GET.get('status', 'all')
+    date_from     = request.GET.get('date_from', '')
+    date_to       = request.GET.get('date_to', '')
+    query         = request.GET.get('q', '')
+
     orders = _sc_orders(sc).select_related('customer', 'store', 'service')
 
-    # Filters
-    status    = request.GET.get('status', '').strip()
-    date_from = request.GET.get('date_from', '').strip()
-    date_to   = request.GET.get('date_to', '').strip()
-
-    if status:
-        orders = orders.filter(order_status=status)
+    if active_status and active_status != 'all':
+        orders = orders.filter(order_status=active_status)
     if date_from:
         orders = orders.filter(created_at__date__gte=date_from)
     if date_to:
         orders = orders.filter(created_at__date__lte=date_to)
+    if query:
+        orders = orders.filter(
+            Q(order_id__icontains=query)                |
+            Q(customer__customer_name__icontains=query) |
+            Q(customer__phone__icontains=query)         |
+            Q(store__store_name__icontains=query)
+        )
 
-    orders = orders.order_by('-created_at')
+    orders  = orders.order_by('-created_at')
+    all_qs  = _sc_orders(sc)
 
     context = {
-        'sc':              sc,
-        'orders':          orders,
-        'total_orders':    orders.count(),
-        'pending_orders':  orders.filter(order_status='Pending').count(),
-        'completed_orders': orders.filter(order_status='Delivered').count(),
-        'cancelled_orders': orders.filter(order_status='Cancelled').count(),
+        'sc':               sc,
+        'orders':           orders,
+        'active_status':    active_status,
+        'query':            query,
+        'date_from':        date_from,
+        'date_to':          date_to,
+        'total_orders':     all_qs.count(),
+        'pending_orders':   all_qs.filter(order_status='Pending').count(),
+        'completed_orders': all_qs.filter(order_status='Delivered').count(),
+        'cancelled_orders': all_qs.filter(order_status='Cancelled').count(),
+        'status_choices':   ServiceOrder_db.STATUS_CHOICES,
     }
     return render(request, 'servicecentre/sc_all_orders.html', context)
 
@@ -340,63 +496,39 @@ def sc_store_orders(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
     stores = _sc_stores(sc)
     orders = _sc_orders(sc).select_related('customer', 'store', 'service')
-
-    # Filters
     store_id  = request.GET.get('store', '').strip()
     status    = request.GET.get('status', '').strip()
     date_from = request.GET.get('date_from', '').strip()
     date_to   = request.GET.get('date_to', '').strip()
-
-    if store_id:
-        orders = orders.filter(store_id=store_id)
-    if status:
-        orders = orders.filter(order_status=status)
-    if date_from:
-        orders = orders.filter(created_at__date__gte=date_from)
-    if date_to:
-        orders = orders.filter(created_at__date__lte=date_to)
-
-    orders = orders.order_by('-created_at')
-
+    if store_id:  orders = orders.filter(store_id=store_id)
+    if status:    orders = orders.filter(order_status=status)
+    if date_from: orders = orders.filter(created_at__date__gte=date_from)
+    if date_to:   orders = orders.filter(created_at__date__lte=date_to)
     return render(request, 'servicecentre/sc_store_orders.html', {
-        'sc':     sc,
-        'stores': stores,
-        'orders': orders,
+        'sc': sc, 'stores': stores, 'orders': orders.order_by('-created_at'),
     })
+
+
+# ─── Scan ─────────────────────────────────────────────────────────────────────
 
 @sc_login_required
 def sc_scan(request):
-    """Dedicated QR scan page for service centre."""
     return render(request, 'servicecentre/sc_scan.html')
 
 
 @sc_login_required
 def sc_scan_lookup(request):
-    """
-    AJAX lookup for SC scan page.
-    GET /servicecentre/scan/lookup/?barcode=TAG-001
-    
-    Responses:
-        { status: 'found',     order_id, redirect_url }
-        { status: 'no_order',  barcode }
-        { status: 'not_found' }
-    """
     from urllib.parse import urlparse, parse_qs
     from django.http import JsonResponse
-    from app.models import Scanner_db
-
     raw = request.GET.get('barcode', '').strip()
     if not raw:
         return JsonResponse({'status': 'not_found'})
-
-    # Extract barcode from full URL if scanner sends one
     if raw.startswith('http://') or raw.startswith('https://'):
         try:
-            parsed = urlparse(raw)
-            params = parse_qs(parsed.query)
+            parsed  = urlparse(raw)
+            params  = parse_qs(parsed.query)
             barcode = params.get('barcode', [None])[0]
             if not barcode:
                 return JsonResponse({'status': 'not_found'})
@@ -404,40 +536,23 @@ def sc_scan_lookup(request):
             return JsonResponse({'status': 'not_found'})
     else:
         barcode = raw.strip()
-
-    # Verify the scanner exists
     try:
-        scanner = Scanner_db.objects.select_related('current_order').get(
-            scanner_label=barcode
-        )
+        scanner = Scanner_db.objects.select_related('current_order').get(scanner_label=barcode)
     except Scanner_db.DoesNotExist:
         return JsonResponse({'status': 'not_found'})
-
-    # Scanner found — check if it has a linked order
     if scanner.current_order:
         order = scanner.current_order
-
-        # Also verify this order belongs to a store under this SC
         sc = get_sc(request)
-        if sc:
-            stores = _sc_stores(sc)
-            if not stores.filter(id=order.store_id).exists():
-                return JsonResponse({
-                    'status':  'not_found',
-                    'message': 'Order does not belong to your service centre.'
-                })
-
+        if sc and not _sc_stores(sc).filter(id=order.store_id).exists():
+            return JsonResponse({'status': 'not_found', 'message': 'Order does not belong to your service centre.'})
         return JsonResponse({
             'status':       'found',
             'order_id':     order.order_id,
             'redirect_url': f'/servicecentre/orders/{order.pk}/',
         })
+    return JsonResponse({'status': 'no_order', 'barcode': barcode})
 
-    # Scanner exists but no order linked
-    return JsonResponse({
-        'status':  'no_order',
-        'barcode': barcode,
-    })
+
 # ─── Collection Point Orders ──────────────────────────────────────────────────
 
 @sc_login_required
@@ -445,26 +560,14 @@ def sc_cp_orders(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
-    collection_points = _sc_collection_points(sc)
-
-    # ServiceOrder_db links to Store, not CollectionPoint.
-    # Pass empty queryset — extend this when CP orders are added to the model.
-    orders = ServiceOrder_db.objects.none()
-
     return render(request, 'servicecentre/sc_cp_orders.html', {
         'sc':                sc,
-        'collection_points': collection_points,
-        'orders':            orders,
+        'collection_points': _sc_collection_points(sc),
+        'orders':            ServiceOrder_db.objects.none(),
     })
 
 
 # ─── Order Detail ─────────────────────────────────────────────────────────────
-
-# In your servicecentre/views.py:
-# 1. Add to imports at top:
-#       from app.models import OrderStatusLog_db, CallLog_db
-# 2. Replace your sc_order_detail function with this:
 
 @sc_login_required
 def sc_order_detail(request, pk):
@@ -477,12 +580,20 @@ def sc_order_detail(request, pk):
         ServiceOrder_db.objects
         .filter(store__in=stores, pk=pk)
         .select_related('customer', 'store', 'service', 'service__category')
+        .prefetch_related(
+            'items__service__category',
+            'media',
+            'transactions',          # ← NEW: prefetch payment transactions
+        )
         .first()
     )
     if not order:
         return redirect('sc_all_orders')
 
-    # ── POST ─────────────────────────────────────────────────────────────────
+    scanner = Scanner_db.objects.filter(current_order=order).first()
+    if not scanner and order.scanner_label_used:
+        scanner = Scanner_db.objects.filter(scanner_label=order.scanner_label_used).first()
+
     if request.method == 'POST':
         action = request.POST.get('action', '')
 
@@ -491,10 +602,8 @@ def sc_order_detail(request, pk):
             new_payment_status = request.POST.get('payment_status', '').strip()
             advance_amount     = request.POST.get('advance_amount', '0').strip() or '0'
             notes              = request.POST.get('notes', '').strip()
-
             if new_order_status in dict(ServiceOrder_db.STATUS_CHOICES):
                 order.order_status = new_order_status
-
             if new_payment_status in dict(ServiceOrder_db.PAYMENT_STATUS_CHOICES):
                 order.payment_status = new_payment_status
                 if new_payment_status == 'Advance':
@@ -502,36 +611,40 @@ def sc_order_detail(request, pk):
                         order.advance_amount = float(advance_amount)
                     except ValueError:
                         pass
-
             if notes:
                 order.notes = notes
-
             order.save()
-
             OrderStatusLog_db.objects.create(
-                order          = order,
-                order_status   = order.order_status,
-                payment_status = order.payment_status,
-                note           = notes or None,
-                updated_by     = request.session.get('sc_name', 'Service Centre'),
+                order=order, order_status=order.order_status,
+                payment_status=order.payment_status,
+                note=notes or None,
+                updated_by=request.session.get('sc_name', 'Service Centre'),
             )
+
+        elif action == 'reset_scanner':
+            linked_scanner = Scanner_db.objects.filter(current_order=order).first()
+            if linked_scanner:
+                label = linked_scanner.scanner_label
+                linked_scanner.reset()
+                OrderStatusLog_db.objects.create(
+                    order=order, order_status=order.order_status,
+                    payment_status=order.payment_status,
+                    note=f"Scanner tag {label} reset — now available for reuse.",
+                    updated_by=request.session.get('sc_name', 'Service Centre'),
+                )
 
         elif action == 'log_call':
             call_status = request.POST.get('call_status', '').strip()
             if call_status in dict(CallLog_db.CALL_STATUS_CHOICES):
                 CallLog_db.objects.create(
-                    order       = order,
-                    call_status = call_status,
-                    called_by   = request.session.get('sc_name', 'Service Centre'),
+                    order=order, call_status=call_status,
+                    called_by=request.session.get('sc_name', 'Service Centre'),
                 )
 
         return redirect('sc_order_detail', pk=pk)
 
-    # ── Build items ───────────────────────────────────────────────────────────
     order_items = list(order.items.select_related('service', 'service__category'))
-
     if not order_items:
-        # Fallback synthetic item for orders created before ServiceOrderItem_db existed
         class _Item:
             def __init__(self, o):
                 self.service     = o.service
@@ -541,30 +654,25 @@ def sc_order_detail(request, pk):
                 self.notes       = o.special_instructions
         order_items = [_Item(order)]
 
-    # ── Amounts ───────────────────────────────────────────────────────────────
-    subtotal        = sum(item.total_price for item in order_items)
-    
-    delivery_charge = order.delivery_charge
-    grand_total     = order.grand_total
-    amount_paid     = order.amount_paid
-    balance_due     = order.balance_due
-
-    # ── Logs ──────────────────────────────────────────────────────────────────
-    status_logs = order.status_logs.order_by('-created_at')
-    call_logs   = order.call_logs.order_by('-called_at')
+    # ── Transaction totals ─────────────────────────────────────────────────────
+    total_paid_txn = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    last_txn       = order.transactions.order_by('transaction_no').last()
 
     return render(request, 'servicecentre/sc_order_detail.html', {
         'sc':                  sc,
         'order':               order,
         'order_items':         order_items,
-        'status_logs':         status_logs,
-        'call_logs':           call_logs,
+        'scanner':             scanner,
+        'status_logs':         order.status_logs.order_by('-created_at'),
+        'call_logs':           order.call_logs.order_by('-called_at'),
         'call_status_choices': CallLog_db.CALL_STATUS_CHOICES,
-        'subtotal':            subtotal,
-        'delivery_charge':     delivery_charge,
-        'grand_total':         grand_total,
-        'amount_paid':         amount_paid,
-        'balance_due':         balance_due,
+        'subtotal':            sum(i.total_price for i in order_items),
+        'delivery_charge':     order.delivery_charge,
+        'grand_total':         order.grand_total,
+        'amount_paid':         order.amount_paid,
+        'balance_due':         order.balance_due,
+        'total_paid_txn':      total_paid_txn,
+        'last_txn':            last_txn,
     })
 
 # ─── Customers ────────────────────────────────────────────────────────────────
@@ -574,20 +682,14 @@ def sc_customers(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
     stores = _sc_stores(sc)
-
     customers = (
         Customer_db.objects
         .filter(store__in=stores)
         .annotate(order_count=Count('orders'))
         .order_by('-created_at')
     )
-
-    return render(request, 'servicecentre/sc_customers.html', {
-        'sc':        sc,
-        'customers': customers,
-    })
+    return render(request, 'servicecentre/sc_customers.html', {'sc': sc, 'customers': customers})
 
 
 # ─── Reviews ──────────────────────────────────────────────────────────────────
@@ -597,14 +699,7 @@ def sc_reviews(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
-    # No Review model in current schema — pass empty list
-    reviews = []
-
-    return render(request, 'servicecentre/sc_reviews.html', {
-        'sc':      sc,
-        'reviews': reviews,
-    })
+    return render(request, 'servicecentre/sc_reviews.html', {'sc': sc, 'reviews': []})
 
 
 # ─── Reports ──────────────────────────────────────────────────────────────────
@@ -614,33 +709,22 @@ def sc_order_report(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
     orders = _sc_orders(sc).select_related('customer', 'store', 'service')
-
     date_from = request.GET.get('date_from', '').strip()
     date_to   = request.GET.get('date_to', '').strip()
     status    = request.GET.get('status', '').strip()
-
-    if date_from:
-        orders = orders.filter(created_at__date__gte=date_from)
-    if date_to:
-        orders = orders.filter(created_at__date__lte=date_to)
-    if status:
-        orders = orders.filter(order_status=status)
-
+    if date_from: orders = orders.filter(created_at__date__gte=date_from)
+    if date_to:   orders = orders.filter(created_at__date__lte=date_to)
+    if status:    orders = orders.filter(order_status=status)
     orders = orders.order_by('-created_at')
-
     context = {
-        'sc':           sc,
-        'orders':       orders,
+        'sc': sc, 'orders': orders,
         'total_revenue': orders.aggregate(s=Sum('total_amount'))['s'] or 0,
-        'total_count':  orders.count(),
-        'delivered':    orders.filter(order_status='Delivered').count(),
-        'pending':      orders.filter(order_status='Pending').count(),
-        'cancelled':    orders.filter(order_status='Cancelled').count(),
-        'date_from':    date_from,
-        'date_to':      date_to,
-        'status':       status,
+        'total_count':   orders.count(),
+        'delivered':     orders.filter(order_status='Delivered').count(),
+        'pending':       orders.filter(order_status='Pending').count(),
+        'cancelled':     orders.filter(order_status='Cancelled').count(),
+        'date_from': date_from, 'date_to': date_to, 'status': status,
     }
     return render(request, 'servicecentre/sc_order_report.html', context)
 
@@ -650,35 +734,23 @@ def sc_customer_report(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
     stores = _sc_stores(sc)
-
     customers = (
         Customer_db.objects
         .filter(store__in=stores)
-        .annotate(
-            order_count=Count('orders'),
-            total_spent=Sum('orders__total_amount'),
-        )
+        .annotate(order_count=Count('orders'), total_spent=Sum('orders__total_amount'))
         .order_by('-total_spent')
     )
-
     date_from = request.GET.get('date_from', '').strip()
     date_to   = request.GET.get('date_to', '').strip()
-
-    if date_from:
-        customers = customers.filter(created_at__date__gte=date_from)
-    if date_to:
-        customers = customers.filter(created_at__date__lte=date_to)
-    repeat_customers = customers.filter(order_count__gt=1).count()
+    if date_from: customers = customers.filter(created_at__date__gte=date_from)
+    if date_to:   customers = customers.filter(created_at__date__lte=date_to)
     context = {
-        'sc':              sc,
-        'customers':       customers,
-        'total_customers': customers.count(),
-        'total_revenue':   customers.aggregate(s=Sum('total_spent'))['s'] or 0,
-        'date_from':       date_from,
-        'date_to':         date_to,
-        'repeat_customers': repeat_customers,
+        'sc': sc, 'customers': customers,
+        'total_customers':  customers.count(),
+        'total_revenue':    customers.aggregate(s=Sum('total_spent'))['s'] or 0,
+        'repeat_customers': customers.filter(order_count__gt=1).count(),
+        'date_from': date_from, 'date_to': date_to,
     }
     return render(request, 'servicecentre/sc_customer_report.html', context)
 
@@ -688,40 +760,23 @@ def sc_product_report(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
     stores = _sc_stores(sc)
-
-    # Group by product type + service to simulate a product-level sales report
     items = (
         ServiceOrder_db.objects
         .filter(store__in=stores)
-        .values(
-            'product_type',
-            'service__service_name',
-            'service__category__category_name',
-        )
-        .annotate(
-            total_qty=Count('id'),
-            total_revenue=Sum('total_amount'),
-        )
+        .values('product_type', 'service__service_name', 'service__category__category_name')
+        .annotate(total_qty=Count('id'), total_revenue=Sum('total_amount'))
         .order_by('-total_revenue')
     )
-
     date_from = request.GET.get('date_from', '').strip()
     date_to   = request.GET.get('date_to', '').strip()
-
-    if date_from:
-        items = items.filter(created_at__date__gte=date_from)
-    if date_to:
-        items = items.filter(created_at__date__lte=date_to)
-
+    if date_from: items = items.filter(created_at__date__gte=date_from)
+    if date_to:   items = items.filter(created_at__date__lte=date_to)
     context = {
-        'sc':          sc,
-        'items':       items,
+        'sc': sc, 'items': items,
         'grand_total': items.aggregate(s=Sum('total_revenue'))['s'] or 0,
         'grand_qty':   items.aggregate(q=Sum('total_qty'))['q'] or 0,
-        'date_from':   date_from,
-        'date_to':     date_to,
+        'date_from': date_from, 'date_to': date_to,
     }
     return render(request, 'servicecentre/sc_product_report.html', context)
 
@@ -733,9 +788,6 @@ def sc_profile(request):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
-    success = False
-    error   = None
 
     if request.method == 'POST':
         action = request.POST.get('action', 'profile')
@@ -749,7 +801,7 @@ def sc_profile(request):
             sc.address             = request.POST.get('address',             sc.address or '').strip()
             sc.save()
             request.session['sc_name'] = sc.service_centre_name or sc.service_centre_code
-            success = True
+            messages.success(request, 'Profile updated successfully.')
 
         elif action == 'password':
             current = request.POST.get('current_password', '').strip()
@@ -757,18 +809,16 @@ def sc_profile(request):
             confirm = request.POST.get('confirm_password', '').strip()
 
             if sc.password != current:
-                error = 'Current password is incorrect.'
+                messages.error(request, 'Current password is incorrect.')
             elif new_pw != confirm:
-                error = 'New passwords do not match.'
+                messages.error(request, 'New passwords do not match.')
             elif len(new_pw) < 6:
-                error = 'Password must be at least 6 characters.'
+                messages.error(request, 'Password must be at least 6 characters.')
             else:
                 sc.password = new_pw
                 sc.save()
-                success = True
+                messages.success(request, 'Password changed successfully.')
 
-    return render(request, 'servicecentre/sc_profile.html', {
-        'sc':      sc,
-        'success': success,
-        'error':   error,
-    })
+        return redirect('sc_profile')
+
+    return render(request, 'servicecentre/sc_profile.html', {'sc': sc})

@@ -1,0 +1,298 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="flex-grow-1">
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'store_home' %}" class="text-decoration-none text-muted">STORE</a></li>
+            <li class="breadcrumb-item active fw-bold">ANALYTICS</li>
+        </ul>
+        <h1 class="page-header mb-0">Analytics <small class="fs-6 text-muted">stats & performance</small></h1>
+    </div>
+
+    <div class="dropdown">
+        <a href="#" class="btn btn-white border-0 shadow-sm bg-white" data-bs-toggle="dropdown" style="border-radius: 6px;">
+            <i class="fa fa-fw fa-calendar ms-n1 text-primary"></i>
+            <span class="ms-1">
+                {% if current_period == 'today' %}Today
+                {% elif current_period == 'last_week' %}Last Week
+                {% elif current_period == 'last_month' %}Last Month
+                {% elif current_period == 'last_3_months' %}Last 3 Months
+                {% elif current_period == 'last_6_months' %}Last 6 Months
+                {% elif current_period == 'last_year' %}Last Year
+                {% else %}Last Week{% endif %}
+            </span>
+            <b class="caret text-muted ms-1"></b>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><a class="dropdown-item" href="?period=today">Today</a></li>
+            <li><a class="dropdown-item" href="?period=last_week">Last Week</a></li>
+            <li><a class="dropdown-item" href="?period=last_month">Last Month</a></li>
+            <li><a class="dropdown-item" href="?period=last_3_months">Last 3 Months</a></li>
+            <li><a class="dropdown-item" href="?period=last_6_months">Last 6 Months</a></li>
+            <li><a class="dropdown-item" href="?period=last_year">Last Year</a></li>
+        </ul>
+    </div>
+</div>
+
+<!-- Row 1: Sales + Orders + Order Status -->
+<div class="row">
+    <div class="col-xl-4 col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 8px;">
+            <div class="card-body">
+                <div class="fw-600 fs-12px text-muted mb-1 text-uppercase">Total Revenue</div>
+                <div class="h3 fw-700 mb-4">₹{{ total_earnings|floatformat:2 }}</div>
+                <div style="height: 220px"><canvas id="salesChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 8px;">
+            <div class="card-body">
+                <div class="fw-600 fs-12px text-muted mb-1 text-uppercase">Total Orders</div>
+                <div class="h3 fw-700 mb-4">{{ total_orders_count }}</div>
+                <div style="height: 220px"><canvas id="ordersChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 8px;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="fw-600 fs-12px text-muted text-uppercase">Order Status Breakdown</div>
+                    <div class="text-muted fs-10px">{{ current_period|title }}</div>
+                </div>
+                <div style="height: 200px;"><canvas id="statusBarChart"></canvas></div>
+                <div class="mt-4">
+                    <div class="d-flex align-items-center mb-2 fs-11px">
+                        <div class="flex-fill text-dark">Pending</div>
+                        <div class="fw-700 text-warning">{{ pending_count }}</div>
+                    </div>
+                    <div class="d-flex align-items-center mb-2 fs-11px">
+                        <div class="flex-fill text-dark">Processing</div>
+                        <div class="fw-700 text-primary">{{ processing_count }}</div>
+                    </div>
+                    <div class="d-flex align-items-center mb-2 fs-11px">
+                        <div class="flex-fill text-dark">Ready</div>
+                        <div class="fw-700 text-info">{{ ready_count }}</div>
+                    </div>
+                    <div class="d-flex align-items-center mb-2 fs-11px">
+                        <div class="flex-fill text-dark">Delivered</div>
+                        <div class="fw-700 text-success">{{ delivered_count }}</div>
+                    </div>
+                    <div class="d-flex align-items-center fs-11px">
+                        <div class="flex-fill text-dark">Cancelled</div>
+                        <div class="fw-700 text-danger">{{ cancelled_count }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Top Customers + Top Services + Store vs Collection Point -->
+<div class="row">
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 8px;">
+            <div class="card-body">
+                <div class="fw-600 fs-12px mb-3 text-muted text-uppercase">Top Customers</div>
+                <div style="height: 200px;"><canvas id="customerDonutChart"></canvas></div>
+                <div class="mt-4">
+                    {% for customer in top_customers|slice:":5" %}
+                    <div class="d-flex align-items-center mb-2 fs-11px">
+                        <div class="flex-fill text-dark text-truncate">{{ customer.customer__customer_name }}</div>
+                        <div class="fw-700 text-dark">₹{{ customer.total_spent|floatformat:0 }}</div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted fs-12px text-center py-2">No data for this period.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 8px;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="fw-600 fs-12px text-muted text-uppercase">Top Services</div>
+                    <div class="text-muted fs-10px">{{ current_period|title }}</div>
+                </div>
+                <div style="height: 200px;"><canvas id="serviceBarChart"></canvas></div>
+                <div class="mt-4">
+                    {% for item in top_services|slice:":5" %}
+                    <div class="d-flex align-items-center mb-2 fs-11px">
+                        <div class="flex-fill text-dark text-truncate pe-2">{{ item.service__service_name|capfirst }}</div>
+                        <div class="fw-700 text-dark">{{ item.order_count }} orders</div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted fs-12px text-center py-2">No data for this period.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 8px;">
+            <div class="card-body">
+                <div class="fw-600 fs-12px mb-3 text-muted text-uppercase">Store vs Collection Point Orders</div>
+                <div style="height: 200px;"><canvas id="orderTypeDonutChart"></canvas></div>
+                <div class="mt-4">
+                    <div class="d-flex align-items-center mb-2 fs-11px">
+                        <div class="flex-fill text-dark">Store Orders</div>
+                        <div class="fw-700 text-primary">{{ store_orders_count }}</div>
+                    </div>
+                    <div class="d-flex align-items-center fs-11px">
+                        <div class="flex-fill text-dark">Collection Point Orders</div>
+                        <div class="fw-700 text-info">{{ kiosk_orders_count }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: New Customers Over Time (full width) -->
+<div class="row">
+    <div class="col-xl-12 mb-4">
+        <div class="card border-0 shadow-sm h-100" style="border-radius: 8px;">
+            <div class="card-body">
+                <div class="fw-600 fs-12px mb-3 text-muted text-uppercase">New Customers Over Time</div>
+                <div style="height: 220px;"><canvas id="customersChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const gridColor   = '#eff2f5';
+    const labelColor  = '#8a92a6';
+    const studioTeal  = 'rgba(0, 172, 172, 1)';
+    const studioBlue  = 'rgba(52, 143, 226, 1)';
+    const donutPalette = ['#5b5ce2', '#22c5e2', '#1abc9c', '#f1c40f', '#fb5597'];
+
+    const lineScales = {
+        y: {
+            beginAtZero: true,
+            grid: { color: gridColor, drawBorder: false },
+            ticks: { font: { size: 10 }, color: labelColor }
+        },
+        x: {
+            grid: { display: true, color: gridColor, drawBorder: false },
+            ticks: { font: { size: 10 }, color: labelColor }
+        }
+    };
+
+    function renderLine(id, labels, data, color) {
+        const ctx = document.getElementById(id).getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+        gradient.addColorStop(0,   color.replace('1)', '0.5)'));
+        gradient.addColorStop(0.5, color.replace('1)', '0.2)'));
+        gradient.addColorStop(1,   color.replace('1)', '0.05)'));
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    borderColor: color,
+                    backgroundColor: gradient,
+                    fill: 'start',
+                    tension: 0.4,
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointBorderColor: color
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: lineScales
+            }
+        });
+    }
+
+    function renderBar(id, labels, data, color) {
+        new Chart(document.getElementById(id).getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: color,
+                    borderRadius: 4,
+                    barThickness: 20
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: true } },
+                scales: {
+                    y: lineScales.y,
+                    x: { display: false, grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    function renderDonut(id, labels, data, palette) {
+        new Chart(document.getElementById(id).getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    backgroundColor: palette,
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                cutout: '82%',
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    // ── Line charts ──────────────────────────────────────────────────────
+    renderLine('salesChart',    {{ chart_dates_json|safe }}, {{ chart_totals_json|safe }},   studioTeal);
+    renderLine('ordersChart',   {{ chart_dates_json|safe }}, {{ order_data_json|safe }},     studioBlue);
+    renderLine('customersChart',{{ chart_dates_json|safe }}, {{ customer_data_json|safe }},  studioTeal);
+
+    // ── Bar charts ───────────────────────────────────────────────────────
+    renderBar('statusBarChart',
+        {{ status_labels_json|safe }},
+        {{ status_values_json|safe }},
+        ['#f59e0b','#3b82f6','#06b6d4','#10b981','#ef4444']
+    );
+    renderBar('serviceBarChart',
+        {{ service_labels_json|safe }},
+        {{ service_values_json|safe }},
+        studioBlue
+    );
+
+    // ── Donut charts ─────────────────────────────────────────────────────
+    renderDonut('customerDonutChart',
+        {{ top_customer_labels_json|safe }},
+        {{ top_customer_values_json|safe }},
+        donutPalette
+    );
+    renderDonut('orderTypeDonutChart',
+        ['Store', 'Collection Point'],
+        [{{ store_orders_count }}, {{ kiosk_orders_count }}],
+        ['#3b82f6', '#22c5e2']
+    );
+});
+</script>
+
+{% endblock %}

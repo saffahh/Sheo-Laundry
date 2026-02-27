@@ -3,255 +3,416 @@
 
 {% block content %}
 
-<style>
-    .stat-card {
-        border: none;
-        border-radius: 12px;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        overflow: hidden;
-    }
-    .stat-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 24px rgba(0,0,0,0.12) !important;
-    }
-    .bg-gradient-blue   { background: linear-gradient(135deg, #1e3a8a, #3b82f6); }
-    .bg-gradient-orange { background: linear-gradient(135deg, #c2410c, #fb923c); }
-    .bg-gradient-teal   { background: linear-gradient(135deg, #0f766e, #2dd4bf); }
-    .bg-gradient-indigo { background: linear-gradient(135deg, #4338ca, #818cf8); }
-
-    .icon-wrap {
-        width: 48px; height: 48px;
-        border-radius: 10px;
-        background: rgba(255,255,255,0.18);
-        display: flex; align-items: center; justify-content: center;
-    }
-
-    .welcome-card {
-        background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 60%, #38bdf8 100%);
-        border-radius: 16px;
-        border: none;
-        color: white;
-    }
-
-    .order-row:hover { background: #f8fafc; }
-
-    .badge-status {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 4px 10px;
-        border-radius: 20px;
-    }
-
-    .section-title {
-        font-size: 15px;
-        font-weight: 700;
-        color: #1e293b;
-        letter-spacing: 0.3px;
-    }
-
-    .quick-action {
-        border: 1.5px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px 16px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        text-decoration: none;
-        color: #1e293b;
-        font-weight: 600;
-        font-size: 14px;
-        transition: all 0.2s;
-        background: white;
-    }
-    .quick-action:hover {
-        border-color: #3b82f6;
-        color: #2563eb;
-        background: #eff6ff;
-        transform: translateX(3px);
-    }
-    .quick-action .qa-icon {
-        width: 36px; height: 36px;
-        border-radius: 8px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 16px;
-        flex-shrink: 0;
-    }
-</style>
-
-<div class="p-3">
-
-    <!-- Welcome Banner -->
-    <div class="card welcome-card mb-4 p-4">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-            <div>
-                <h4 class="fw-bold mb-1 text-white">
-                    Good day, {{ request.session.owner_name|default:"Store Owner" }} 👋
-                </h4>
-                <p class="mb-0 text-white text-opacity-75">
-                    Welcome back to <strong>{{ request.session.store_name|default:"your store" }}</strong>. Here's what's happening today.
-                </p>
-            </div>
-            <a href="{}" class="btn btn-light fw-bold px-4" style="border-radius: 8px;">
-                <i class="fa fa-plus me-2 text-primary"></i> New Order
-            </a>
-        </div>
+<div class="d-flex align-items-center justify-content-between mb-4 mt-3">
+    <div>
+        <h1 class="page-header mb-0">
+            Hi, {{ store.owner_full_name|default:"Owner" }}. 
+        </h1>
+        <p class="text-muted mb-0">Manage your <strong>{{ store.store_name|default:"store" }}</strong> operations.</p>
     </div>
-
-    <!-- Stat Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-xl-3">
-            <div class="card stat-card bg-gradient-blue shadow-sm p-3">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="icon-wrap"><i class="fa fa-shopping-bag text-white"></i></div>
-                    <span class="text-white text-opacity-75 fs-12px">Today</span>
-                </div>
-                <h3 class="text-white fw-bold mb-0">{{ total_orders|default:"0" }}</h3>
-                <div class="text-white text-opacity-75 fs-13px">Total Orders</div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="card stat-card bg-gradient-orange shadow-sm p-3">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="icon-wrap"><i class="fa fa-clock text-white"></i></div>
-                    <span class="text-white text-opacity-75 fs-12px">Pending</span>
-                </div>
-                <h3 class="text-white fw-bold mb-0">{{ pending_orders|default:"0" }}</h3>
-                <div class="text-white text-opacity-75 fs-13px">Pending Orders</div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="card stat-card bg-gradient-teal shadow-sm p-3">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="icon-wrap"><i class="fa fa-users text-white"></i></div>
-                    <span class="text-white text-opacity-75 fs-12px">All time</span>
-                </div>
-                <h3 class="text-white fw-bold mb-0">{{ total_customers|default:"0" }}</h3>
-                <div class="text-white text-opacity-75 fs-13px">Total Customers</div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="card stat-card bg-gradient-indigo shadow-sm p-3">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="icon-wrap"><i class="fa fa-rupee-sign text-white"></i></div>
-                    <span class="text-white text-opacity-75 fs-12px">This month</span>
-                </div>
-                <h3 class="text-white fw-bold mb-0">₹{{ total_revenue|default:"0.00" }}</h3>
-                <div class="text-white text-opacity-75 fs-13px">Total Revenue</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Recent Orders + Quick Actions -->
-    <div class="row g-3">
-
-        <!-- Recent Orders -->
-        <div class="col-xl-8">
-            <div class="card border-0 shadow-sm" style="border-radius: 12px;">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <span class="section-title">Recent Orders</span>
-                        <a href="{}" class="btn btn-sm btn-light fw-600 fs-13px">View All</a>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0 fs-13px">
-                            <thead>
-                                <tr class="text-muted text-uppercase" style="font-size: 11px; letter-spacing: 0.5px;">
-                                    <th class="border-0 ps-0">Order ID</th>
-                                    <th class="border-0">Customer</th>
-                                    <th class="border-0">Date</th>
-                                    <th class="border-0 text-end">Amount</th>
-                                    <th class="border-0 text-center">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for order in recent_orders %}
-                                <tr class="order-row">
-                                    <td class="ps-0 fw-bold text-primary">#{{ order.order_id }}</td>
-                                    <td>{{ order.customer_name|default:"—" }}</td>
-                                    <td class="text-muted">{{ order.date|date:"d M, Y"|default:"—" }}</td>
-                                    <td class="text-end fw-bold">₹{{ order.total|default:"0.00" }}</td>
-                                    <td class="text-center">
-                                        {% if order.status == 'Delivered' %}
-                                            <span class="badge-status bg-success bg-opacity-10 text-success">Delivered</span>
-                                        {% elif order.status == 'Processing' %}
-                                            <span class="badge-status bg-warning bg-opacity-10 text-warning">Processing</span>
-                                        {% elif order.status == 'Pending' %}
-                                            <span class="badge-status bg-secondary bg-opacity-10 text-secondary">Pending</span>
-                                        {% else %}
-                                            <span class="badge-status bg-light text-muted">{{ order.status|default:"—" }}</span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="5" class="text-center py-5 text-muted">
-                                        <i class="fa fa-inbox fa-2x mb-2 d-block opacity-25"></i>
-                                        No orders yet.
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Quick Actions -->
-        <div class="col-xl-4">
-            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
-                <div class="card-body">
-                    <span class="section-title d-block mb-3">Quick Actions</span>
-                    <div class="d-flex flex-column gap-2">
-
-                        <a href="{}" class="quick-action">
-                            <div class="qa-icon bg-primary bg-opacity-10">
-                                <i class="fa fa-plus text-primary"></i>
-                            </div>
-                            Place New Order
-                        </a>
-
-                        <a href="{}" class="quick-action">
-                            <div class="qa-icon bg-orange bg-opacity-10" style="background: #fff3e0;">
-                                <i class="fa fa-list text-warning"></i>
-                            </div>
-                            View Store Orders
-                        </a>
-
-                        <a href="{}" class="quick-action">
-                            <div class="qa-icon" style="background: #e0f7fa;">
-                                <i class="fa fa-users text-info"></i>
-                            </div>
-                            Manage Customers
-                        </a>
-
-                        <a href="{}" class="quick-action">
-                            <div class="qa-icon" style="background: #ede9fe;">
-                                <i class="fa fa-boxes-stacked" style="color: #6d28d9;"></i>
-                            </div>
-                            Browse Products
-                        </a>
-
-                        <a href="{}" class="quick-action">
-                            <div class="qa-icon" style="background: #ecfdf5;">
-                                <i class="fa fa-warehouse" style="color: #059669;"></i>
-                            </div>
-                            Check Stock
-                        </a>
-
-                        <a href="{}" class="quick-action">
-                            <div class="qa-icon" style="background: #fff1f2;">
-                                <i class="fa fa-file-invoice-dollar" style="color: #e11d48;"></i>
-                            </div>
-                            Order Reports
-                        </a>
-
-                    </div>
-                </div>
-            </div>
-        </div>
-
+    <div>
+        <a href="{% url 'store_scan' %}" class="btn btn-outline-primary d-flex align-items-center px-4 py-2 fw-bold" style="border-radius: 4px; letter-spacing: 0.5px;">
+            <i class="fa fa-plus-circle me-2"></i> PLACE ORDER
+        </a>
     </div>
 </div>
+
+<div class="row">
+    <div class="col-xl-6 mb-3">
+        <div class="card h-100 overflow-hidden">
+            <div class="card-img-overlay d-block d-lg-none bg-blue rounded"></div>
+            <div class="card-img-overlay d-none d-md-block bg-blue rounded mb-n1 mx-n1" 
+                 style="background-image: url({% static 'sc/images/wave-bg.png' %}); background-position: right bottom; background-repeat: no-repeat; background-size: 100%;"></div>
+            
+            <div class="card-img-overlay d-none d-md-block bottom-0 top-auto">
+                <div class="row">
+                    <div class="col-md-8 col-xl-6"></div>
+                    <div class="col-md-4 col-xl-6 mb-n2">
+                        <img src="{% static 'sc/images/dashboard.svg' %}" alt="" class="d-block ms-n3 mb-5" style="max-height: 310px">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body position-relative text-white text-opacity-70">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="d-flex">
+                            <div class="me-auto">
+                                <h5 class="text-white text-opacity-80 mb-3">Today's Earnings</h5>
+                                <h3 class="text-white mt-n1 mb-1">₹{{ total_earnings|floatformat:2 }}</h3>
+                            </div>
+                        </div>
+                        
+                        <hr class="bg-white bg-opacity-75 mt-3 mb-3">
+                        
+                        <div class="row">
+                            <div class="col-6 col-lg-5">
+                                <div class="mt-1">
+                                    <i class="fa fa-fw fa-shopping-bag fs-28px text-black text-opacity-50"></i>
+                                </div>
+                                <div class="mt-1">
+                                    <div class="fs-12px">Store Sales</div>
+                                    <div class="fw-600 text-white">₹{{ store_sales|floatformat:2 }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-lg-5">
+                                <div class="mt-1">
+                                    <i class="fa fa-fw fa-retweet fs-28px text-black text-opacity-50"></i>
+                                </div>
+                                <div class="mt-1">
+                                    <div class="fs-12px">Collection Point Sales</div>
+                                    <div class="fw-600 text-white">₹{{ kiosk_sales|floatformat:2 }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6">
+        <div class="row">
+            <div class="col-sm-6">
+                <div class="card mb-3 overflow-hidden fs-13px border-0 bg-gradient-custom-orange" style="min-height: 199px;">
+                    <div class="card-img-overlay mb-n4 me-n4 d-flex" style="bottom: 0; top: auto;">
+                        <div class="ms-auto mb-n3" style="opacity: 0.25;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="105" height="105" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                        </div>
+                    </div>
+                    <div class="card-body position-relative">
+                        <h5 class="text-white text-opacity-80 mb-3 fs-16px">New Orders</h5>
+                        <h3 class="text-white mt-n1">{{ new_orders_count }}</h3>
+                        <div class="progress bg-black bg-opacity-30 mb-2" style="height: 6px">
+                            <div class="progress-bar progress-bar-striped bg-white" style="width: 60%"></div>
+                        </div>
+                        <div class="text-white text-opacity-80 mb-4">
+                            Pending orders awaiting<br>processing
+                        </div>
+                        <div><a href="{% url 'store_order_report' %}?order_status=Pending" class="text-white d-flex align-items-center text-decoration-none">View report <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i></a></div>
+                    </div>
+                </div>
+
+                <div class="card mb-3 overflow-hidden fs-13px border-0 bg-gradient-custom-teal" style="min-height: 199px;">
+                    <div class="card-img-overlay mb-n4 me-n4 d-flex" style="bottom: 0; top: auto;">
+                        <div class="ms-auto mb-n3" style="opacity: 0.25;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="105" height="105" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </div>
+                    </div>
+                    <div class="card-body position-relative">
+                        <h5 class="text-white text-opacity-80 mb-3 fs-16px">Completed Orders</h5>
+                        <h3 class="text-white mt-n1">{{ completed_orders_count }}</h3>
+                        <div class="progress bg-black bg-opacity-30 mb-2" style="height: 6px">
+                            <div class="progress-bar progress-bar-striped bg-white" style="width: 80%"></div>
+                        </div>
+                        <div class="text-white text-opacity-80 mb-4"><i class="fa fa-check-circle"></i> Fulfillment Rate <br>Keep it up!</div>
+                        <div><a href="{% url 'store_order_report' %}?order_status=Delivered" class="text-white d-flex align-items-center text-decoration-none">View report <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i></a></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6">
+                <div class="card mb-3 overflow-hidden fs-13px border-0 bg-gradient-custom-pink" style="min-height: 199px;">
+                    <div class="card-img-overlay mb-n4 me-n4 d-flex" style="bottom: 0; top: auto;">
+                        <div class="ms-auto mb-n3" style="opacity: 0.25;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="105" height="105" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                    </div>
+                    <div class="card-body position-relative">
+                        <h5 class="text-white text-opacity-80 mb-3 fs-16px">Processing Orders</h5>
+                        <h3 class="text-white mt-n1">{{ processing_orders_count|default:"0" }}</h3>
+                        <div class="progress bg-black bg-opacity-30 mb-2" style="height: 6px">
+                            <div class="progress-bar progress-bar-striped bg-white" style="width: 35%"></div>
+                        </div>
+                        <div class="text-white text-opacity-80 mb-4">Items currently <br>being prepared</div>
+                        <div><a href="{% url 'store_order_report' %}?order_status=Processing" class="text-white d-flex align-items-center text-decoration-none">View report <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i></a></div>
+                    </div>
+                </div>
+
+                <div class="card mb-3 overflow-hidden fs-13px border-0 bg-gradient-custom-indigo" style="min-height: 199px;">
+                    <div class="card-img-overlay mb-n4 me-n4 d-flex" style="bottom: 0; top: auto;">
+                        <div class="ms-auto mb-n3" style="opacity: 0.25;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="105" height="105" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.27 6.96 8.73 5.04 8.73-5.04"/><path d="M12 22.08V12"/></svg>
+                        </div>
+                    </div>
+                    <div class="card-body position-relative">
+                        <h5 class="text-white text-opacity-80 mb-3 fs-16px">Total Orders</h5>
+                        <h3 class="text-white mt-n1">{{ total_orders_count }}</h3>
+                        <div class="progress bg-black bg-opacity-30 mb-2" style="height: 6px">
+                            <div class="progress-bar progress-bar-striped bg-white" style="width: 100%"></div>
+                        </div>
+                        <div class="text-white text-opacity-80 mb-4">All orders <br>store + collection point</div>
+                        <div><a href="{% url 'all_orders' %}" class="text-white d-flex align-items-center text-decoration-none">View all <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i></a></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-6">
+        <div class="row">
+            <div class="col-sm-6 mb-3 d-flex flex-column">
+                <div class="card mb-3 flex-1">
+                    <div class="card-body">
+                        <div class="d-flex mb-3">
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1">Active Customers</h5>
+                                <div class="fs-12px text-muted">Status-based activity</div>
+                            </div>
+                            <a href="javascript:location.reload();" class="text-secondary">
+                                <i class="fa fa-redo"></i>
+                            </a>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h3 class="mb-1">{{ total_customers }}</h3>
+                                <div class="text-info fw-600 fs-13px">
+                                    {{ active_pc }}% of total base
+                                </div>
+                            </div>
+                            <div class="w-50px h-50px bg-info bg-opacity-20 rounded-circle d-flex align-items-center justify-content-center">
+                                <i class="fa fa-user-check fa-lg text-info"></i>
+                            </div>
+                        </div>
+                        <div class="progress mt-3" style="height: 6px;">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: {{ active_pc }}%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex mb-3">
+                            <div class="flex-grow-1">
+                                <h5 class="mb-1">Collection Points</h5>
+                                <div>Assigned collection points in this store</div>
+                            </div>
+                            <i class="fa fa-microchip text-secondary"></i>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 text-center border-end">
+                                <div class="w-50px h-50px bg-primary bg-opacity-20 rounded-circle d-flex align-items-center justify-content-center mb-2 ms-auto me-auto">
+                                    <i class="fa fa-desktop fa-lg text-primary"></i>
+                                </div>
+                                <div class="fw-600 text-body">{{ total_kiosks }}</div>
+                                <div class="fs-13px text-muted">Total Points</div>
+                            </div>
+                            <div class="col-6 text-center">
+                                <div class="w-50px h-50px bg-success bg-opacity-20 rounded-circle d-flex align-items-center justify-content-center mb-2 ms-auto me-auto">
+                                    <i class="fa fa-check-circle fa-lg text-success"></i>
+                                </div>
+                                <div class="fw-600 text-body">{{ active_kiosks }}</div>
+                                <div class="fs-13px text-muted">Active Now</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="mb-1">Orders</h5>
+                        <div class="fs-13px mb-3">Store Orders vs. Collection Point Orders</div>
+                        
+                        <div class="mb-4">
+                            <h3 class="mb-1">{{ total_orders_count }}</h3>
+                            <div class="fs-13px text-muted">Total Orders Received</div>
+                        </div>
+
+                        <div class="progress mb-4" style="height: 12px;">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ store_pct }}%"></div>
+                            <div class="progress-bar bg-info"    role="progressbar" style="width: {{ kiosk_pct }}%"></div>
+                        </div>
+
+                        <div class="fs-13px">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="flex-grow-1">
+                                    <i class="fa fa-circle fs-9px fa-fw text-primary me-2"></i> Store Orders
+                                    <small class="text-muted ms-1">({{ store_orders_count }})</small>
+                                </div>
+                                <div class="fw-600 text-body">{{ store_pct }}%</div>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="flex-grow-1">
+                                    <i class="fa fa-circle fs-9px fa-fw text-info me-2"></i> Collection Point Orders
+                                    <small class="text-muted ms-1">({{ kiosk_orders_count }})</small>
+                                </div>
+                                <div class="fw-600 text-body">{{ kiosk_pct }}%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-6 mb-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="mb-1">Sales Analytics</h5>
+                <div id="apexSalesChart"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Orders -->
+    <div class="col-xl-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1 fw-bold">Recent Orders</h5>
+                        <div class="fs-13px text-muted">Latest 5 orders</div>
+                    </div>
+                    <a href="{% url 'store_orders' %}" class="text-decoration-none btn btn-sm btn-light">View All</a>
+                </div>
+                <div class="table-responsive flex-grow-1">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr class="small text-muted text-uppercase">
+                                <th class="border-top-0 ps-0">Order ID</th>
+                                <th class="border-top-0">Customer</th>
+                                <th class="border-top-0 text-end">Total</th>
+                                <th class="border-top-0 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="fs-13px">
+                            {% for order in latest_transactions %}
+                            <tr>
+                                <td class="ps-0">
+                                    <a href="{% url 'store_order_detail' order.order_id %}" class="fw-bold text-primary text-decoration-none">
+                                        #{{ order.order_id }}
+                                    </a>
+                                    <div class="fs-11px text-muted">{{ order.created_at|date:"d M" }}</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark text-truncate" style="max-width: 120px;">{{ order.customer.customer_name }}</div>
+                                </td>
+                                <td class="text-end">
+                                    <div class="fw-bold">₹{{ order.total_amount|floatformat:2 }}</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge border
+                                        {% if order.order_status == 'Delivered' %}border-success text-success bg-success-subtle
+                                        {% elif order.order_status == 'Processing' %}border-warning text-warning bg-warning-subtle
+                                        {% elif order.order_status == 'Ready' %}border-info text-info bg-info-subtle
+                                        {% elif order.order_status == 'Cancelled' %}border-danger text-danger bg-danger-subtle
+                                        {% else %}border-secondary text-secondary bg-light{% endif %} rounded-1 px-2">
+                                        {{ order.order_status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">No transactions found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Overview -->
+    <div class="col-xl-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Payment Overview</h5>
+
+                <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                    <div class="w-40px h-40px bg-success bg-opacity-15 rounded-circle d-flex align-items-center justify-content-center me-3">
+                        <i class="fa fa-check-circle text-success"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-600">Fully Paid</div>
+                        <div class="fs-12px text-muted">{{ paid_orders_count }} orders</div>
+                    </div>
+                    <div class="fw-bold text-success">₹{{ paid_revenue|floatformat:2 }}</div>
+                </div>
+
+                <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                    <div class="w-40px h-40px bg-primary bg-opacity-15 rounded-circle d-flex align-items-center justify-content-center me-3">
+                        <i class="fa fa-coins text-primary"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-600">Advance Paid</div>
+                        <div class="fs-12px text-muted">{{ advance_orders_count }} orders</div>
+                    </div>
+                    <div class="fw-bold text-primary">₹{{ advance_revenue|floatformat:2 }}</div>
+                </div>
+
+                <div class="d-flex align-items-center mb-3">
+                    <div class="w-40px h-40px bg-danger bg-opacity-15 rounded-circle d-flex align-items-center justify-content-center me-3">
+                        <i class="fa fa-clock text-danger"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-600">Pending Payment</div>
+                        <div class="fs-12px text-muted">{{ pending_payment_count }} orders</div>
+                    </div>
+                    <div class="fw-bold text-danger">₹{{ pending_revenue|floatformat:2 }}</div>
+                </div>
+
+                <div class="progress mt-3" style="height: 8px; border-radius: 99px;">
+                    <div class="progress-bar bg-success" style="width: {{ paid_pct }}%"></div>
+                    <div class="progress-bar bg-primary" style="width: {{ advance_pct }}%"></div>
+                    <div class="progress-bar bg-danger"  style="width: {{ pending_pct }}%"></div>
+                </div>
+                <div class="d-flex justify-content-between mt-2 fs-11px text-muted">
+                    <span><i class="fa fa-circle text-success me-1" style="font-size:8px;"></i>Paid {{ paid_pct }}%</span>
+                    <span><i class="fa fa-circle text-primary me-1" style="font-size:8px;"></i>Advance {{ advance_pct }}%</span>
+                    <span><i class="fa fa-circle text-danger me-1" style="font-size:8px;"></i>Pending {{ pending_pct }}%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-success-subtle { background-color: rgba(25, 135, 84, 0.1) !important; }
+    .bg-danger-subtle  { background-color: rgba(220, 53, 69, 0.1) !important; }
+    .bg-info-subtle    { background-color: rgba(13, 202, 240, 0.1) !important; }
+    .bg-warning-subtle { background-color: rgba(255, 193, 7, 0.1) !important; }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var chartLabels = {{ chart_dates_json|safe }};
+        var chartSeries = {{ chart_totals_json|safe }};
+
+        var options = {
+            series: [{ name: 'Total Sales', data: chartSeries }],
+            chart: {
+                type: 'area', height: 300,
+                toolbar: { show: false }, zoom: { enabled: false }
+            },
+            dataLabels: { enabled: false },
+            stroke: { curve: 'smooth', width: 2 },
+            colors: ['#007bff'],
+            fill: {
+                type: 'gradient',
+                gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.1, stops: [0, 90, 100] }
+            },
+            xaxis: {
+                categories: chartLabels,
+                axisBorder: { show: false }, axisTicks: { show: false }
+            },
+            yaxis: {
+                labels: { formatter: function(value) { return "₹" + value; } }
+            },
+            tooltip: {
+                y: { formatter: function(value) { return "₹" + value.toFixed(2); } }
+            }
+        };
+
+        new ApexCharts(document.querySelector("#apexSalesChart"), options).render();
+    });
+</script>
 
 {% endblock %}

@@ -3,12 +3,41 @@
 {% block title %}Profile{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-4 px-4">
 
-    <div class="mb-4">
-        <h4 class="mb-0 fw-bold">Profile</h4>
-        <small class="text-muted">Manage your service centre profile</small>
+{% if messages %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+
+
+    
+    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="#">SETTINGS</a></li>
+            <li class="breadcrumb-item active">PROFILE</li>
+        </ul>
+        <h1 class="page-header mb-0">Profile</h1>
     </div>
+    <div class="ms-auto">
+        <div id="exportButtons" class="d-flex"></div>
+    </div>
+</div>
 
     <div class="row g-4">
 
@@ -30,8 +59,10 @@
             </div>
         </div>
 
-        <!-- Edit Form -->
+        <!-- Edit Forms -->
         <div class="col-lg-8">
+
+            <!-- Profile Form -->
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white">
                     <h6 class="mb-0 fw-bold">Edit Profile</h6>
@@ -39,6 +70,7 @@
                 <div class="card-body">
                     <form method="POST">
                         {% csrf_token %}
+                        <input type="hidden" name="action" value="profile">
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Service Centre Name</label>
@@ -82,8 +114,9 @@
                     <h6 class="mb-0 fw-bold">Change Password</h6>
                 </div>
                 <div class="card-body">
-                    <form method="POST" action="#">
+                    <form method="POST">
                         {% csrf_token %}
+                        <input type="hidden" name="action" value="password">
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label">Current Password</label>
@@ -104,8 +137,8 @@
                     </form>
                 </div>
             </div>
-        </div>
 
+        </div>
     </div>
 </div>
 {% endblock %}

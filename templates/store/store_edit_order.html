@@ -91,7 +91,7 @@
     #summary-services-list .svc-name  { color: #374151; font-weight: 500; }
     #summary-services-list .svc-price { color: #2563eb; font-weight: 600; }
 
-    /* ── Media styles ── */
+    /* Media */
     .media-section-label {
         font-size: 11px; font-weight: 700; text-transform: uppercase;
         letter-spacing: 0.6px; color: #94a3b8; margin-bottom: 8px;
@@ -106,55 +106,42 @@
     .upload-zone-text { font-size: 14px; font-weight: 600; color: #374151; }
     .upload-zone-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
     .upload-zone-hint span {
-        display: inline-block; margin: 2px 3px;
-        background: #e2e8f0; border-radius: 4px;
-        padding: 1px 7px; font-size: 11px; color: #64748b;
+        display: inline-block; margin: 2px 3px; background: #e2e8f0;
+        border-radius: 4px; padding: 1px 7px; font-size: 11px; color: #64748b;
     }
-
     .media-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-        gap: 10px;
-        margin-top: 12px;
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 10px; margin-top: 12px;
     }
-
-    /* Existing media */
     .existing-media-item {
         position: relative; border-radius: 10px; overflow: hidden;
-        background: #f1f5f9; aspect-ratio: 1;
-        border: 2px solid #e2e8f0; transition: border-color 0.2s;
+        background: #f1f5f9; aspect-ratio: 1; border: 2px solid #e2e8f0;
     }
     .existing-media-item img,
     .existing-media-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .existing-media-item .media-type-badge {
-        position: absolute; bottom: 5px; left: 5px;
-        background: rgba(0,0,0,0.55); color: white;
-        font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
+        position: absolute; bottom: 5px; left: 5px; background: rgba(0,0,0,0.55);
+        color: white; font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
     }
     .existing-media-item .video-play {
-        position: absolute; inset: 0;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 24px; color: rgba(255,255,255,0.85); pointer-events: none;
+        position: absolute; inset: 0; display: flex; align-items: center;
+        justify-content: center; font-size: 24px; color: rgba(255,255,255,0.85); pointer-events: none;
     }
     .existing-media-item .delete-overlay {
-        position: absolute; inset: 0;
-        background: rgba(239,68,68,0.75);
+        position: absolute; inset: 0; background: rgba(239,68,68,0.75);
         display: flex; align-items: center; justify-content: center;
         opacity: 0; transition: opacity 0.2s; border-radius: 8px;
     }
     .existing-media-item.marked-delete .delete-overlay { opacity: 1; }
-    .existing-media-item.marked-delete              { border-color: #ef4444; }
+    .existing-media-item.marked-delete { border-color: #ef4444; }
     .existing-media-item .delete-overlay i { color: white; font-size: 22px; }
     .existing-media-item .toggle-delete-btn {
-        position: absolute; top: 5px; right: 5px;
-        width: 22px; height: 22px; border-radius: 50%;
-        border: none; font-size: 11px; cursor: pointer; z-index: 3;
+        position: absolute; top: 5px; right: 5px; width: 22px; height: 22px;
+        border-radius: 50%; border: none; font-size: 11px; cursor: pointer; z-index: 3;
         display: flex; align-items: center; justify-content: center;
     }
     .existing-media-item:not(.marked-delete) .toggle-delete-btn { background: rgba(239,68,68,0.85); color: white; }
-    .existing-media-item.marked-delete .toggle-delete-btn       { background: white; color: #374151; }
-
-    /* New preview items */
+    .existing-media-item.marked-delete .toggle-delete-btn { background: white; color: #374151; }
     .preview-item {
         position: relative; border-radius: 10px; overflow: hidden;
         background: #f1f5f9; aspect-ratio: 1; border: 1.5px solid #e2e8f0;
@@ -162,27 +149,61 @@
     .preview-item img,
     .preview-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .preview-item .preview-remove {
-        position: absolute; top: 5px; right: 5px;
-        width: 22px; height: 22px; border-radius: 50%;
-        background: rgba(239,68,68,0.9); color: white;
+        position: absolute; top: 5px; right: 5px; width: 22px; height: 22px;
+        border-radius: 50%; background: rgba(239,68,68,0.9); color: white;
         border: none; font-size: 11px; cursor: pointer;
         display: flex; align-items: center; justify-content: center; z-index: 2;
     }
     .preview-item .preview-type-badge {
-        position: absolute; bottom: 5px; left: 5px;
-        background: rgba(0,0,0,0.55); color: white;
-        font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
+        position: absolute; bottom: 5px; left: 5px; background: rgba(0,0,0,0.55);
+        color: white; font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
     }
     .preview-item .video-play-icon {
-        position: absolute; inset: 0;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 24px; color: rgba(255,255,255,0.85); pointer-events: none;
+        position: absolute; inset: 0; display: flex; align-items: center;
+        justify-content: center; font-size: 24px; color: rgba(255,255,255,0.85); pointer-events: none;
     }
+
+    /* Payment */
+    .payment-summary-box {
+        background: #f8fafc; border-radius: 10px;
+        padding: 14px 16px; border: 1.5px solid #e2e8f0; margin-bottom: 16px;
+    }
+    .payment-summary-box .ps-row {
+        display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0;
+    }
+    .payment-summary-box .ps-row .ps-label { color: #94a3b8; }
+    .payment-summary-box .ps-row .ps-value { font-weight: 600; color: #1e293b; }
+
+    .pay-method-tab {
+        flex: 1; padding: 12px 14px; border-radius: 10px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .pay-method-tab i { display: block; font-size: 22px; margin-bottom: 5px; }
+    .pay-method-tab.active.cash { border-color: #16a34a; background: #f0fdf4; color: #16a34a; }
+    .pay-method-tab.active.upi  { border-color: #7c3aed; background: #f5f3ff; color: #7c3aed; }
+
+    .pay-amount-tab {
+        flex: 1; padding: 10px; border-radius: 8px;
+        border: 2px solid #e2e8f0; background: #f8fafc;
+        font-size: 13px; font-weight: 600; color: #64748b;
+        cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .pay-amount-tab.active { border-color: #3b82f6; background: #eff6ff; color: #2563eb; }
+
+    #pay-status-indicator {
+        display: none; padding: 10px 14px; border-radius: 8px;
+        font-size: 13px; font-weight: 600; margin-top: 12px;
+        align-items: center; gap: 8px;
+    }
+    #pay-status-indicator.success { display:flex; background:#f0fdf4; color:#16a34a; border:1.5px solid #86efac; }
+    #pay-status-indicator.error   { display:flex; background:#fef2f2; color:#dc2626; border:1.5px solid #fca5a5; }
+    #pay-status-indicator.loading { display:flex; background:#eff6ff; color:#2563eb; border:1.5px solid #bfdbfe; }
 </style>
 
 <div class="p-3">
 
-    <!-- Header -->
     <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
         <div>
             <ul class="breadcrumb mb-1">
@@ -210,7 +231,11 @@
     <form method="POST" action="{% url 'store_edit_order' order.order_id %}"
           id="editForm" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
-        <input type="hidden" name="delivery_type" id="input_delivery_type" value="{{ order.delivery_type }}">
+        <input type="hidden" name="delivery_type"      id="input_delivery_type" value="{{ order.delivery_type }}">
+        <input type="hidden" name="payment_action"     id="payment_action"      value="">
+        <input type="hidden" name="new_advance_amount" id="new_advance_amount"  value="0">
+        <input type="hidden" name="payment_done"       id="payment_done"        value="0">
+        <input type="hidden" name="razorpay_payment_id" id="rz_payment_id"     value="">
 
         <div class="row g-3">
             <div class="col-xl-8">
@@ -222,13 +247,12 @@
                         <div class="col-md-6">
                             <label class="form-label">Full Name <span class="text-danger">*</span></label>
                             <input type="text" name="customer_name" id="field-name" class="form-control"
-                                   placeholder="e.g. John Doe" required
-                                   value="{{ order.customer.customer_name }}">
+                                   required value="{{ order.customer.customer_name }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Phone Number <span class="text-danger">*</span></label>
                             <input type="tel" name="phone" id="field-phone" class="form-control"
-                                   placeholder="10-digit number" required maxlength="10"
+                                   required maxlength="10"
                                    oninput="this.value=this.value.replace(/\D/g,'').slice(0,10); validatePhone(this)"
                                    value="{{ order.customer.phone }}">
                             <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
@@ -236,7 +260,6 @@
                         <div class="col-md-6">
                             <label class="form-label">Email</label>
                             <input type="email" name="email" class="form-control"
-                                   placeholder="e.g. john@email.com"
                                    oninput="validateEmail(this)"
                                    value="{{ order.customer.email|default:'' }}">
                             <div class="invalid-feedback">Please enter a valid email address.</div>
@@ -244,7 +267,6 @@
                         <div class="col-md-6">
                             <label class="form-label">Address</label>
                             <input type="text" name="address" class="form-control"
-                                   placeholder="Customer address"
                                    value="{{ order.customer.address|default:'' }}">
                         </div>
                     </div>
@@ -269,25 +291,21 @@
                         <div class="col-md-6">
                             <label class="form-label">Brand</label>
                             <input type="text" name="product_brand" class="form-control"
-                                   placeholder="e.g. Nike, Adidas"
                                    value="{{ order.product_brand|default:'' }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Model</label>
                             <input type="text" name="product_model" class="form-control"
-                                   placeholder="e.g. Air Max 90"
                                    value="{{ order.product_model|default:'' }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Color</label>
                             <input type="text" name="product_color" class="form-control"
-                                   placeholder="e.g. White, Black"
                                    value="{{ order.product_color|default:'' }}">
                         </div>
                         <div class="col-12">
                             <label class="form-label">Condition / Notes</label>
-                            <textarea name="product_condition" class="form-control" rows="2"
-                                      placeholder="Describe the current condition...">{{ order.product_condition|default:'' }}</textarea>
+                            <textarea name="product_condition" class="form-control" rows="2">{{ order.product_condition|default:'' }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -296,19 +314,13 @@
                 <div class="form-section">
                     <div class="form-section-title">
                         <i class="fa fa-images"></i> Product Photos & Videos
-                        <span class="ms-auto fw-400 text-muted"
-                              style="font-size:12px; text-transform:none; letter-spacing:0;">
+                        <span class="ms-auto fw-400 text-muted" style="font-size:12px; text-transform:none; letter-spacing:0;">
                             {% with total=order.media.count %}
                                 {% if total %}{{ total }} file{{ total|pluralize }} saved{% else %}None saved{% endif %}
                             {% endwith %}
                         </span>
                     </div>
-                    <p class="text-muted mb-3" style="font-size:12px;">
-                        <i class="fa fa-info-circle me-1 text-primary"></i>
-                        Mark existing files for deletion or upload new ones below.
-                    </p>
 
-                    <!-- Existing saved media -->
                     {% if order.media.all %}
                     <div class="mb-4">
                         <div class="media-section-label">
@@ -326,51 +338,34 @@
                                     <video src="{{ media.file.url }}" muted></video>
                                     <div class="video-play"><i class="fa fa-play-circle"></i></div>
                                 {% endif %}
-                                <span class="media-type-badge">
-                                    {% if media.is_photo %}Photo{% else %}Video{% endif %}
-                                </span>
-                                <button type="button" class="toggle-delete-btn"
-                                        onclick="toggleDelete({{ media.id }})">&times;</button>
-                                <div class="delete-overlay">
-                                    <i class="fa fa-trash-alt"></i>
-                                </div>
+                                <span class="media-type-badge">{% if media.is_photo %}Photo{% else %}Video{% endif %}</span>
+                                <button type="button" class="toggle-delete-btn" onclick="toggleDelete({{ media.id }})">&times;</button>
+                                <div class="delete-overlay"><i class="fa fa-trash-alt"></i></div>
                             </div>
                             {% endfor %}
                         </div>
-                        <div id="delete-count-hint"
-                             style="font-size:12px; color:#ef4444; margin-top:8px; display:none;">
+                        <div id="delete-count-hint" style="font-size:12px; color:#ef4444; margin-top:8px; display:none;">
                             <i class="fa fa-exclamation-circle me-1"></i>
                             <span id="delete-count-text"></span> will be permanently deleted on save.
                         </div>
                     </div>
                     {% endif %}
 
-                    <!-- Add new media -->
-                    <div class="media-section-label">
-                        <i class="fa fa-plus me-1"></i> Add New Media
-                    </div>
+                    <div class="media-section-label"><i class="fa fa-plus me-1"></i> Add New Media</div>
                     <div class="upload-zone" id="uploadZone"
                          onclick="document.getElementById('mediaPickerInput').click()">
                         <input type="file" id="mediaPickerInput" style="display:none;"
-                               accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo"
-                               multiple>
+                               accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo" multiple>
                         <div class="upload-zone-icon"><i class="fa fa-cloud-upload-alt"></i></div>
                         <div class="upload-zone-text">Click to upload or drag &amp; drop</div>
                         <div class="upload-zone-hint">
                             <span>JPG</span><span>PNG</span><span>WEBP</span>
                             <span>MP4</span><span>MOV</span><span>AVI</span>
                         </div>
-                        <div class="upload-zone-hint mt-1" style="color:#94a3b8;">
-                            Max: 10 MB / photo &bull; 100 MB / video
-                        </div>
                     </div>
-
-                    <!-- One hidden input per new file appended here -->
                     <div id="hidden-file-inputs"></div>
-
                     <div class="media-grid" id="new-preview-grid"></div>
-                    <div id="new-media-count"
-                         style="font-size:12px; color:#64748b; margin-top:8px; display:none;"></div>
+                    <div id="new-media-count" style="font-size:12px; color:#64748b; margin-top:8px; display:none;"></div>
                 </div>
 
                 <!-- ── SERVICE SELECTION ── -->
@@ -379,10 +374,6 @@
                         <i class="fa fa-concierge-bell"></i> Select Services
                         <span class="ms-auto badge bg-primary" id="service-count-badge" style="display:none;"></span>
                     </div>
-                    <p class="text-muted mb-3" style="font-size:12px;">
-                        <i class="fa fa-info-circle me-1"></i> You can select multiple services for this order.
-                    </p>
-
                     {% if services %}
                     <div class="row g-2">
                         {% for service in services %}
@@ -405,15 +396,12 @@
                         {% endfor %}
                     </div>
                     {% endif %}
-
                     <div class="service-error" id="service-error">
                         <i class="fa fa-exclamation-circle me-1"></i> Please select at least one service.
                     </div>
-
                     <div class="mt-3">
                         <label class="form-label">Special Instructions</label>
-                        <textarea name="special_instructions" class="form-control" rows="2"
-                                  placeholder="Any special requests...">{{ order.special_instructions|default:'' }}</textarea>
+                        <textarea name="special_instructions" class="form-control" rows="2">{{ order.special_instructions|default:'' }}</textarea>
                     </div>
                 </div>
 
@@ -433,15 +421,151 @@
                     <div class="mb-3">
                         <label class="form-label">City <span class="text-danger">*</span></label>
                         <input type="text" name="delivery_city" id="delivery_city" class="form-control"
-                               placeholder="e.g. Mumbai" required
-                               value="{{ order.delivery_city|default:'' }}">
+                               required value="{{ order.delivery_city|default:'' }}">
                     </div>
                     <div id="home-address-section"
                          style="display:{% if order.delivery_type == 'home' %}block{% else %}none{% endif %};">
                         <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
-                        <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2"
-                                  placeholder="Full delivery address...">{{ order.delivery_address|default:'' }}</textarea>
+                        <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2">{{ order.delivery_address|default:'' }}</textarea>
                     </div>
+                </div>
+
+                <!-- ── PAYMENT SECTION ── -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fa fa-credit-card"></i> Payment
+                        <span class="ms-auto">
+                            {% if order.payment_status == 'Paid' %}
+                                <span class="badge bg-success bg-opacity-10 text-success px-2 py-1"
+                                      style="font-size:11px; text-transform:none; letter-spacing:0;">
+                                    <i class="fa fa-check me-1"></i> Fully Paid
+                                </span>
+                            {% elif order.payment_status == 'Advance' %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1"
+                                      style="font-size:11px; text-transform:none; letter-spacing:0;">
+                                    <i class="fa fa-clock me-1"></i> Partial Payment
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1"
+                                      style="font-size:11px; text-transform:none; letter-spacing:0;">
+                                    <i class="fa fa-times me-1"></i> Unpaid
+                                </span>
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <!-- Payment Summary -->
+                    <div class="payment-summary-box">
+                        <div class="ps-row">
+                            <span class="ps-label">Order Total</span>
+                            <span class="ps-value">₹{{ order.total_amount|floatformat:2 }}</span>
+                        </div>
+                        <div class="ps-row">
+                            <span class="ps-label">Amount Paid</span>
+                            <span class="ps-value text-success">₹{{ order.amount_paid|floatformat:2 }}</span>
+                        </div>
+                        {% if order.payment_status == 'Advance' %}
+                        <div class="ps-row">
+                            <span class="ps-label">Advance Recorded</span>
+                            <span class="ps-value text-warning">₹{{ order.advance_amount|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        <hr style="border-color:#e2e8f0; margin:8px 0;">
+                        <div class="ps-row">
+                            <span class="ps-label fw-bold" style="color:#374151; font-size:14px;">Balance Due</span>
+                            <span class="ps-value" style="font-size:16px;
+                                {% if order.balance_due > 0 %}color:#dc2626;{% else %}color:#16a34a;{% endif %}">
+                                ₹{{ order.balance_due|floatformat:2 }}
+                            </span>
+                        </div>
+                    </div>
+
+                    {% if order.payment_status != 'Paid' %}
+
+                        <!-- Payment Method -->
+                        <div style="font-size:12px; font-weight:700; text-transform:uppercase;
+                                    letter-spacing:0.6px; color:#94a3b8; margin-bottom:10px;">
+                            Payment Method
+                        </div>
+                        <div style="display:flex; gap:10px; margin-bottom:16px;">
+                            <div class="pay-method-tab cash active" id="tab-cash" onclick="setPayMethod('cash')">
+                                <i class="fa fa-money-bill-wave"></i> Cash
+                            </div>
+                            <div class="pay-method-tab upi" id="tab-upi" onclick="setPayMethod('upi')">
+                                <i class="fa fa-mobile-alt"></i> UPI / Card
+                                <div style="font-size:10px; margin-top:4px; opacity:0.8;">via Razorpay</div>
+                            </div>
+                        </div>
+
+                        <!-- Full / Advance -->
+                        <div style="font-size:12px; font-weight:700; text-transform:uppercase;
+                                    letter-spacing:0.6px; color:#94a3b8; margin-bottom:10px;">
+                            Payment Amount
+                        </div>
+                        <div style="display:flex; gap:10px; margin-bottom:16px;">
+                            <div class="pay-amount-tab active" id="amt-full" onclick="setPayAmount('full')">
+                                <i class="fa fa-check-circle me-1"></i>
+                                Full Balance
+                                <div style="font-size:11px; font-weight:500; margin-top:2px; color:#94a3b8;">
+                                    ₹{{ order.balance_due|floatformat:2 }}
+                                </div>
+                            </div>
+                            {% if order.payment_status == 'Pending' %}
+                            <div class="pay-amount-tab" id="amt-advance" onclick="setPayAmount('advance')">
+                                <i class="fa fa-hand-holding-usd me-1"></i>
+                                Advance Only
+                                <div style="font-size:11px; font-weight:500; margin-top:2px; color:#94a3b8;">
+                                    Custom amount
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Advance input -->
+                        <div id="advance-input-wrap" style="display:none; margin-bottom:16px;">
+                            <label class="form-label">Advance Amount (₹) <span class="text-danger">*</span></label>
+                            <input type="number" id="advance_field" class="form-control"
+                                   placeholder="Enter advance amount" min="1" step="0.01"
+                                   oninput="document.getElementById('new_advance_amount').value=this.value">
+                            <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
+                                Remaining balance will be collected later.
+                            </div>
+                        </div>
+
+                        <!-- Paying now box -->
+                        <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:10px;
+                                    padding:12px 16px; margin-bottom:14px;">
+                            <div style="display:flex; justify-content:space-between; font-size:13px;">
+                                <span style="color:#94a3b8;">Paying Now</span>
+                                <span style="font-weight:700; color:#2563eb; font-size:16px;" id="paying-now-amount">
+                                    ₹{{ order.balance_due|floatformat:2 }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Payment status indicator -->
+                        <div id="pay-status-indicator"></div>
+
+                        <!-- Pay / Record button -->
+                        <button type="button" id="pay-btn"
+                                class="btn btn-success w-100 fw-bold py-2 mt-2"
+                                style="border-radius:8px; font-size:15px;"
+                                onclick="initiatePayment()">
+                            <i class="fa fa-lock me-2"></i>
+                            <span id="pay-btn-text">Record Cash Payment</span>
+                        </button>
+
+                        <div style="font-size:12px; color:#94a3b8; text-align:center; margin-top:8px;">
+                            <i class="fa fa-info-circle me-1"></i>
+                            Click "Save Changes" after recording payment to finalise.
+                        </div>
+
+                    {% else %}
+                        <div style="text-align:center; padding:16px; color:#16a34a; font-size:13px; font-weight:600;">
+                            <i class="fa fa-check-circle fa-2x d-block mb-2"></i>
+                            This order is fully paid. No action needed.
+                        </div>
+                    {% endif %}
                 </div>
 
             </div>
@@ -469,23 +593,19 @@
                 <!-- Order Summary -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
-
                     <div id="summary-services-section" style="display:none; margin-bottom:10px;">
                         <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;
                                     text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
                         <ul id="summary-services-list"></ul>
                     </div>
-
                     <div class="summary-row" id="no-service-row">
                         <span class="label">Services</span>
                         <span class="value">— None selected</span>
                     </div>
-
                     <div class="summary-row mt-1">
                         <span class="label">Services Total</span>
                         <span class="value" id="summary-price">₹0.00</span>
                     </div>
-
                     <div class="summary-row align-items-center mt-2">
                         <span class="label">Delivery Charge (₹)</span>
                         <div style="width:110px;">
@@ -496,12 +616,10 @@
                                    oninput="updateTotal()">
                         </div>
                     </div>
-
                     <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
                         <span class="label">New Media</span>
                         <span class="value text-success" id="media-summary-count"></span>
                     </div>
-
                     <div class="summary-total">
                         <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
                         <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
@@ -523,8 +641,9 @@
     </form>
 </div>
 
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
 <script>
-// ─── Service data ─────────────────────────────────────────────────────────────
 const serviceData = {
     {% for service in services %}
     "{{ service.id }}": {
@@ -535,9 +654,19 @@ const serviceData = {
     {% endfor %}
 };
 
-let selectedServicePrice = 0;
+const RAZORPAY_KEY  = "{{ razorpay_key }}";
+const ORDER_ID      = "{{ order.order_id }}";
+const BALANCE_DUE   = {{ order.balance_due|default:0 }};
+const CUSTOMER_NAME = "{{ order.customer.customer_name|escapejs }}";
+const CUSTOMER_PHONE = "{{ order.customer.phone }}";
+const CUSTOMER_EMAIL = "{{ order.customer.email|default:''|escapejs }}";
 
-// ─── Service Selection ─────────────────────────────────────────────────────────
+let selectedServicePrice = 0;
+let payMethod    = 'cash';   // cash | upi
+let payAmountType = 'full';  // full | advance
+let paymentDone  = false;
+
+// ─── Service Selection ────────────────────────────────────────────────────────
 function updateSummary() {
     const checked  = document.querySelectorAll('input[name="service_id"]:checked');
     const listEl   = document.getElementById('summary-services-list');
@@ -548,7 +677,7 @@ function updateSummary() {
     listEl.innerHTML = '';
     selectedServicePrice = 0;
 
-    if (checked.length === 0) {
+    if (!checked.length) {
         svcSect.style.display  = 'none';
         noSvcRow.style.display = 'flex';
         badge.style.display    = 'none';
@@ -585,7 +714,7 @@ document.querySelectorAll('input[name="service_id"]').forEach(cb => {
 
 document.addEventListener('DOMContentLoaded', () => updateSummary());
 
-// ─── Existing media: mark / unmark for deletion ───────────────────────────────
+// ─── Existing media delete ────────────────────────────────────────────────────
 const markedForDelete = new Set();
 
 function toggleDelete(mediaId) {
@@ -604,107 +733,77 @@ function toggleDelete(mediaId) {
         markedForDelete.add(mediaId);
         item.classList.add('marked-delete');
         btn.innerHTML = '<i class="fa fa-undo" style="font-size:10px;"></i>';
-        const input   = document.createElement('input');
-        input.type    = 'hidden';
-        input.name    = 'delete_media';
-        input.value   = mediaId;
-        input.id      = inputId;
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = 'delete_media';
+        input.value = mediaId; input.id = inputId;
         form.appendChild(input);
     }
 
-    const hint      = document.getElementById('delete-count-hint');
-    const countText = document.getElementById('delete-count-text');
+    const hint = document.getElementById('delete-count-hint');
+    const txt  = document.getElementById('delete-count-text');
     if (markedForDelete.size > 0) {
-        hint.style.display    = 'block';
-        countText.textContent = markedForDelete.size + ' file' + (markedForDelete.size > 1 ? 's' : '');
+        hint.style.display = 'block';
+        txt.textContent    = markedForDelete.size + ' file' + (markedForDelete.size > 1 ? 's' : '');
     } else {
         hint.style.display = 'none';
     }
 }
 
-// ─── NEW MEDIA UPLOAD (reliable per-file hidden inputs) ───────────────────────
-let newMediaFiles = [];
-
+// ─── New media upload ─────────────────────────────────────────────────────────
+let newMediaFiles    = [];
 const pickerInput    = document.getElementById('mediaPickerInput');
 const previewGrid    = document.getElementById('new-preview-grid');
 const uploadZone     = document.getElementById('uploadZone');
 const hiddenInputsEl = document.getElementById('hidden-file-inputs');
+const imageTypes     = ['image/jpeg', 'image/png', 'image/webp'];
+const videoTypes     = ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
 
-const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const videoTypes = ['video/mp4', 'video/quicktime', 'video/x-msvideo'];
-
-pickerInput.addEventListener('change', function () {
-    handleFiles(Array.from(this.files));
-    this.value = '';
-});
-
-uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+pickerInput.addEventListener('change', function () { handleFiles(Array.from(this.files)); this.value = ''; });
+uploadZone.addEventListener('dragover',  e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
 uploadZone.addEventListener('dragleave', ()  => uploadZone.classList.remove('drag-over'));
-uploadZone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    uploadZone.classList.remove('drag-over');
+uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('drag-over');
     handleFiles(Array.from(e.dataTransfer.files));
 });
 
 function handleFiles(files) {
     files.forEach(file => {
-        const isImage = imageTypes.includes(file.type);
-        const isVideo = videoTypes.includes(file.type);
-
-        if (!isImage && !isVideo) { alert(`"${file.name}" is not a supported type.`); return; }
-
+        const isImage    = imageTypes.includes(file.type);
+        const isVideo    = videoTypes.includes(file.type);
+        if (!isImage && !isVideo) { alert(`"${file.name}" not supported.`); return; }
         const photoCount = newMediaFiles.filter(m => m.type === 'photo').length;
         const videoCount = newMediaFiles.filter(m => m.type === 'video').length;
+        if (isImage && photoCount >= 10) { alert('Max 10 photos.'); return; }
+        if (isVideo && videoCount >= 3)  { alert('Max 3 videos.'); return; }
+        if (isImage && file.size > 10*1024*1024)  { alert(`"${file.name}" > 10 MB.`); return; }
+        if (isVideo && file.size > 100*1024*1024) { alert(`"${file.name}" > 100 MB.`); return; }
 
-        if (isImage && photoCount >= 10)  { alert('Maximum 10 photos allowed.'); return; }
-        if (isVideo && videoCount >= 3)   { alert('Maximum 3 videos allowed.'); return; }
-        if (isImage && file.size > 10  * 1024 * 1024) { alert(`"${file.name}" exceeds 10 MB limit.`); return; }
-        if (isVideo && file.size > 100 * 1024 * 1024) { alert(`"${file.name}" exceeds 100 MB limit.`); return; }
-
-        const id   = Date.now() + Math.random();
-        const url  = URL.createObjectURL(file);
-        const type = isImage ? 'photo' : 'video';
-
-        // Create one hidden input per file — set immediately (reliable)
-        const dt    = new DataTransfer();
-        dt.items.add(file);
+        const id    = Date.now() + Math.random();
+        const url   = URL.createObjectURL(file);
+        const type  = isImage ? 'photo' : 'video';
+        const dt    = new DataTransfer(); dt.items.add(file);
         const input = document.createElement('input');
-        input.type  = 'file';
-        input.name  = 'product_media';
-        input.style.display = 'none';
+        input.type = 'file'; input.name = 'product_media'; input.style.display = 'none';
         input.files = dt.files;
         hiddenInputsEl.appendChild(input);
-
         newMediaFiles.push({ id, file, url, type, inputEl: input });
         renderPreview({ id, url, type });
     });
-
     updateMediaSummary();
 }
 
 function renderPreview({ id, url, type }) {
     const item = document.createElement('div');
-    item.className  = 'preview-item';
-    item.dataset.id = id;
-
-    if (type === 'photo') {
-        item.innerHTML = `
-            <img src="${url}" alt="preview">
-            <button type="button" class="preview-remove" onclick="removeNew(${id})">&times;</button>
-            <span class="preview-type-badge">Photo</span>`;
-    } else {
-        item.innerHTML = `
-            <video src="${url}" muted></video>
-            <div class="video-play-icon"><i class="fa fa-play-circle"></i></div>
-            <button type="button" class="preview-remove" onclick="removeNew(${id})">&times;</button>
-            <span class="preview-type-badge">Video</span>`;
-    }
+    item.className = 'preview-item'; item.dataset.id = id;
+    item.innerHTML = type === 'photo'
+        ? `<img src="${url}"><button type="button" class="preview-remove" onclick="removeNew(${id})">&times;</button><span class="preview-type-badge">Photo</span>`
+        : `<video src="${url}" muted></video><div class="video-play-icon"><i class="fa fa-play-circle"></i></div><button type="button" class="preview-remove" onclick="removeNew(${id})">&times;</button><span class="preview-type-badge">Video</span>`;
     previewGrid.appendChild(item);
 }
 
 function removeNew(id) {
-    const entry = newMediaFiles.find(m => m.id === id);
-    if (entry) entry.inputEl.remove();
+    const e = newMediaFiles.find(m => m.id === id);
+    if (e) e.inputEl.remove();
     newMediaFiles = newMediaFiles.filter(m => m.id !== id);
     const el = previewGrid.querySelector(`[data-id="${id}"]`);
     if (el) el.remove();
@@ -718,60 +817,18 @@ function updateMediaSummary() {
     const countEl    = document.getElementById('new-media-count');
     const row        = document.getElementById('media-summary-row');
     const cnt        = document.getElementById('media-summary-count');
-
-    if (total === 0) {
-        countEl.style.display = 'none';
-        row.style.display     = 'none';
-        return;
-    }
-
-    let parts = [];
+    if (!total) { countEl.style.display = 'none'; row.style.display = 'none'; return; }
+    const parts = [];
     if (photoCount) parts.push(`${photoCount} photo${photoCount > 1 ? 's' : ''}`);
     if (videoCount) parts.push(`${videoCount} video${videoCount > 1 ? 's' : ''}`);
     const label = parts.join(', ');
-
     countEl.style.display = 'block';
     countEl.innerHTML     = `<i class="fa fa-plus-circle me-1 text-success"></i> ${label} ready to upload`;
     row.style.display     = 'flex';
     cnt.textContent       = label;
 }
 
-// ─── Auto delivery date ───────────────────────────────────────────────────────
-function autoSetDeliveryDate(estimatedTime) {
-    const pickupInput = document.getElementById('pickup_date');
-    if (!pickupInput.value) return;
-    if (!estimatedTime) {
-        const checked = document.querySelector('input[name="service_id"]:checked');
-        if (checked) estimatedTime = serviceData[checked.value]?.time;
-    }
-    if (!estimatedTime) return;
-
-    let days = 0;
-    const dayMatch  = estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i);
-    const hourMatch = estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
-    if (dayMatch) {
-        days = dayMatch[2]
-            ? Math.ceil((parseInt(dayMatch[1]) + parseInt(dayMatch[2])) / 2)
-            : parseInt(dayMatch[1]);
-    } else if (hourMatch) {
-        const h = hourMatch[2]
-            ? Math.ceil((parseInt(hourMatch[1]) + parseInt(hourMatch[2])) / 2)
-            : parseInt(hourMatch[1]);
-        days = Math.ceil(h / 24);
-    }
-    if (days > 0) {
-        const pickup = new Date(pickupInput.value);
-        pickup.setDate(pickup.getDate() + days);
-        document.getElementById('delivery_date').value = pickup.toISOString().split('T')[0];
-        document.getElementById('delivery-date-hint').innerText = `Auto-set: ${estimatedTime}`;
-    }
-}
-
-document.getElementById('delivery_date').addEventListener('input', () => {
-    document.getElementById('delivery-date-hint').innerText = 'Manually set';
-});
-
-// ─── Delivery type ─────────────────────────────────────────────────────────────
+// ─── Delivery ─────────────────────────────────────────────────────────────────
 function setDelivery(type) {
     document.getElementById('input_delivery_type').value = type;
     document.getElementById('delivery-store').classList.toggle('active', type === 'store');
@@ -786,6 +843,201 @@ function updateTotal() {
     document.getElementById('summary-total').innerText = '₹' + (selectedServicePrice + charge).toFixed(2);
 }
 
+// ─── Auto delivery date ───────────────────────────────────────────────────────
+function autoSetDeliveryDate(estimatedTime) {
+    const pickupInput = document.getElementById('pickup_date');
+    if (!pickupInput.value) return;
+    if (!estimatedTime) {
+        const checked = document.querySelector('input[name="service_id"]:checked');
+        if (checked) estimatedTime = serviceData[checked.value]?.time;
+    }
+    if (!estimatedTime) return;
+    let days = 0;
+    const dm = estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i);
+    const hm = estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
+    if (dm) days = dm[2] ? Math.ceil((parseInt(dm[1]) + parseInt(dm[2])) / 2) : parseInt(dm[1]);
+    else if (hm) { const h = hm[2] ? Math.ceil((parseInt(hm[1]) + parseInt(hm[2])) / 2) : parseInt(hm[1]); days = Math.ceil(h / 24); }
+    if (days > 0) {
+        const pickup = new Date(pickupInput.value);
+        pickup.setDate(pickup.getDate() + days);
+        document.getElementById('delivery_date').value = pickup.toISOString().split('T')[0];
+        document.getElementById('delivery-date-hint').innerText = `Auto-set: ${estimatedTime}`;
+    }
+}
+
+document.getElementById('delivery_date').addEventListener('input', () => {
+    document.getElementById('delivery-date-hint').innerText = 'Manually set';
+});
+
+// ─── Payment ──────────────────────────────────────────────────────────────────
+function setPayMethod(method) {
+    payMethod = method;
+    document.getElementById('tab-cash').classList.toggle('active', method === 'cash');
+    document.getElementById('tab-upi').classList.toggle('active',  method === 'upi');
+    updatePayBtn();
+    resetPayStatus();
+}
+
+function setPayAmount(type) {
+    payAmountType = type;
+    document.getElementById('amt-full').classList.toggle('active',    type === 'full');
+    document.getElementById('amt-advance') && document.getElementById('amt-advance').classList.toggle('active', type === 'advance');
+    const wrap = document.getElementById('advance-input-wrap');
+    if (wrap) wrap.style.display = type === 'advance' ? 'block' : 'none';
+    updatePayingNow();
+    updatePayBtn();
+    resetPayStatus();
+}
+
+function updatePayingNow() {
+    const el = document.getElementById('paying-now-amount');
+    if (!el) return;
+    if (payAmountType === 'full') {
+        el.innerText = '₹' + BALANCE_DUE.toFixed(2);
+    } else {
+        const adv = parseFloat(document.getElementById('advance_field')?.value) || 0;
+        el.innerText = '₹' + adv.toFixed(2);
+    }
+}
+
+document.getElementById('advance_field')?.addEventListener('input', updatePayingNow);
+
+function updatePayBtn() {
+    const btn = document.getElementById('pay-btn');
+    const txt = document.getElementById('pay-btn-text');
+    if (!btn) return;
+    if (payMethod === 'cash') {
+        btn.className = 'btn btn-success w-100 fw-bold py-2 mt-2';
+        btn.style.cssText = 'border-radius:8px; font-size:15px;';
+        txt.innerText = payAmountType === 'full' ? 'Record Cash Payment (Full)' : 'Record Cash Advance';
+    } else {
+        btn.className = 'btn w-100 fw-bold py-2 mt-2';
+        btn.style.cssText = 'border-radius:8px; font-size:15px; background:#7c3aed; color:white; border:none;';
+        txt.innerText = payAmountType === 'full' ? 'Pay via Razorpay (Full)' : 'Pay Advance via Razorpay';
+    }
+}
+
+function showPayStatus(type, msg) {
+    const el = document.getElementById('pay-status-indicator');
+    const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', loading: 'fa-spinner fa-spin' };
+    el.className = type;
+    el.style.display = 'flex';
+    el.innerHTML = `<i class="fa ${icons[type]} me-2"></i> ${msg}`;
+}
+
+function resetPayStatus() {
+    const el = document.getElementById('pay-status-indicator');
+    if (el) { el.className = ''; el.style.display = 'none'; el.innerHTML = ''; }
+}
+
+function getCsrf() {
+    return document.querySelector('[name=csrfmiddlewaretoken]').value;
+}
+
+async function initiatePayment() {
+    let amountToPay = BALANCE_DUE;
+
+    if (payAmountType === 'advance') {
+        amountToPay = parseFloat(document.getElementById('advance_field')?.value) || 0;
+        if (amountToPay <= 0) { alert('Please enter a valid advance amount.'); return; }
+        if (amountToPay > BALANCE_DUE) { alert('Advance cannot exceed balance due of ₹' + BALANCE_DUE.toFixed(2)); return; }
+    }
+
+    if (amountToPay <= 0) { alert('No balance due.'); return; }
+
+    if (payMethod === 'cash') {
+        // ── Record cash directly ──────────────────────────────────────────────
+        document.getElementById('payment_action').value     = payAmountType === 'full' ? 'full' : 'advance';
+        document.getElementById('new_advance_amount').value = amountToPay;
+        document.getElementById('payment_done').value       = '1';
+        paymentDone = true;
+
+        document.getElementById('pay-btn').disabled = true;
+        showPayStatus('success',
+            payAmountType === 'full'
+                ? `Cash payment of ₹${amountToPay.toFixed(2)} recorded. Click "Save Changes" to finalise.`
+                : `Cash advance of ₹${amountToPay.toFixed(2)} recorded. Click "Save Changes" to finalise.`
+        );
+
+    } else {
+        // ── Razorpay UPI / Card ───────────────────────────────────────────────
+        showPayStatus('loading', 'Creating payment order...');
+        try {
+            const resp = await fetch('/store/payment/create-order/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+                body: JSON.stringify({
+                    amount:  Math.round(amountToPay * 100),
+                    receipt: ORDER_ID,
+                })
+            });
+            const rzOrder = await resp.json();
+            if (rzOrder.error) { showPayStatus('error', rzOrder.error); return; }
+
+            resetPayStatus();
+
+            const options = {
+                key:         rzOrder.key,
+                amount:      rzOrder.amount,
+                currency:    rzOrder.currency,
+                name:        'Shoe Laundry',
+                description: `Order ${ORDER_ID} — ${payAmountType === 'full' ? 'Full Payment' : 'Advance'}`,
+                order_id:    rzOrder.id,
+                prefill: {
+                    name:    CUSTOMER_NAME,
+                    contact: CUSTOMER_PHONE,
+                    email:   CUSTOMER_EMAIL,
+                },
+                theme: { color: '#7c3aed' },
+                handler: async function (response) {
+                    // ── Verify on server ──────────────────────────────────────
+                    showPayStatus('loading', 'Verifying payment...');
+                    try {
+                        const verifyResp = await fetch('/store/payment/verify/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+                            body: JSON.stringify({
+                                razorpay_order_id:   response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature:  response.razorpay_signature,
+                                order_id:            ORDER_ID,
+                                payment_type:        payAmountType,
+                                amount_paid:         amountToPay,
+                            })
+                        });
+                        const result = await verifyResp.json();
+                        if (result.success) {
+                            // Payment verified on server — now set hidden fields for form save
+                            document.getElementById('payment_action').value     = payAmountType === 'full' ? 'full' : 'advance';
+                            document.getElementById('new_advance_amount').value = amountToPay;
+                            document.getElementById('payment_done').value       = '1';
+                            document.getElementById('rz_payment_id').value      = response.razorpay_payment_id;
+                            paymentDone = true;
+                            document.getElementById('pay-btn').disabled = true;
+                            showPayStatus('success',
+                                `Payment of ₹${amountToPay.toFixed(2)} verified! Click "Save Changes" to finalise.`
+                            );
+                        } else {
+                            showPayStatus('error', 'Verification failed: ' + (result.error || 'Unknown error'));
+                        }
+                    } catch (err) {
+                        showPayStatus('error', 'Verification error: ' + err.message);
+                    }
+                },
+                modal: {
+                    ondismiss: () => showPayStatus('error', 'Payment cancelled. You can try again.')
+                }
+            };
+
+            const rzp = new Razorpay(options);
+            rzp.open();
+
+        } catch (err) {
+            showPayStatus('error', 'Failed to create payment order: ' + err.message);
+        }
+    }
+}
+
 // ─── Validation ────────────────────────────────────────────────────────────────
 function validatePhone(input) {
     const val = input.value.replace(/\D/g, '');
@@ -795,7 +1047,7 @@ function validatePhone(input) {
 
 function validateEmail(input) {
     const val = input.value.trim();
-    if (!val) { input.classList.remove('is-valid','is-invalid'); return true; }
+    if (!val) { input.classList.remove('is-valid', 'is-invalid'); return true; }
     const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
     input.classList.toggle('is-valid', ok);
     input.classList.toggle('is-invalid', !ok);
@@ -806,7 +1058,7 @@ document.getElementById('editForm').addEventListener('submit', function (e) {
     let valid = true;
 
     const phone = document.getElementById('field-phone');
-    if (phone.value.replace(/\D/g,'').length !== 10) {
+    if (phone.value.replace(/\D/g, '').length !== 10) {
         phone.classList.add('is-invalid'); valid = false;
     }
 
@@ -826,8 +1078,12 @@ document.getElementById('editForm').addEventListener('submit', function (e) {
         }
     }
 
-    if (!valid) e.preventDefault();
+    if (!valid) { e.preventDefault(); return; }
 });
+
+// Init
+updatePayBtn();
+setPayMethod('cash');
 </script>
 
 {% endblock %}

@@ -49,7 +49,10 @@
                                     <i class="fa fa-shop text-muted small"></i>
                                 </div>
                                 <div>
-                                    <div class="text-primary fw-semibold">{{ store.store_name }}</div>
+                                    {% comment %} <div class="text-primary fw-semibold">{{ store.store_name }}</div> {% endcomment %}
+                                    <a href="{% url 'sc_store_detail' store.pk %}" class="text-primary fw-semibold text-decoration-none">
+    {{ store.store_name }}
+</a>
                                     <div class="small text-muted">{{ store.store_code }}</div>
                                 </div>
                             </div>

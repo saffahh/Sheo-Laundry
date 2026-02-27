@@ -7,6 +7,7 @@ urlpatterns = [
     path('home/', views.store_home, name='store_home'),
     path('order/new/', views.store_order_form, name='store_order_new'), 
     path('order-form/', views.store_order_form, name='store_order_form'),
+    path('store/analytics/', views.store_analytics, name='store_analytics'),
 
      # ── Sales ──
     path('orders/all/',    views.all_orders,          name='all_orders'),
@@ -30,6 +31,8 @@ urlpatterns = [
     path('payment/create-order/', views.create_razorpay_order,  name='create_razorpay_order'),
     path('payment/verify/',       views.verify_razorpay_payment, name='verify_razorpay_payment'),
     path('payment/cash/',         views.record_cash_payment,     name='record_cash_payment'),
+
+    path('profile/', views.store_profile, name='store_profile')
 
 
 

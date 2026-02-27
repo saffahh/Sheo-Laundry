@@ -158,7 +158,7 @@
              <p class="navbar-vertical-label">SALES</p>
 
              <div class="nav-item-wrapper">
-                <a class="nav-link label-1" id="nav-all-orders" href="{}" role="button">
+                <a class="nav-link label-1" id="nav-all-orders" href="{% url 'admin_all_orders' %}" role="button">
                   <div class="d-flex align-items-center">
                     <span class="nav-link-icon">
                       <i data-feather="list"></i>
@@ -184,7 +184,7 @@
 </div>
 
 <div class="nav-item-wrapper">
-  <a class="nav-link label-1" id="nav11" href="{}" role="button">
+  <a class="nav-link label-1" id="nav11" href="{% url 'admin_store_orders' %}" role="button">
     <div class="d-flex align-items-center">
       <span class="nav-link-icon">
         <i data-feather="shopping-bag"></i>
@@ -427,7 +427,7 @@
               <p class="navbar-vertical-label">PEOPLES</p>
 
 <div class="nav-item-wrapper">
-  <a class="nav-link label-1" id="nav48" href="{}">
+  <a class="nav-link label-1" id="nav48" href="{% url 'admin_customers' %}">
     <div class="d-flex align-items-center">
       <span class="nav-link-icon">
         <i data-feather="users"></i>

@@ -1,0 +1,196 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block title %}Store Profile{% endblock %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<div class="d-flex align-items-center mb-3">
+    <div>
+        <ul class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'store_home' %}">SETTINGS</a></li>
+            <li class="breadcrumb-item active">PROFILE</li>
+        </ul>
+        <h1 class="page-header mb-0">Store Profile</h1>
+    </div>
+</div>
+
+<div class="row d-flex align-items-stretch">
+
+    <!-- Left: Store Info Card -->
+    <div class="col-xl-4 col-lg-5 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <div class="w-80px h-80px bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3">
+                    <i class="fa fa-store fa-2xl"></i>
+                </div>
+                <h4 class="mb-1 text-uppercase">{{ store.store_name|default:"Unnamed Store" }}</h4>
+                <p class="text-muted mb-3">Store Code: <strong>{{ store.store_code }}</strong></p>
+                <div class="mb-4">
+                    {% if store.status == 'active' %}
+                    <span class="badge bg-success bg-opacity-10 text-success px-3 py-2">
+                        <i class="fa fa-circle fs-9px me-1 mt-1"></i> Active
+                    </span>
+                    {% else %}
+                    <span class="badge bg-danger bg-opacity-10 text-danger px-3 py-2">
+                        <i class="fa fa-circle fs-9px me-1 mt-1"></i> Inactive
+                    </span>
+                    {% endif %}
+                </div>
+
+                <hr class="mx-n3">
+
+                <div class="text-start px-2">
+                    <div class="mb-3 d-flex align-items-center">
+                        <i class="fa fa-location-dot fa-fw me-3 text-muted"></i>
+                        <div>
+                            <div class="small text-muted">Store Location</div>
+                            <div class="fw-bold">{{ store.location|default:"—" }}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3 d-flex align-items-center">
+                        <i class="fa fa-map-marker-alt fa-fw me-3 text-muted"></i>
+                        <div>
+                            <div class="small text-muted">Address</div>
+                            <div class="fw-bold">{{ store.address|default:"—" }}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3 d-flex align-items-center">
+                        <i class="fa fa-envelope fa-fw me-3 text-muted"></i>
+                        <div>
+                            <div class="small text-muted">Email</div>
+                            <div class="fw-bold">{{ store.owner_email }}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3 d-flex align-items-center">
+                        <i class="fa fa-phone fa-fw me-3 text-muted"></i>
+                        <div>
+                            <div class="small text-muted">Phone</div>
+                            <div class="fw-bold">{{ store.owner_phone }}</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <i class="fa fa-calendar-check fa-fw me-3 text-muted"></i>
+                        <div>
+                            <div class="small text-muted">Registered On</div>
+                            <div class="fw-bold">{{ store.created_at|date:"d F Y" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Forms -->
+    <div class="col-xl-8 col-lg-7">
+
+        <!-- Store Info Update -->
+        <div class="card mb-4">
+            <div class="card-header bg-none fw-bold d-flex align-items-center py-3">
+                <i class="fa fa-store me-2 text-muted"></i> Store Information
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="store_update">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Store Name</label>
+                            <input type="text" name="store_name" class="form-control" value="{{ store.store_name|default:'' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Location</label>
+                            <input type="text" name="location" class="form-control" value="{{ store.location|default:'' }}" required>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Address</label>
+                            <textarea name="address" class="form-control" rows="2">{{ store.address|default:'' }}</textarea>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-primary px-4">Update Store Info</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Owner Settings -->
+        <div class="card mb-4">
+            <div class="card-header bg-none fw-bold d-flex align-items-center py-3">
+                <i class="fa fa-user-gear me-2 text-muted"></i> Owner Settings
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="operator_update">
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Owner Full Name</label>
+                            <input type="text" name="operator_name" class="form-control" value="{{ store.owner_full_name }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Contact Number</label>
+                            <input type="text" name="phone" class="form-control" value="{{ store.owner_phone }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Business Email</label>
+                            <input type="email" name="email" class="form-control" value="{{ store.owner_email }}" required>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-primary px-4">Update Owner Profile</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Password Change -->
+        <div class="card mb-4">
+            <div class="card-header bg-none fw-bold d-flex align-items-center py-3">
+                <i class="fa fa-key me-2 text-muted"></i> Account Security
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="password_update">
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Current Password</label>
+                            <input type="password" name="current_password" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">New Password</label>
+                            <input type="password" name="new_password" class="form-control" minlength="6" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Confirm New Password</label>
+                            <input type="password" name="confirm_password" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-outline-primary px-4">Change Password</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% if messages %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        {% for message in messages %}
+            Swal.fire({
+                icon: '{% if message.tags == "error" %}error{% elif message.tags == "success" %}success{% else %}info{% endif %}',
+                title: '{% if message.tags == "success" %}Success!{% else %}Notification{% endif %}',
+                text: '{{ message }}',
+                confirmButtonColor: '#348fe2',
+            });
+        {% endfor %}
+    });
+</script>
+{% endif %}
+
+{% endblock %}

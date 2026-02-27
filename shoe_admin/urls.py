@@ -49,5 +49,7 @@ urlpatterns = [
     path('scanners/delete/<int:scanner_id>/',     views.delete_scanner,          name='delete_scanner'),
     path('scanners/reset/<int:scanner_id>/',      views.reset_scanner,           name='reset_scanner'),
 
-
+    path('orders/', views.admin_all_orders, name='admin_all_orders'),
+    path('orders/stores/', views.admin_store_orders, name='admin_store_orders'),
+    path('customers/', views.admin_customers, name='admin_customers'),
 ] 
