@@ -1608,3 +1608,23 @@ def store_profile(request):
         return redirect('store_profile')
 
     return render(request, 'store/store_profile.html', {'store': store})
+
+
+@store_login_required
+def reset_scanner(request, order_id):
+    if request.method != 'POST':
+        return redirect('store_order_detail', order_id=order_id)
+    
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+    order    = ServiceOrder_db.objects.get(order_id=order_id, store=store)
+
+    if order.scanner:
+        order.scanner.reset()       # sets current_order=None, status='available'
+        order.scanner = None        # unlink from order
+        order.save()
+        messages.success(request, f'Scanner tag released and available for reuse.')
+    else:
+        messages.warning(request, 'No active scanner tag linked to this order.')
+
+    return redirect('store_order_detail', order_id=order_id)

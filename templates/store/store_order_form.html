@@ -185,7 +185,6 @@
     }
     .skip-payment-link:hover { color: #64748b; }
 
-    /* UPI badge */
     .razorpay-badge {
         display: inline-flex; align-items: center; gap: 6px;
         background: #f5f3ff; border: 1px solid #ddd6fe;
@@ -193,7 +192,6 @@
         color: #7c3aed; font-weight: 600; margin-top: 8px;
     }
 
-    /* Payment status indicator */
     #payment-status-indicator {
         display: none; padding: 12px 16px; border-radius: 10px;
         font-size: 13px; font-weight: 600; margin-top: 12px;
@@ -235,7 +233,6 @@
         {% csrf_token %}
         <input type="hidden" name="scanner_label" value="{{ scanner_label|default:'' }}">
         <input type="hidden" name="delivery_type" id="input_delivery_type" value="store">
-        <!-- Payment hidden fields — populated after payment completes -->
         <input type="hidden" name="payment_method"  id="hid_payment_method"  value="pending">
         <input type="hidden" name="payment_type"    id="hid_payment_type"    value="pending">
         <input type="hidden" name="advance_amount"  id="hid_advance_amount"  value="0">
@@ -443,6 +440,46 @@
                     </div>
                 </div>
 
+            </div>
+
+            <!-- ── RIGHT COLUMN ── -->
+            <div class="col-xl-4">
+
+                <!-- Order Summary -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
+                    <div id="summary-services-section" style="display:none; margin-bottom:10px;">
+                        <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
+                        <ul id="summary-services-list"></ul>
+                    </div>
+                    <div class="summary-row" id="no-service-row">
+                        <span class="label">Services</span>
+                        <span class="value">— None selected</span>
+                    </div>
+                    <div class="summary-row mt-1">
+                        <span class="label">Services Total</span>
+                        <span class="value" id="summary-price">₹0.00</span>
+                    </div>
+                    <div class="summary-row align-items-center mt-2">
+                        <span class="label">Delivery Charge (₹)</span>
+                        <div style="width:110px;">
+                            <input type="number" name="delivery_charge" id="delivery_charge"
+                                   class="form-control form-control-sm text-end"
+                                   placeholder="0.00" min="0" step="0.01" value="0"
+                                   oninput="updateTotal()">
+                        </div>
+                    </div>
+                    <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
+                        <span class="label">Media Attached</span>
+                        <span class="value text-success" id="media-summary-count">0 files</span>
+                    </div>
+                    <div class="summary-total">
+                        <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
+                        <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
+                    </div>
+                </div>
+
+
                 <!-- ── PAYMENT SECTION ── -->
                 <div class="form-section" id="payment-section">
                     <div class="form-section-title">
@@ -477,7 +514,7 @@
                         </div>
                     </div>
 
-                    <!-- Advance amount input (shown only when advance selected) -->
+                    <!-- Advance amount input -->
                     <div id="advance-input-wrap" style="display:none;" class="mb-3">
                         <label class="form-label">Advance Amount (₹) <span class="text-danger">*</span></label>
                         <input type="number" id="advance_amount_input" class="form-control"
@@ -523,62 +560,7 @@
                     </a>
                 </div>
 
-            </div>
-
-            <!-- ── RIGHT COLUMN ── -->
-            <div class="col-xl-4">
-
-                <!-- Dates -->
-                <div class="form-section">
-                    <div class="form-section-title"><i class="fa fa-calendar-alt"></i> Dates</div>
-                    <div class="mb-3">
-                        <label class="form-label">Pickup Date</label>
-                        <input type="date" name="pickup_date" id="pickup_date" class="form-control"
-                               value="{{ form_data.pickup_date|default:'' }}"
-                               onchange="autoSetDeliveryDate()">
-                    </div>
-                    <div>
-                        <label class="form-label">Expected Delivery Date</label>
-                        <input type="date" name="delivery_date" id="delivery_date" class="form-control"
-                               value="{{ form_data.delivery_date|default:'' }}">
-                        <div class="mt-1" style="font-size:12px; color:#94a3b8;" id="delivery-date-hint"></div>
-                    </div>
-                </div>
-
-                <!-- Order Summary -->
-                <div class="form-section">
-                    <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
-                    <div id="summary-services-section" style="display:none; margin-bottom:10px;">
-                        <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
-                        <ul id="summary-services-list"></ul>
-                    </div>
-                    <div class="summary-row" id="no-service-row">
-                        <span class="label">Services</span>
-                        <span class="value">— None selected</span>
-                    </div>
-                    <div class="summary-row mt-1">
-                        <span class="label">Services Total</span>
-                        <span class="value" id="summary-price">₹0.00</span>
-                    </div>
-                    <div class="summary-row align-items-center mt-2">
-                        <span class="label">Delivery Charge (₹)</span>
-                        <div style="width:110px;">
-                            <input type="number" name="delivery_charge" id="delivery_charge"
-                                   class="form-control form-control-sm text-end"
-                                   placeholder="0.00" min="0" step="0.01" value="0"
-                                   oninput="updateTotal()">
-                        </div>
-                    </div>
-                    <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
-                        <span class="label">Media Attached</span>
-                        <span class="value text-success" id="media-summary-count">0 files</span>
-                    </div>
-                    <div class="summary-total">
-                        <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
-                        <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
-                    </div>
-                </div>
-
+                
                 <!-- Submit -->
                 <div class="form-section">
                     <button type="submit" id="place-order-btn" class="btn btn-primary w-100 fw-bold py-2"
@@ -597,7 +579,6 @@
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
-// ─── Service data ──────────────────────────────────────────────────────────────
 const serviceData = {
     {% for service in services %}
     "{{ service.id }}": {
@@ -614,10 +595,10 @@ let selectedServicePrice = 0;
 let grandTotal           = 0;
 let lookupTimer          = null;
 let currentMode          = 'new';
-let payMethod            = 'cash';   // 'cash' | 'upi'
-let payAmountType        = 'full';   // 'full' | 'advance'
+let payMethod            = 'cash';
+let payAmountType        = 'full';
 let paymentDone          = false;
-let createdOrderId       = null;     // set after order is created (for UPI flow)
+let createdOrderId       = null;
 
 // ─── MEDIA UPLOAD ──────────────────────────────────────────────────────────────
 let mediaFiles = [];
@@ -757,17 +738,6 @@ document.querySelectorAll('input[name="service_id"]').forEach(cb=>{
 updateSummary();
 
 // ─── Delivery ──────────────────────────────────────────────────────────────────
-function autoSetDeliveryDate(estimatedTime) {
-    const p=document.getElementById('pickup_date'); if(!p.value) return;
-    if(!estimatedTime){const c=document.querySelector('input[name="service_id"]:checked');if(c) estimatedTime=serviceData[c.value]?.time;}
-    if(!estimatedTime) return;
-    let days=0;
-    const dm=estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i), hm=estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
-    if(dm) days=dm[2]?Math.ceil((parseInt(dm[1])+parseInt(dm[2]))/2):parseInt(dm[1]);
-    else if(hm){const h=hm[2]?Math.ceil((parseInt(hm[1])+parseInt(hm[2]))/2):parseInt(hm[1]);days=Math.ceil(h/24);}
-    if(days>0){const d=new Date(p.value);d.setDate(d.getDate()+days);document.getElementById('delivery_date').value=d.toISOString().split('T')[0];document.getElementById('delivery-date-hint').innerText=`Auto-set: ${estimatedTime}`;}
-}
-document.getElementById('delivery_date').addEventListener('input',()=>document.getElementById('delivery-date-hint').innerText='Manually set');
 function setDelivery(type) {
     document.getElementById('input_delivery_type').value=type;
     document.getElementById('delivery-store').classList.toggle('active',type==='store');
@@ -789,7 +759,6 @@ function setPayMethod(method) {
     payMethod = method;
     document.getElementById('tab-cash').classList.toggle('active', method==='cash');
     document.getElementById('tab-upi').classList.toggle('active',  method==='upi');
-    // Update pay button text
     updatePayBtn();
     resetPaymentStatus();
 }
@@ -808,7 +777,6 @@ function updatePaymentSummary() {
     const advRow=document.getElementById('ps-advance-row');
     const balRow=document.getElementById('ps-balance-row');
     const payingNow=document.getElementById('ps-paying-now');
-
     if(payAmountType==='full') {
         advRow.style.display='none'; balRow.style.display='none';
         payingNow.innerText='₹'+grandTotal.toFixed(2);
@@ -857,14 +825,13 @@ function skipPayment(e) {
     document.getElementById('hid_payment_method').value='pending';
     document.getElementById('hid_payment_type').value='pending';
     document.getElementById('hid_payment_done').value='0';
-    paymentDone=true; // allow form submit
+    paymentDone=true;
     document.getElementById('payment-done-badge').style.display='none';
     showPayStatus('loading','Payment skipped — will collect later.');
     setTimeout(()=>{ resetPaymentStatus(); },1500);
 }
 
 async function initiatePayment() {
-    // Validate amount first
     let amountToPay = grandTotal;
     if(payAmountType==='advance') {
         amountToPay=parseFloat(document.getElementById('advance_amount_input').value)||0;
@@ -874,7 +841,6 @@ async function initiatePayment() {
     if(grandTotal<=0){ alert('Please select at least one service first.'); return; }
 
     if(payMethod==='cash') {
-        // ── Cash: just record it ─────────────────────────────────────────
         document.getElementById('hid_payment_method').value='cash';
         document.getElementById('hid_payment_type').value=payAmountType;
         document.getElementById('hid_advance_amount').value=amountToPay;
@@ -887,22 +853,16 @@ async function initiatePayment() {
         document.getElementById('pay-btn').disabled=true;
 
     } else {
-        // ── Razorpay UPI/Card ────────────────────────────────────────────
         showPayStatus('loading','Creating payment order...');
         try {
             const resp = await fetch('/store/payment/create-order/', {
                 method: 'POST',
                 headers: {'Content-Type':'application/json','X-CSRFToken': getCsrfToken()},
-                body: JSON.stringify({
-                    amount:  Math.round(amountToPay * 100), // paise
-                    receipt: 'PENDING',
-                })
+                body: JSON.stringify({ amount: Math.round(amountToPay * 100), receipt: 'PENDING' })
             });
             const rzOrder = await resp.json();
             if(rzOrder.error) { showPayStatus('error', rzOrder.error); return; }
-
             resetPaymentStatus();
-
             const options = {
                 key:         rzOrder.key,
                 amount:      rzOrder.amount,
@@ -917,13 +877,11 @@ async function initiatePayment() {
                 },
                 theme: { color: '#7c3aed' },
                 handler: function(response) {
-                    // Payment successful — store details in hidden fields
                     document.getElementById('hid_payment_method').value='upi';
                     document.getElementById('hid_payment_type').value=payAmountType;
                     document.getElementById('hid_advance_amount').value=amountToPay;
                     document.getElementById('hid_payment_done').value='1';
                     document.getElementById('hid_rz_payment_id').value=response.razorpay_payment_id;
-                    // Store signature details in session storage for post-order verification
                     sessionStorage.setItem('rz_order_id',    response.razorpay_order_id);
                     sessionStorage.setItem('rz_payment_id',  response.razorpay_payment_id);
                     sessionStorage.setItem('rz_signature',   response.razorpay_signature);
@@ -931,19 +889,13 @@ async function initiatePayment() {
                     sessionStorage.setItem('rz_pay_type',    payAmountType);
                     paymentDone=true;
                     document.getElementById('payment-done-badge').style.display='block';
-                    showPayStatus('success', `Payment of ₹${amountToPay.toFixed(2)} successful! Order ID: ${response.razorpay_payment_id}`);
+                    showPayStatus('success', `Payment of ₹${amountToPay.toFixed(2)} successful! ID: ${response.razorpay_payment_id}`);
                     document.getElementById('pay-btn').disabled=true;
                 },
-                modal: {
-                    ondismiss: function() {
-                        showPayStatus('error','Payment cancelled. You can try again or skip.');
-                    }
-                }
+                modal: { ondismiss: function() { showPayStatus('error','Payment cancelled. You can try again or skip.'); } }
             };
-
             const rzp = new Razorpay(options);
             rzp.open();
-
         } catch(err) {
             showPayStatus('error', 'Payment failed: ' + err.message);
         }
@@ -952,18 +904,6 @@ async function initiatePayment() {
 
 function getCsrfToken() {
     return document.querySelector('[name=csrfmiddlewaretoken]').value;
-}
-
-// ─── Auto Delivery Date ─────────────────────────────────────────────────────────
-function autoSetDeliveryDate(estimatedTime) {
-    const pickupInput=document.getElementById('pickup_date'); if(!pickupInput.value) return;
-    if(!estimatedTime){const c=document.querySelector('input[name="service_id"]:checked');if(c) estimatedTime=serviceData[c.value]?.time;}
-    if(!estimatedTime) return;
-    let days=0;
-    const dm=estimatedTime.match(/(\d+)(?:-(\d+))?\s*days?/i),hm=estimatedTime.match(/(\d+)(?:-(\d+))?\s*hours?/i);
-    if(dm) days=dm[2]?Math.ceil((parseInt(dm[1])+parseInt(dm[2]))/2):parseInt(dm[1]);
-    else if(hm){const h=hm[2]?Math.ceil((parseInt(hm[1])+parseInt(hm[2]))/2):parseInt(hm[1]);days=Math.ceil(h/24);}
-    if(days>0){const d=new Date(pickupInput.value);d.setDate(d.getDate()+days);document.getElementById('delivery_date').value=d.toISOString().split('T')[0];document.getElementById('delivery-date-hint').innerText=`Auto-set: ${estimatedTime}`;}
 }
 
 // ─── Form Submit ───────────────────────────────────────────────────────────────
@@ -983,8 +923,6 @@ document.getElementById('orderForm').addEventListener('submit', function(e) {
         if(!addr){document.getElementById('delivery_address').classList.add('is-invalid');valid=false;}
     }
     if(!valid){e.preventDefault();return;}
-
-    // Payment not done? warn but allow (skip scenario)
     if(!paymentDone) {
         if(!confirm('No payment recorded. Place order and collect payment later?')) {
             e.preventDefault();

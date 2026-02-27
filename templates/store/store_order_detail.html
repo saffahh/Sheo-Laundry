@@ -41,120 +41,70 @@
     .badge-status { font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 20px; }
 
     .timeline-item {
-        display: flex;
-        gap: 14px;
-        position: relative;
-        padding-bottom: 20px;
+        display: flex; gap: 14px; position: relative; padding-bottom: 20px;
     }
     .timeline-item:last-child { padding-bottom: 0; }
     .timeline-item:not(:last-child)::before {
-        content: '';
-        position: absolute;
-        left: 15px;
-        top: 32px;
-        bottom: 0;
-        width: 2px;
-        background: #e2e8f0;
+        content: ''; position: absolute; left: 15px; top: 32px; bottom: 0;
+        width: 2px; background: #e2e8f0;
     }
     .timeline-dot {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        font-size: 13px;
-        z-index: 1;
+        width: 32px; height: 32px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0; font-size: 13px; z-index: 1;
     }
     .timeline-dot.done    { background: #dcfce7; color: #16a34a; }
     .timeline-dot.active  { background: #dbeafe; color: #2563eb; }
     .timeline-dot.pending { background: #f1f5f9; color: #94a3b8; }
 
     .delivery-type-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 5px 14px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 600;
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
     }
     .delivery-type-badge.store { background: #eff6ff; color: #2563eb; }
     .delivery-type-badge.home  { background: #f0fdf4; color: #16a34a; }
 
-    .billing-divider {
-        border: none;
-        border-top: 1.5px dashed #e2e8f0;
-        margin: 12px 0;
-    }
+    .billing-divider { border: none; border-top: 1.5px dashed #e2e8f0; margin: 12px 0; }
 
-    /* ── Media Gallery ── */
+    /* Media Gallery */
     .media-gallery-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-        gap: 10px;
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px;
     }
     .media-thumb {
-        position: relative;
-        border-radius: 10px;
-        overflow: hidden;
-        aspect-ratio: 1;
-        background: #f1f5f9;
-        border: 1.5px solid #e2e8f0;
-        cursor: pointer;
-        transition: transform 0.15s, box-shadow 0.15s;
+        position: relative; border-radius: 10px; overflow: hidden;
+        aspect-ratio: 1; background: #f1f5f9; border: 1.5px solid #e2e8f0;
+        cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
     }
-    .media-thumb:hover {
-        transform: scale(1.03);
-        box-shadow: 0 4px 14px rgba(0,0,0,0.12);
-    }
-    .media-thumb img,
-    .media-thumb video {
-        width: 100%; height: 100%; object-fit: cover; display: block;
-    }
+    .media-thumb:hover { transform: scale(1.03); box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+    .media-thumb img, .media-thumb video { width:100%; height:100%; object-fit:cover; display:block; }
     .media-thumb .media-type-badge {
-        position: absolute; bottom: 5px; left: 5px;
-        background: rgba(0,0,0,0.55); color: white;
-        font-size: 10px; padding: 2px 7px;
-        border-radius: 4px; font-weight: 600;
+        position: absolute; bottom: 5px; left: 5px; background: rgba(0,0,0,0.55);
+        color: white; font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600;
     }
     .media-thumb .video-play {
-        position: absolute; inset: 0;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 28px; color: rgba(255,255,255,0.9);
-        pointer-events: none;
+        position: absolute; inset: 0; display: flex; align-items: center;
+        justify-content: center; font-size: 28px; color: rgba(255,255,255,0.9); pointer-events: none;
     }
     .media-empty {
-        text-align: center;
-        padding: 30px 20px;
-        color: #94a3b8;
-        border: 2px dashed #e2e8f0;
-        border-radius: 10px;
-        font-size: 13px;
+        text-align: center; padding: 30px 20px; color: #94a3b8;
+        border: 2px dashed #e2e8f0; border-radius: 10px; font-size: 13px;
     }
 
-    /* ── Lightbox ── */
+    /* Lightbox */
     #mediaLightbox {
-        display: none;
-        position: fixed; inset: 0; z-index: 9999;
-        background: rgba(0,0,0,0.92);
-        align-items: center; justify-content: center;
-        flex-direction: column;
+        display: none; position: fixed; inset: 0; z-index: 9999;
+        background: rgba(0,0,0,0.92); align-items: center;
+        justify-content: center; flex-direction: column;
     }
     #mediaLightbox.open { display: flex; }
-    #mediaLightbox img,
-    #mediaLightbox video {
-        max-width: 92vw; max-height: 82vh;
-        border-radius: 10px;
-        object-fit: contain;
-        box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    #mediaLightbox img, #mediaLightbox video {
+        max-width: 92vw; max-height: 82vh; border-radius: 10px;
+        object-fit: contain; box-shadow: 0 8px 40px rgba(0,0,0,0.5);
     }
     .lightbox-close {
-        position: absolute; top: 18px; right: 22px;
-        color: white; font-size: 28px; cursor: pointer;
-        background: none; border: none; line-height: 1;
-        opacity: 0.8; transition: opacity 0.2s;
+        position: absolute; top: 18px; right: 22px; color: white;
+        font-size: 28px; cursor: pointer; background: none; border: none;
+        line-height: 1; opacity: 0.8; transition: opacity 0.2s;
     }
     .lightbox-close:hover { opacity: 1; }
     .lightbox-nav {
@@ -166,173 +116,120 @@
     .lightbox-nav:hover { background: rgba(255,255,255,0.28); }
     .lightbox-nav.prev { left: 16px; }
     .lightbox-nav.next { right: 16px; }
-    .lightbox-counter {
-        color: rgba(255,255,255,0.65); font-size: 13px;
-        margin-top: 14px; letter-spacing: 0.5px;
-    }
+    .lightbox-counter { color: rgba(255,255,255,0.65); font-size: 13px; margin-top: 14px; letter-spacing: 0.5px; }
 
-    /* ── Services list ── */
+    /* Services */
     .service-item-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 8px 0;
-        border-bottom: 1px solid #f1f5f9;
-        font-size: 14px;
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px;
     }
     .service-item-row:last-child { border-bottom: none; }
     .service-item-name  { font-weight: 600; color: #1e293b; }
     .service-item-cat   { font-size: 12px; color: #94a3b8; margin-top: 2px; }
     .service-item-price { font-weight: 700; color: #2563eb; white-space: nowrap; }
 
-    /* ── Payment Transactions ── */
-    .txn-item {
-        padding: 16px 20px;
-        border-bottom: 1px solid #f1f5f9;
-        transition: background 0.15s;
-    }
-    .txn-item:last-of-type {
-        border-bottom: none;
-    }
-    .txn-item:hover {
-        background: #fafcff;
-    }
-    .txn-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-    .txn-badges {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
-    }
-    .txn-label {
-        font-size: 13px;
-        font-weight: 700;
-        color: #1e293b;
-    }
-    .txn-amount {
-        font-size: 15px;
-        font-weight: 800;
-        color: #1e293b;
-        white-space: nowrap;
-    }
-    .txn-meta {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 12px;
-        color: #64748b;
-        flex-wrap: wrap;
-        margin-bottom: 10px;
-    }
+    /* Transactions */
+    .txn-item { padding: 16px 20px; border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+    .txn-item:last-of-type { border-bottom: none; }
+    .txn-item:hover { background: #fafcff; }
+    .txn-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+    .txn-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .txn-label  { font-size: 13px; font-weight: 700; color: #1e293b; }
+    .txn-amount { font-size: 15px; font-weight: 800; color: #1e293b; white-space: nowrap; }
+    .txn-meta   { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #64748b; flex-wrap: wrap; margin-bottom: 10px; }
     .txn-meta .dot { color: #cbd5e1; }
-    .badge-advance {
-        background: #ff6b35;
-        color: white;
-        font-size: 11px;
-        font-weight: 700;
-        border-radius: 6px;
-        padding: 3px 10px;
-        letter-spacing: 0.3px;
-    }
-    .badge-full {
-        background: #16a34a;
-        color: white;
-        font-size: 11px;
-        font-weight: 700;
-        border-radius: 6px;
-        padding: 3px 10px;
-        letter-spacing: 0.3px;
-    }
-    .badge-method {
-        background: #f1f5f9;
-        color: #475569;
-        font-size: 11px;
-        font-weight: 600;
-        border-radius: 6px;
-        padding: 3px 10px;
-        text-transform: capitalize;
-    }
-    .badge-paid-check {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        background: #dcfce7;
-        color: #16a34a;
-        font-size: 11px;
-        font-weight: 600;
-        border-radius: 20px;
-        padding: 2px 9px;
-    }
-    .razorpay-block {
-        background: #f0f7ff;
-        border-left: 3px solid #3b82f6;
-        border-radius: 6px;
-        padding: 10px 14px;
-        font-size: 12px;
-    }
-    .razorpay-block .rz-label {
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #94a3b8;
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        margin-bottom: 3px;
-    }
-    .razorpay-block .rz-label i { font-size: 10px; }
-    .razorpay-block .rz-value {
-        font-weight: 600;
-        word-break: break-all;
-        margin-bottom: 8px;
-    }
-    .razorpay-block .rz-value.primary  { color: #2563eb; font-size: 13px; }
+    .badge-advance  { background: #ff6b35; color: white; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 3px 10px; }
+    .badge-full     { background: #16a34a; color: white; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 3px 10px; }
+    .badge-method   { background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 600; border-radius: 6px; padding: 3px 10px; text-transform: capitalize; }
+    .badge-paid-check { display: inline-flex; align-items: center; gap: 4px; background: #dcfce7; color: #16a34a; font-size: 11px; font-weight: 600; border-radius: 20px; padding: 2px 9px; }
+    .razorpay-block { background: #f0f7ff; border-left: 3px solid #3b82f6; border-radius: 6px; padding: 10px 14px; font-size: 12px; }
+    .razorpay-block .rz-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; display: flex; align-items: center; gap: 5px; margin-bottom: 3px; }
+    .razorpay-block .rz-value { font-weight: 600; word-break: break-all; margin-bottom: 8px; }
+    .razorpay-block .rz-value.primary   { color: #2563eb; font-size: 13px; }
     .razorpay-block .rz-value.secondary { color: #64748b; font-size: 12px; }
     .razorpay-block .rz-value:last-child { margin-bottom: 0; }
+    .txn-footer { padding: 14px 20px; background: #f8fafc; border-radius: 0 0 12px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .txn-footer-item { display: flex; flex-direction: column; gap: 2px; }
+    .txn-footer-label { font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .txn-footer-value { font-size: 15px; font-weight: 800; }
+    .txn-empty { text-align: center; padding: 30px 20px; color: #94a3b8; font-size: 13px; }
 
-    .txn-footer {
-        padding: 14px 20px;
-        background: #f8fafc;
-        border-radius: 0 0 12px 12px;
+    /* Scanner Tag Card */
+    .scanner-tag-card {
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+        margin-bottom: 20px;
+        overflow: hidden;
+        background: white;
+    }
+    .scanner-tag-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: #64748b;
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        flex-wrap: wrap;
         gap: 8px;
     }
-    .txn-footer-item {
+    .scanner-tag-header i { color: #3b82f6; }
+    .scanner-qr-wrap {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        align-items: center;
+        padding: 20px;
+        gap: 14px;
     }
-    .txn-footer-label {
-        font-size: 11px;
-        color: #94a3b8;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
+    .scanner-qr-img {
+        width: 160px; height: 160px;
+        border-radius: 12px;
+        border: 2px solid #e2e8f0;
+        object-fit: contain;
+        background: #f8fafc;
+        padding: 8px;
     }
-    .txn-footer-value {
-        font-size: 15px;
-        font-weight: 800;
+    .scanner-qr-placeholder {
+        width: 160px; height: 160px;
+        border-radius: 12px;
+        border: 2px dashed #e2e8f0;
+        display: flex; align-items: center; justify-content: center;
+        color: #94a3b8; font-size: 40px; background: #f8fafc;
     }
-    .txn-empty {
-        text-align: center;
-        padding: 30px 20px;
-        color: #94a3b8;
-        font-size: 13px;
+    .scanner-tag-label {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: #f1f5f9; border-radius: 20px;
+        padding: 6px 16px; font-size: 14px; font-weight: 700; color: #374151;
+    }
+    .scanner-tag-label i { color: #64748b; font-size: 12px; }
+    .scanner-status-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 12px; font-weight: 700; border-radius: 20px; padding: 4px 12px;
+    }
+    .scanner-status-badge.in-use     { background: #fff7ed; color: #ea580c; border: 1.5px solid #fed7aa; }
+    .scanner-status-badge.available  { background: #f0fdf4; color: #16a34a; border: 1.5px solid #86efac; }
+    .scanner-status-badge.completed  { background: #eff6ff; color: #2563eb; border: 1.5px solid #bfdbfe; }
+    .scanner-reset-btn {
+        width: 100%; padding: 11px 16px;
+        border: 1.5px solid #ef4444; background: white;
+        color: #ef4444; border-radius: 10px;
+        font-size: 13px; font-weight: 700;
+        cursor: pointer; transition: all 0.2s;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .scanner-reset-btn:hover { background: #fef2f2; border-color: #dc2626; color: #dc2626; }
+    .scanner-reset-hint {
+        font-size: 11px; color: #94a3b8; text-align: center; margin-top: 6px; line-height: 1.5;
+    }
+    .scanner-released-box {
+        text-align: center; padding: 20px;
+        color: #94a3b8; font-size: 13px;
     }
 </style>
 
-<!-- ── Header ── -->
+<!-- Header -->
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div>
         <ul class="breadcrumb mb-1">
@@ -376,7 +273,7 @@
 
 <div class="row g-3">
 
-    <!-- ── LEFT COLUMN ── -->
+    <!-- LEFT COLUMN -->
     <div class="col-xl-8">
 
         <!-- Customer Info -->
@@ -432,10 +329,9 @@
         <!-- Product Media Gallery -->
         <div class="detail-card">
             <div class="detail-card-header">
-                <i class="fa fa-images"></i> Product Photos & Videos
+                <i class="fa fa-images"></i> Product Photos &amp; Videos
                 <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
-                      style="font-size:11px; border-radius:20px; padding:3px 10px;
-                             text-transform:none; letter-spacing:0;">
+                      style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0;">
                     {{ order.media.count }} file{{ order.media.count|pluralize }}
                 </span>
             </div>
@@ -448,14 +344,12 @@
                              data-src="{{ media.file.url }}"
                              data-type="{{ media.media_type }}">
                             {% if media.is_photo %}
-                                <img src="{{ media.file.url }}" alt="product photo {{ forloop.counter }}" loading="lazy">
+                                <img src="{{ media.file.url }}" alt="photo {{ forloop.counter }}" loading="lazy">
                             {% else %}
                                 <video src="{{ media.file.url }}" muted preload="metadata"></video>
                                 <div class="video-play"><i class="fa fa-play-circle"></i></div>
                             {% endif %}
-                            <span class="media-type-badge">
-                                {% if media.is_photo %}Photo{% else %}Video{% endif %}
-                            </span>
+                            <span class="media-type-badge">{% if media.is_photo %}Photo{% else %}Video{% endif %}</span>
                         </div>
                         {% endfor %}
                     </div>
@@ -485,7 +379,7 @@
                                 {{ item.service.category.category_name }} &bull; {{ item.service.estimated_time }}
                             </div>
                         </div>
-                        <div class="service-item-price">₹{{ item.price|floatformat:2 }}</div>
+                        <div class="service-item-price">&#8377;{{ item.price|floatformat:2 }}</div>
                     </div>
                     {% endfor %}
                 {% elif order.service %}
@@ -500,23 +394,14 @@
                                 {{ order.service.category.category_name }} &bull; {{ order.service.estimated_time }}
                             </div>
                         </div>
-                        <div class="service-item-price">₹{{ order.service.service_price|floatformat:2 }}</div>
+                        <div class="service-item-price">&#8377;{{ order.service.service_price|floatformat:2 }}</div>
                     </div>
                 {% else %}
                     <p class="text-muted mb-0" style="font-size:13px;">No service linked.</p>
                 {% endif %}
-
                 <div class="info-row mt-2">
                     <span class="info-label">Special Instructions</span>
                     <span class="info-value">{{ order.special_instructions|default:"—" }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Pickup Date</span>
-                    <span class="info-value">{{ order.pickup_date|date:"d M Y"|default:"—" }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Expected Delivery</span>
-                    <span class="info-value">{{ order.delivery_date|date:"d M Y"|default:"—" }}</span>
                 </div>
             </div>
         </div>
@@ -548,9 +433,93 @@
             </div>
         </div>
 
+        <!-- Billing Summary -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-receipt"></i> Billing Summary</div>
+            <div class="detail-card-body">
+                <div class="info-row">
+                    <span class="info-label">Order ID</span>
+                    <span class="info-value">#{{ order.order_id }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Order Type</span>
+                    <span class="info-value text-capitalize">{{ order.order_type }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Created</span>
+                    <span class="info-value">{{ order.created_at|date:"d M Y" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Last Updated</span>
+                    <span class="info-value">{{ order.updated_at|date:"d M Y" }}</span>
+                </div>
+
+                <hr class="billing-divider">
+
+                {% if order.items.all %}
+                    {% for item in order.items.all %}
+                    <div class="info-row">
+                        <span class="info-label">{{ item.service.get_service_name_display }}</span>
+                        <span class="info-value">&#8377;{{ item.price|floatformat:2 }}</span>
+                    </div>
+                    {% endfor %}
+                {% elif order.service %}
+                    <div class="info-row">
+                        <span class="info-label">{{ order.service.get_service_name_display }}</span>
+                        <span class="info-value">&#8377;{{ order.service.service_price|floatformat:2 }}</span>
+                    </div>
+                {% endif %}
+
+                <div class="info-row">
+                    <span class="info-label">Delivery Charge</span>
+                    <span class="info-value">
+                        {% if order.delivery_charge %}
+                            &#8377;{{ order.delivery_charge|floatformat:2 }}
+                        {% else %}
+                            <span class="text-muted fw-500">Free</span>
+                        {% endif %}
+                    </span>
+                </div>
+
+                <hr class="billing-divider">
+
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
+                    <span class="fw-800 text-primary" style="font-size:22px;">&#8377;{{ order.grand_total|floatformat:2 }}</span>
+                </div>
+
+                <div class="mt-3 pt-2" style="border-top: 1px solid #f1f5f9;">
+                    <div class="info-row">
+                        <span class="info-label">Payment Status</span>
+                        <span class="info-value">
+                            {% if order.payment_status == 'Paid' %}
+                                <span class="badge bg-success bg-opacity-10 text-success px-2 py-1">Paid</span>
+                            {% elif order.payment_status == 'Advance' %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">Advance</span>
+                            {% elif order.payment_status == 'Failed' %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1">Failed</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">Pending</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if order.payment_status == 'Advance' %}
+                    <div class="info-row">
+                        <span class="info-label">Advance Paid</span>
+                        <span class="info-value text-success">&#8377;{{ order.advance_amount|floatformat:2 }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Balance Due</span>
+                        <span class="info-value text-danger">&#8377;{{ order.balance_due|floatformat:2 }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
     </div>
 
-    <!-- ── RIGHT COLUMN ── -->
+    <!-- RIGHT COLUMN -->
     <div class="col-xl-4">
 
         <!-- Order Progress Timeline -->
@@ -590,7 +559,7 @@
                     <div>
                         <div class="fw-bold fs-14px">Delivered</div>
                         <div class="text-muted fs-12px">
-                            {% if order.delivery_date %}{{ order.delivery_date|date:"d M Y" }}{% else %}Pending{% endif %}
+                            {% if s == 'Delivered' %}Completed{% else %}Pending{% endif %}
                         </div>
                     </div>
                 </div>
@@ -598,110 +567,95 @@
             </div>
         </div>
 
-        <!-- Billing Summary -->
-        <div class="detail-card">
-            <div class="detail-card-header"><i class="fa fa-receipt"></i> Billing Summary</div>
-            <div class="detail-card-body">
-                <div class="info-row">
-                    <span class="info-label">Order ID</span>
-                    <span class="info-value">#{{ order.order_id }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Order Type</span>
-                    <span class="info-value text-capitalize">{{ order.order_type }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Created</span>
-                    <span class="info-value">{{ order.created_at|date:"d M Y" }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Last Updated</span>
-                    <span class="info-value">{{ order.updated_at|date:"d M Y" }}</span>
-                </div>
+        <!-- Scanner Tag Card -->
+        <div class="scanner-tag-card">
+            <div class="scanner-tag-header">
+                <i class="bi bi-qr-code"></i> Scanner Tag
+                <span class="ms-auto">
+                    {% if order.scanner %}
+                        <span class="scanner-status-badge in-use">
+                            <i class="fa fa-link"></i> In Use
+                        </span>
+                    {% elif order.scanner_label_used %}
+                        <span class="scanner-status-badge available">
+                            <i class="fa fa-check-circle"></i> Released
+                        </span>
+                    {% else %}
+                        <span class="scanner-status-badge" style="background:#f1f5f9; color:#94a3b8; border:1.5px solid #e2e8f0;">
+                            <i class="fa fa-minus"></i> None
+                        </span>
+                    {% endif %}
+                </span>
+            </div>
 
-                <hr class="billing-divider">
+            {% if order.scanner or order.scanner_label_used %}
+            <div class="scanner-qr-wrap">
 
-                {% if order.items.all %}
-                    {% for item in order.items.all %}
-                    <div class="info-row">
-                        <span class="info-label">{{ item.service.get_service_name_display }}</span>
-                        <span class="info-value">₹{{ item.price|floatformat:2 }}</span>
+                {% if order.scanner and order.scanner.qr_code %}
+                    <img src="{{ order.scanner.qr_code.url }}" class="scanner-qr-img" alt="QR Code">
+                {% elif order.scanner %}
+                    <div class="scanner-qr-placeholder">
+                        <i class="bi bi-qr-code"></i>
                     </div>
-                    {% endfor %}
-                {% elif order.service %}
-                    <div class="info-row">
-                        <span class="info-label">{{ order.service.get_service_name_display }}</span>
-                        <span class="info-value">₹{{ order.service.service_price|floatformat:2 }}</span>
+                {% else %}
+                    <div class="scanner-qr-placeholder" style="border-color:#86efac; color:#16a34a;">
+                        <i class="fa fa-check-circle"></i>
                     </div>
                 {% endif %}
 
-                <div class="info-row">
-                    <span class="info-label">Delivery Charge</span>
-                    <span class="info-value">
-                        {% if order.delivery_charge %}
-                            ₹{{ order.delivery_charge|floatformat:2 }}
-                        {% else %}
-                            <span class="text-muted fw-500">Free</span>
-                        {% endif %}
-                    </span>
+                <div class="scanner-tag-label">
+                    <i class="fa fa-tag"></i>
+                    {{ order.scanner.scanner_label|default:order.scanner_label_used }}
                 </div>
 
-                <hr class="billing-divider">
+                {% if order.scanner %}
+                    <div style="width:100%; padding: 0 4px;">
+                        <form method="POST"
+                              action="{% url 'reset_scanner' order.order_id %}"
+                              onsubmit="return confirm('Release scanner tag {{ order.scanner.scanner_label }}? It will become available for new orders. Order data is kept safely.')">
+                            {% csrf_token %}
+                            <button type="submit" class="scanner-reset-btn">
+                                <i class="fa fa-rotate-left"></i> Reset Scanner Tag
+                            </button>
+                        </form>
+                        <div class="scanner-reset-hint">
+                            Releases this tag for reuse on a new order.<br>
+                            Order data is kept safely in the database.
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="scanner-released-box">
+                        <i class="fa fa-check-circle fa-2x text-success d-block mb-2 opacity-75"></i>
+                        <div style="font-weight:600; color:#16a34a; margin-bottom:4px;">Tag Released</div>
+                        <div style="font-size:12px; color:#94a3b8;">
+                            This tag has been reset and is available for new orders.
+                        </div>
+                    </div>
+                {% endif %}
 
-                <div class="d-flex justify-content-between align-items-center mt-2">
-                    <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
-                    <span class="fw-800 text-primary" style="font-size:22px;">
-                        ₹{{ order.grand_total|floatformat:2 }}
-                    </span>
-                </div>
-
-                <div class="mt-3 pt-2" style="border-top: 1px solid #f1f5f9;">
-                    <div class="info-row">
-                        <span class="info-label">Payment Status</span>
-                        <span class="info-value">
-                            {% if order.payment_status == 'Paid' %}
-                                <span class="badge bg-success bg-opacity-10 text-success px-2 py-1">Paid</span>
-                            {% elif order.payment_status == 'Advance' %}
-                                <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">Advance</span>
-                            {% elif order.payment_status == 'Failed' %}
-                                <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1">Failed</span>
-                            {% else %}
-                                <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">Pending</span>
-                            {% endif %}
-                        </span>
-                    </div>
-                    {% if order.payment_status == 'Advance' %}
-                    <div class="info-row">
-                        <span class="info-label">Advance Paid</span>
-                        <span class="info-value text-success">₹{{ order.advance_amount|floatformat:2 }}</span>
-                    </div>
-                    <div class="info-row">
-                        <span class="info-label">Balance Due</span>
-                        <span class="info-value text-danger">₹{{ order.balance_due|floatformat:2 }}</span>
-                    </div>
-                    {% endif %}
-                </div>
             </div>
+            {% else %}
+            <div class="scanner-released-box" style="padding:30px 20px;">
+                <i class="bi bi-qr-code" style="font-size:36px; color:#e2e8f0; display:block; margin-bottom:10px;"></i>
+                <div style="font-size:13px; color:#94a3b8;">No scanner tag was used for this order.</div>
+            </div>
+            {% endif %}
         </div>
 
-        <!-- ── Payment Transactions ── -->
+        <!-- Payment Transactions -->
         {% with txns=order.transactions.all %}
         <div class="detail-card">
             <div class="detail-card-header">
                 <i class="fa fa-credit-card"></i> Payment Transactions
                 <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
-                      style="font-size:11px; border-radius:20px; padding:3px 10px;
-                             text-transform:none; letter-spacing:0;">
+                      style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0;">
                     {{ txns.count }}
                 </span>
             </div>
 
             {% if txns %}
-
                 {% for txn in txns %}
                 <div class="txn-item">
-
-                    <!-- Header: Transaction # + badges + amount -->
                     <div class="txn-header">
                         <div class="txn-badges">
                             <span class="txn-label">Transaction #{{ txn.transaction_no }}</span>
@@ -719,47 +673,35 @@
                                 {{ txn.payment_method|capfirst }}
                             </span>
                         </div>
-                        <span class="txn-amount">₹{{ txn.amount|floatformat:2 }}</span>
+                        <span class="txn-amount">&#8377;{{ txn.amount|floatformat:2 }}</span>
                     </div>
-
-                    <!-- Meta: date · paid badge · store name -->
                     <div class="txn-meta">
                         <i class="fa fa-clock"></i>
                         <span>{{ txn.created_at|date:"d M Y, h:i A" }}</span>
                         <span class="dot">·</span>
-                        <span class="badge-paid-check">
-                            <i class="fa fa-check-circle"></i> Paid
-                        </span>
+                        <span class="badge-paid-check"><i class="fa fa-check-circle"></i> Paid</span>
                         {% if txn.paid_by %}
                             <span class="dot">·</span>
                             <span>{{ txn.paid_by }}</span>
                         {% endif %}
                     </div>
-
-                    <!-- Razorpay details (UPI only) -->
                     {% if txn.razorpay_payment_id %}
                     <div class="razorpay-block">
-                        <div class="rz-label">
-                            <i class="fa fa-check-circle text-success"></i> Payment ID
-                        </div>
+                        <div class="rz-label"><i class="fa fa-check-circle text-success"></i> Payment ID</div>
                         <div class="rz-value primary">{{ txn.razorpay_payment_id }}</div>
                         {% if txn.razorpay_order_id %}
-                        <div class="rz-label">
-                            <i class="fa fa-hashtag"></i> Razorpay Order ID
-                        </div>
+                        <div class="rz-label"><i class="fa fa-hashtag"></i> Razorpay Order ID</div>
                         <div class="rz-value secondary">{{ txn.razorpay_order_id }}</div>
                         {% endif %}
                     </div>
                     {% endif %}
-
                 </div>
                 {% endfor %}
 
-                <!-- Footer totals -->
                 <div class="txn-footer">
                     <div class="txn-footer-item">
                         <span class="txn-footer-label">Total Paid</span>
-                        <span class="txn-footer-value text-success">₹{{ total_paid_txn|floatformat:2 }}</span>
+                        <span class="txn-footer-value text-success">&#8377;{{ total_paid_txn|floatformat:2 }}</span>
                     </div>
                     <div class="txn-footer-item" style="text-align:right;">
                         <span class="txn-footer-label">Payment Method</span>
@@ -768,52 +710,42 @@
                         </span>
                     </div>
                 </div>
-
             {% else %}
                 <div class="txn-empty">
                     <i class="fa fa-credit-card fa-2x mb-2 d-block opacity-25"></i>
                     No payment transactions recorded yet.
                 </div>
             {% endif %}
-
         </div>
         {% endwith %}
 
-    </div><!-- end right col -->
+    </div>
 </div>
 
-<!-- ── Lightbox ── -->
+<!-- Lightbox -->
 <div id="mediaLightbox" onclick="closeLightboxOnBackdrop(event)">
     <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
-    <button class="lightbox-nav prev" onclick="shiftLightbox(-1)">
-        <i class="fa fa-chevron-left"></i>
-    </button>
-    <button class="lightbox-nav next" onclick="shiftLightbox(1)">
-        <i class="fa fa-chevron-right"></i>
-    </button>
+    <button class="lightbox-nav prev" onclick="shiftLightbox(-1)"><i class="fa fa-chevron-left"></i></button>
+    <button class="lightbox-nav next" onclick="shiftLightbox(1)"><i class="fa fa-chevron-right"></i></button>
     <div id="lightboxMedia"></div>
     <div class="lightbox-counter" id="lightboxCounter"></div>
 </div>
 
 <script>
 const mediaItems = Array.from(document.querySelectorAll('.media-thumb')).map(el => ({
-    src:  el.dataset.src,
-    type: el.dataset.type
+    src: el.dataset.src, type: el.dataset.type
 }));
 let currentIndex = 0;
 
 function openLightbox(index) {
-    currentIndex = index;
-    renderLightbox();
+    currentIndex = index; renderLightbox();
     document.getElementById('mediaLightbox').classList.add('open');
     document.body.style.overflow = 'hidden';
 }
 function closeLightbox() {
     const lb = document.getElementById('mediaLightbox');
-    lb.classList.remove('open');
-    document.body.style.overflow = '';
-    const vid = lb.querySelector('video');
-    if (vid) vid.pause();
+    lb.classList.remove('open'); document.body.style.overflow = '';
+    const vid = lb.querySelector('video'); if (vid) vid.pause();
 }
 function closeLightboxOnBackdrop(e) {
     if (e.target === document.getElementById('mediaLightbox')) closeLightbox();
@@ -823,17 +755,13 @@ function shiftLightbox(dir) {
     renderLightbox();
 }
 function renderLightbox() {
-    const item    = mediaItems[currentIndex];
+    const item = mediaItems[currentIndex];
     const wrapper = document.getElementById('lightboxMedia');
     const counter = document.getElementById('lightboxCounter');
-    const oldVid  = wrapper.querySelector('video');
-    if (oldVid) oldVid.pause();
-    if (item.type === 'photo') {
-        wrapper.innerHTML = `<img src="${item.src}" alt="media ${currentIndex + 1}">`;
-    } else {
-        wrapper.innerHTML = `<video src="${item.src}" controls autoplay
-            style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
-    }
+    const oldVid = wrapper.querySelector('video'); if (oldVid) oldVid.pause();
+    wrapper.innerHTML = item.type === 'photo'
+        ? `<img src="${item.src}" alt="media ${currentIndex + 1}">`
+        : `<video src="${item.src}" controls autoplay style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
     counter.textContent = (currentIndex + 1) + ' / ' + mediaItems.length;
     document.querySelector('.lightbox-nav.prev').style.display = mediaItems.length > 1 ? '' : 'none';
     document.querySelector('.lightbox-nav.next').style.display = mediaItems.length > 1 ? '' : 'none';

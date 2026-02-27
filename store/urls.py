@@ -32,7 +32,8 @@ urlpatterns = [
     path('payment/verify/',       views.verify_razorpay_payment, name='verify_razorpay_payment'),
     path('payment/cash/',         views.record_cash_payment,     name='record_cash_payment'),
 
-    path('profile/', views.store_profile, name='store_profile')
+    path('profile/', views.store_profile, name='store_profile'),
+    path('orders/<str:order_id>/reset-scanner/', views.reset_scanner, name='reset_scanner'),
 
 
 

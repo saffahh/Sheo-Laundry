@@ -430,6 +430,47 @@
                     </div>
                 </div>
 
+            </div>
+
+            <!-- ── RIGHT COLUMN ── -->
+            <div class="col-xl-4">
+
+                     <!-- Order Summary -->
+                <div class="form-section">
+                    <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
+                    <div id="summary-services-section" style="display:none; margin-bottom:10px;">
+                        <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;
+                                    text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
+                        <ul id="summary-services-list"></ul>
+                    </div>
+                    <div class="summary-row" id="no-service-row">
+                        <span class="label">Services</span>
+                        <span class="value">— None selected</span>
+                    </div>
+                    <div class="summary-row mt-1">
+                        <span class="label">Services Total</span>
+                        <span class="value" id="summary-price">₹0.00</span>
+                    </div>
+                    <div class="summary-row align-items-center mt-2">
+                        <span class="label">Delivery Charge (₹)</span>
+                        <div style="width:110px;">
+                            <input type="number" name="delivery_charge" id="delivery_charge"
+                                   class="form-control form-control-sm text-end"
+                                   placeholder="0.00" min="0" step="0.01"
+                                   value="{{ order.delivery_charge|default:'0' }}"
+                                   oninput="updateTotal()">
+                        </div>
+                    </div>
+                    <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
+                        <span class="label">New Media</span>
+                        <span class="value text-success" id="media-summary-count"></span>
+                    </div>
+                    <div class="summary-total">
+                        <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
+                        <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
+                    </div>
+                </div>
+
                 <!-- ── PAYMENT SECTION ── -->
                 <div class="form-section">
                     <div class="form-section-title">
@@ -453,6 +494,9 @@
                             {% endif %}
                         </span>
                     </div>
+
+                
+                
 
                     <!-- Payment Summary -->
                     <div class="payment-summary-box">
@@ -568,63 +612,7 @@
                     {% endif %}
                 </div>
 
-            </div>
-
-            <!-- ── RIGHT COLUMN ── -->
-            <div class="col-xl-4">
-
-                <!-- Dates -->
-                <div class="form-section">
-                    <div class="form-section-title"><i class="fa fa-calendar-alt"></i> Dates</div>
-                    <div class="mb-3">
-                        <label class="form-label">Pickup Date</label>
-                        <input type="date" name="pickup_date" id="pickup_date" class="form-control"
-                               value="{{ order.pickup_date|date:'Y-m-d'|default:'' }}"
-                               onchange="autoSetDeliveryDate()">
-                    </div>
-                    <div>
-                        <label class="form-label">Expected Delivery Date</label>
-                        <input type="date" name="delivery_date" id="delivery_date" class="form-control"
-                               value="{{ order.delivery_date|date:'Y-m-d'|default:'' }}">
-                        <div id="delivery-date-hint" class="mt-1" style="font-size:12px; color:#94a3b8;"></div>
-                    </div>
-                </div>
-
-                <!-- Order Summary -->
-                <div class="form-section">
-                    <div class="form-section-title"><i class="fa fa-receipt"></i> Order Summary</div>
-                    <div id="summary-services-section" style="display:none; margin-bottom:10px;">
-                        <div style="font-size:12px; font-weight:600; color:#94a3b8; margin-bottom:6px;
-                                    text-transform:uppercase; letter-spacing:0.5px;">Selected Services</div>
-                        <ul id="summary-services-list"></ul>
-                    </div>
-                    <div class="summary-row" id="no-service-row">
-                        <span class="label">Services</span>
-                        <span class="value">— None selected</span>
-                    </div>
-                    <div class="summary-row mt-1">
-                        <span class="label">Services Total</span>
-                        <span class="value" id="summary-price">₹0.00</span>
-                    </div>
-                    <div class="summary-row align-items-center mt-2">
-                        <span class="label">Delivery Charge (₹)</span>
-                        <div style="width:110px;">
-                            <input type="number" name="delivery_charge" id="delivery_charge"
-                                   class="form-control form-control-sm text-end"
-                                   placeholder="0.00" min="0" step="0.01"
-                                   value="{{ order.delivery_charge|default:'0' }}"
-                                   oninput="updateTotal()">
-                        </div>
-                    </div>
-                    <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
-                        <span class="label">New Media</span>
-                        <span class="value text-success" id="media-summary-count"></span>
-                    </div>
-                    <div class="summary-total">
-                        <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
-                        <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
-                    </div>
-                </div>
+               
 
                 <!-- Actions -->
                 <div class="form-section">
@@ -846,7 +834,7 @@ function updateTotal() {
 // ─── Auto delivery date ───────────────────────────────────────────────────────
 function autoSetDeliveryDate(estimatedTime) {
     const pickupInput = document.getElementById('pickup_date');
-    if (!pickupInput.value) return;
+    if (!pickupInput || !pickupInput.value) return;
     if (!estimatedTime) {
         const checked = document.querySelector('input[name="service_id"]:checked');
         if (checked) estimatedTime = serviceData[checked.value]?.time;
@@ -860,14 +848,20 @@ function autoSetDeliveryDate(estimatedTime) {
     if (days > 0) {
         const pickup = new Date(pickupInput.value);
         pickup.setDate(pickup.getDate() + days);
-        document.getElementById('delivery_date').value = pickup.toISOString().split('T')[0];
-        document.getElementById('delivery-date-hint').innerText = `Auto-set: ${estimatedTime}`;
+        const deliveryDateEl = document.getElementById('delivery_date');
+        if (deliveryDateEl) deliveryDateEl.value = pickup.toISOString().split('T')[0];
+        const hintEl = document.getElementById('delivery-date-hint');
+        if (hintEl) hintEl.innerText = `Auto-set: ${estimatedTime}`;
     }
 }
 
-document.getElementById('delivery_date').addEventListener('input', () => {
-    document.getElementById('delivery-date-hint').innerText = 'Manually set';
-});
+const deliveryDateEl = document.getElementById('delivery_date');
+if (deliveryDateEl) {
+    deliveryDateEl.addEventListener('input', () => {
+        const hintEl = document.getElementById('delivery-date-hint');
+        if (hintEl) hintEl.innerText = 'Manually set';
+    });
+}
 
 // ─── Payment ──────────────────────────────────────────────────────────────────
 function setPayMethod(method) {
@@ -946,7 +940,6 @@ async function initiatePayment() {
     if (amountToPay <= 0) { alert('No balance due.'); return; }
 
     if (payMethod === 'cash') {
-        // ── Record cash directly ──────────────────────────────────────────────
         document.getElementById('payment_action').value     = payAmountType === 'full' ? 'full' : 'advance';
         document.getElementById('new_advance_amount').value = amountToPay;
         document.getElementById('payment_done').value       = '1';
@@ -960,7 +953,6 @@ async function initiatePayment() {
         );
 
     } else {
-        // ── Razorpay UPI / Card ───────────────────────────────────────────────
         showPayStatus('loading', 'Creating payment order...');
         try {
             const resp = await fetch('/store/payment/create-order/', {
@@ -990,7 +982,6 @@ async function initiatePayment() {
                 },
                 theme: { color: '#7c3aed' },
                 handler: async function (response) {
-                    // ── Verify on server ──────────────────────────────────────
                     showPayStatus('loading', 'Verifying payment...');
                     try {
                         const verifyResp = await fetch('/store/payment/verify/', {
@@ -1007,7 +998,6 @@ async function initiatePayment() {
                         });
                         const result = await verifyResp.json();
                         if (result.success) {
-                            // Payment verified on server — now set hidden fields for form save
                             document.getElementById('payment_action').value     = payAmountType === 'full' ? 'full' : 'advance';
                             document.getElementById('new_advance_amount').value = amountToPay;
                             document.getElementById('payment_done').value       = '1';
