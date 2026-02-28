@@ -28,6 +28,7 @@ urlpatterns = [
     path('', views.index, name='index'),
     path('servicecentre/', include('servicecentre.urls')),
     path('store/', include('store.urls')),
+    path('collection-point/', include('collectionpoint.urls')),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
