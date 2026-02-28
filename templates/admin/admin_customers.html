@@ -78,21 +78,20 @@
 <div id="customersTable">
 
   <!-- Search -->
-  <div class="row align-items-center justify-content-between g-3 mb-4">
-    <div class="col-md-4 col-auto">
-      <form method="GET" class="position-relative">
-        <div class="search-box">
-          <input class="form-control search-input" type="search" name="search"
+  <div class="mb-4">
+    <form method="GET">
+      <div class="d-flex align-items-center gap-2" style="flex-wrap:nowrap; overflow-x:auto;">
+        <div class="position-relative" style="min-width:200px; flex:1;">
+          <input class="form-control form-control-sm pe-4 search-input" type="search" name="search"
                  placeholder="Search by name or phone..." value="{{ search }}" />
-          <span class="fas fa-search search-box-icon"></span>
+          <span class="fas fa-search position-absolute top-50 translate-middle-y" style="right:10px; pointer-events:none; color:#adb5bd;"></span>
         </div>
-      </form>
-    </div>
-    {% if search %}
-    <div class="col-auto">
-      <a href="{% url 'admin_customers' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
-    </div>
-    {% endif %}
+        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Search</button>
+        {% if search %}
+        <a href="{% url 'admin_customers' %}" class="btn btn-sm btn-outline-secondary text-nowrap">Clear</a>
+        {% endif %}
+      </div>
+    </form>
   </div>
 
   <!-- Table -->
@@ -113,7 +112,9 @@
         </thead>
         <tbody class="list">
           {% for customer in customers %}
-          <tr class="hover-actions-trigger position-static">
+          <tr class="hover-actions-trigger position-static clickable-row"
+              style="cursor:pointer;"
+              onclick="window.location='{% url 'admin_customer_detail' customer.id %}'">
 
             <!-- Index -->
             <td class="align-middle ps-3 py-3 text-body-tertiary fw-semibold">
@@ -139,7 +140,8 @@
 
             <!-- Phone -->
             <td class="align-middle py-3 white-space-nowrap">
-              <a href="tel:{{ customer.phone }}" class="fw-semibold text-body-highlight text-decoration-none">
+              <a href="tel:{{ customer.phone }}" class="fw-semibold text-body-highlight text-decoration-none"
+                 onclick="event.stopPropagation()">
                 {{ customer.phone }}
               </a>
             </td>
@@ -147,7 +149,8 @@
             <!-- Email -->
             <td class="align-middle py-3 white-space-nowrap">
               {% if customer.email %}
-                <a href="mailto:{{ customer.email }}" class="text-body-tertiary text-decoration-none fs-9">
+                <a href="mailto:{{ customer.email }}" class="text-body-tertiary text-decoration-none fs-9"
+                   onclick="event.stopPropagation()">
                   {{ customer.email }}
                 </a>
               {% else %}
@@ -178,8 +181,9 @@
 
             <!-- Actions -->
             <td class="align-middle py-3 text-end pe-3 white-space-nowrap">
-              <a href="{}"
-                 class="btn btn-sm btn-phoenix-primary">
+              <a href="{% url 'admin_customer_detail' customer.id %}"
+                 class="btn btn-sm btn-phoenix-primary"
+                 onclick="event.stopPropagation()">
                 <span class="fas fa-eye me-1"></span> View
               </a>
             </td>
@@ -231,5 +235,12 @@
   {% endif %}
 
 </div>
+
+<style>
+  .clickable-row:hover {
+    background-color: var(--phoenix-emphasis-bg, rgba(0,0,0,0.04)) !important;
+    transition: background-color 0.15s ease;
+  }
+</style>
 
 {% endblock %}

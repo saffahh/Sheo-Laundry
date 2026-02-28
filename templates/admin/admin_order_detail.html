@@ -1,0 +1,542 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'admin_all_orders' %}">All Orders</a></li>
+    <li class="breadcrumb-item active">{{ order.order_id }}</li>
+  </ol>
+</nav>
+
+<div class="mb-9">
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h3 class="mb-1">Order <span class="text-primary">#{{ order.order_id }}</span></h3>
+      <p class="text-body-tertiary mb-0 fs-9">
+        Placed on {{ order.created_at|date:"d F Y, h:i A" }}
+        &nbsp;·&nbsp;
+        {% if order.order_type == 'kiosk' %}
+          <span class="badge badge-phoenix badge-phoenix-info">Collection Point</span>
+        {% else %}
+          <span class="badge badge-phoenix badge-phoenix-secondary">Store</span>
+        {% endif %}
+      </p>
+    </div>
+    <a href="{% url 'admin_all_orders' %}" class="btn btn-phoenix-secondary btn-sm">
+      <span class="fas fa-arrow-left me-2"></span>Back to Orders
+    </a>
+  </div>
+
+  <div class="row g-5 gy-7">
+
+    <!-- ══ LEFT COLUMN ══ -->
+    <div class="col-12 col-xl-8 col-xxl-9">
+
+      <!-- Services Table -->
+      <div class="table-responsive scrollbar mb-2">
+        <table class="table fs-9 mb-0 border-top border-translucent">
+          <thead>
+            <tr>
+              <th class="align-middle fs-10 text-body-tertiary" style="min-width:280px;">SERVICE</th>
+              <th class="align-middle fs-10 text-body-tertiary" style="width:180px;">CATEGORY</th>
+              <th class="align-middle fs-10 text-body-tertiary text-end" style="width:140px;">PRICE</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if order_items %}
+              {% for item in order_items %}
+              <tr>
+                <td class="align-middle py-3">
+                  <p class="fw-semibold text-body-emphasis mb-0">{{ item.service.get_service_name_display }}</p>
+                  {% if item.service.description %}
+                  <span class="fs-10 text-body-tertiary">{{ item.service.description|truncatechars:60 }}</span>
+                  {% endif %}
+                </td>
+                <td class="align-middle py-3 text-body-tertiary">
+                  {{ item.service.category.category_name|default:"—" }}
+                </td>
+                <td class="align-middle py-3 text-end fw-bold text-body-emphasis">
+                  ₹{{ item.price|floatformat:2 }}
+                </td>
+              </tr>
+              {% endfor %}
+            {% elif order.service %}
+              <tr>
+                <td class="align-middle py-3">
+                  <p class="fw-semibold text-body-emphasis mb-0">{{ order.service.get_service_name_display }}</p>
+                </td>
+                <td class="align-middle py-3 text-body-tertiary">
+                  {{ order.service.category.category_name|default:"—" }}
+                </td>
+                <td class="align-middle py-3 text-end fw-bold text-body-emphasis">
+                  ₹{{ order.total_amount|floatformat:2 }}
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="3" class="text-center text-body-tertiary py-4">No services recorded.</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Services subtotal row -->
+      <div class="d-flex justify-content-between align-items-center py-3 border-bottom border-translucent mb-6">
+        <p class="text-body-emphasis fw-semibold mb-0">Services subtotal :</p>
+        <p class="text-body-emphasis fw-bold mb-0">₹{{ service_subtotal|floatformat:2 }}</p>
+      </div>
+
+      <!-- Product + Customer + Source Details -->
+      <div class="row gx-4 gy-6 g-xl-7">
+
+        <!-- Product Details -->
+        <div class="col-12 col-sm-auto">
+          <h3 class="mb-5">Product details</h3>
+          <div class="row g-4 flex-sm-column">
+
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="box" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Type</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.product_type|default:"—" }}</p>
+            </div>
+
+            {% if order.product_brand %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="tag" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Brand</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.product_brand }}</p>
+            </div>
+            {% endif %}
+
+            {% if order.product_color %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="droplet" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Color</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.product_color }}</p>
+            </div>
+            {% endif %}
+
+            {% if order.product_condition %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="alert-circle" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Condition</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.product_condition }}</p>
+            </div>
+            {% endif %}
+
+            {% if order.special_instructions %}
+            <div class="col-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="file-text" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Special Instructions</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.special_instructions }}</p>
+            </div>
+            {% endif %}
+
+          </div>
+        </div>
+
+        <!-- Customer Details -->
+        <div class="col-12 col-sm-auto">
+          <h3 class="mb-5">Customer details</h3>
+          <div class="row g-4 flex-sm-column">
+
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="user" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Name</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.customer.customer_name }}</p>
+            </div>
+
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="phone" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Phone</h6>
+              </div>
+              <a class="d-block fs-9 ms-4" href="tel:{{ order.customer.phone }}">{{ order.customer.phone }}</a>
+            </div>
+
+            {% if order.customer.email %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="mail" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Email</h6>
+              </div>
+              <a class="d-block fs-9 ms-4" href="mailto:{{ order.customer.email }}">{{ order.customer.email }}</a>
+            </div>
+            {% endif %}
+
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="home" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Address</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">
+                {% if order.delivery_type == 'home' %}
+                  {{ order.delivery_address|default:"—" }}
+                  {% if order.delivery_city %}, {{ order.delivery_city }}{% endif %}
+                {% else %}
+                  Store Pickup
+                {% endif %}
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Source Details (Store / CP) -->
+        <div class="col-12 col-sm-auto">
+          <h3 class="mb-5">Source details</h3>
+          <div class="row g-4 flex-sm-column">
+
+            {% if order.collection_point %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="monitor" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Collection Point</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">
+                {{ order.collection_point.collection_point_name }}
+              </p>
+            </div>
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="map-pin" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Location</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.collection_point.location }}</p>
+            </div>
+            {% endif %}
+
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="shopping-bag" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Store</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.store.store_name }}</p>
+            </div>
+
+            {% if order.scanner_label_used %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="tag" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Scanner Tag</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0">
+                <span class="badge badge-phoenix badge-phoenix-primary">{{ order.scanner_label_used }}</span>
+              </p>
+            </div>
+            {% endif %}
+
+            {% if order.pickup_date %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="calendar" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Pickup Date</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.pickup_date|date:"d M Y" }}</p>
+            </div>
+            {% endif %}
+
+            {% if order.delivery_date %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="truck" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Delivery Date</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.delivery_date|date:"d M Y" }}</p>
+            </div>
+            {% endif %}
+
+          </div>
+        </div>
+
+      </div><!-- /row details -->
+
+      <!-- Media Attachments -->
+      {% if order.media.all %}
+      <div class="mt-7">
+        <h3 class="mb-4">Product Photos / Videos</h3>
+        <div class="d-flex flex-wrap gap-3">
+          {% for media in order.media.all %}
+            {% if media.media_type == 'photo' %}
+            <a href="{{ media.file.url }}" target="_blank">
+              <img src="{{ media.file.url }}"
+                   class="rounded-2 border border-translucent"
+                   style="width:80px;height:80px;object-fit:cover;"
+                   alt="Product photo">
+            </a>
+            {% else %}
+            <a href="{{ media.file.url }}" target="_blank"
+               class="d-flex align-items-center justify-content-center rounded-2 border border-translucent bg-light text-body-tertiary"
+               style="width:80px;height:80px;">
+              <span data-feather="video" style="width:28px;height:28px;"></span>
+            </a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Status Log Timeline -->
+      {% if status_logs %}
+      <div class="mt-7">
+        <h3 class="mb-4">Order Timeline</h3>
+        <div class="border-start border-translucent ps-4" style="border-left-width:2px !important;">
+          {% for log in status_logs %}
+          <div class="position-relative mb-4">
+            <div class="position-absolute rounded-circle bg-primary"
+                 style="width:10px;height:10px;left:-21px;top:5px;"></div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <span class="badge badge-phoenix
+                {% if log.order_status == 'Delivered' %}badge-phoenix-success
+                {% elif log.order_status == 'Processing' %}badge-phoenix-warning
+                {% elif log.order_status == 'Cancelled' %}badge-phoenix-danger
+                {% elif log.order_status == 'Ready' %}badge-phoenix-info
+                {% else %}badge-phoenix-secondary{% endif %}">
+                {{ log.order_status }}
+              </span>
+              <span class="badge badge-phoenix
+                {% if log.payment_status == 'Paid' %}badge-phoenix-success
+                {% elif log.payment_status == 'Advance' %}badge-phoenix-primary
+                {% else %}badge-phoenix-secondary{% endif %}">
+                {{ log.payment_status }}
+              </span>
+            </div>
+            {% if log.note %}
+            <p class="fs-9 text-body-secondary mb-1">{{ log.note }}</p>
+            {% endif %}
+            <p class="fs-10 text-body-tertiary mb-0">
+              {{ log.created_at|date:"d M Y, h:i A" }}
+              {% if log.updated_by %}&nbsp;·&nbsp; {{ log.updated_by }}{% endif %}
+            </p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+    <!-- END LEFT -->
+
+    <!-- ══ RIGHT COLUMN ══ -->
+    <div class="col-12 col-xl-4 col-xxl-3">
+      <div class="row g-3">
+
+        <!-- Summary Card -->
+        <div class="col-12">
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title mb-4">Summary</h3>
+
+              <div class="d-flex justify-content-between mb-2">
+                <p class="text-body fw-semibold mb-0">Services :</p>
+                <p class="text-body-emphasis fw-bold mb-0">₹{{ service_subtotal|floatformat:2 }}</p>
+              </div>
+
+              {% if order.delivery_charge %}
+              <div class="d-flex justify-content-between mb-2">
+                <p class="text-body fw-semibold mb-0">Delivery charge :</p>
+                <p class="text-body-emphasis fw-semibold mb-0">₹{{ order.delivery_charge|floatformat:2 }}</p>
+              </div>
+              {% endif %}
+
+              {% if total_paid > 0 %}
+              <div class="d-flex justify-content-between mb-2">
+                <p class="text-body fw-semibold mb-0">Amount paid :</p>
+                <p class="text-success fw-semibold mb-0">
+                  {% if balance_due == 0 %}Fully Paid{% else %}₹{{ total_paid|floatformat:2 }}{% endif %}
+                </p>
+              </div>
+              {% if balance_due > 0 %}
+              <div class="d-flex justify-content-between mb-2">
+                <p class="text-body fw-semibold mb-0">Balance due :</p>
+                <p class="text-danger fw-semibold mb-0">₹{{ balance_due|floatformat:2 }}</p>
+              </div>
+              {% endif %}
+              {% endif %}
+
+              <div class="d-flex justify-content-between border-top border-translucent border-dashed pt-3 mt-3">
+                <h4 class="mb-0">Total :</h4>
+                <h4 class="mb-0">₹{{ order.total_amount|floatformat:2 }}</h4>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Order Status Card -->
+        <div class="col-12">
+          <div class="card mb-3">
+            <div class="card-body">
+              <h3 class="card-title mb-4">Order Status</h3>
+
+              <div class="mb-3">
+                <span class="badge p-2 me-2
+                  {% if order.payment_status == 'Paid' %}bg-success
+                  {% elif order.payment_status == 'Advance' %}bg-warning text-dark
+                  {% else %}bg-secondary{% endif %}">
+                  {{ order.payment_status }}
+                </span>
+                <span class="badge p-2
+                  {% if order.order_status == 'Delivered' %}bg-success
+                  {% elif order.order_status == 'Processing' %}bg-warning text-dark
+                  {% elif order.order_status == 'Ready' %}bg-info
+                  {% elif order.order_status == 'Cancelled' %}bg-danger
+                  {% else %}bg-secondary{% endif %}">
+                  {{ order.order_status }}
+                </span>
+              </div>
+
+              {% if order.special_instructions %}
+              <h6 class="mb-2">Order Notes</h6>
+              <div class="bg-light border rounded-2 p-3">
+                <p class="fs-9 text-body-emphasis mb-0" style="white-space:pre-wrap;">
+                  {{ order.special_instructions }}
+                </p>
+              </div>
+              {% endif %}
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment Transactions Card -->
+        <div class="col-12">
+          <div class="card mb-3">
+            <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+              <h6 class="mb-0 fw-bold fs-9">
+                <span data-feather="credit-card" style="width:14px;height:14px;" class="me-2 text-primary"></span>
+                Payment Transactions
+              </h6>
+              {% if transactions %}
+              <span class="badge bg-primary rounded-pill">{{ transactions|length }}</span>
+              {% endif %}
+            </div>
+
+            <div class="card-body p-0">
+              {% if transactions %}
+                {% for txn in transactions %}
+                <div class="p-3 {% if not forloop.last %}border-bottom border-translucent{% endif %}">
+
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <span class="fw-bold text-dark fs-10">Transaction #{{ txn.transaction_no }}</span>
+                      <span class="badge rounded-pill px-2 py-1
+                        {% if txn.payment_type == 'advance' %}bg-primary
+                        {% elif txn.payment_type == 'full' %}bg-success
+                        {% else %}bg-secondary{% endif %}"
+                        style="font-size:10px;">
+                        {{ txn.payment_type|capfirst }}
+                      </span>
+                      <span class="badge rounded-pill px-2 py-1 bg-light text-body border"
+                            style="font-size:10px;">
+                        {% if txn.payment_method == 'cash' %}
+                          <span data-feather="dollar-sign" style="width:10px;height:10px;"></span> Cash
+                        {% else %}
+                          <span data-feather="credit-card" style="width:10px;height:10px;"></span> UPI/Card
+                        {% endif %}
+                      </span>
+                    </div>
+                    <span class="fw-bold text-success fs-9">₹{{ txn.amount|floatformat:2 }}</span>
+                  </div>
+
+                  <div class="text-body-tertiary mb-2 fs-10">
+                    <span data-feather="clock" style="width:11px;height:11px;" class="me-1"></span>
+                    {{ txn.created_at|date:"d M Y, h:i A" }}
+                    {% if txn.paid_by %}
+                    &nbsp;·&nbsp; {{ txn.paid_by }}
+                    {% endif %}
+                  </div>
+
+                  {% if txn.razorpay_payment_id %}
+                  <div class="mb-2">
+                    <div class="d-flex align-items-center mb-1">
+                      <span class="text-body-tertiary fw-bold fs-10 text-uppercase" style="letter-spacing:.4px;">
+                        Payment ID
+                      </span>
+                    </div>
+                    <div class="bg-light rounded px-2 py-1 border">
+                      <span class="text-success fw-bold"
+                            style="font-family:monospace;font-size:11px;word-break:break-all;">
+                        {{ txn.razorpay_payment_id }}
+                      </span>
+                    </div>
+                  </div>
+                  {% endif %}
+
+                  {% if txn.razorpay_order_id %}
+                  <div>
+                    <div class="d-flex align-items-center mb-1">
+                      <span class="text-body-tertiary fw-bold fs-10 text-uppercase" style="letter-spacing:.4px;">
+                        Razorpay Order ID
+                      </span>
+                    </div>
+                    <div class="bg-light rounded px-2 py-1 border">
+                      <span class="text-info fw-bold"
+                            style="font-family:monospace;font-size:11px;word-break:break-all;">
+                        {{ txn.razorpay_order_id }}
+                      </span>
+                    </div>
+                  </div>
+                  {% endif %}
+
+                  {% if not txn.razorpay_payment_id and not txn.razorpay_order_id %}
+                  <div class="text-body-tertiary fs-10">
+                    <span data-feather="dollar-sign" style="width:11px;height:11px;" class="me-1"></span>
+                    Offline / Cash payment — no gateway ID
+                  </div>
+                  {% endif %}
+
+                </div>
+                {% endfor %}
+
+              {% else %}
+              <div class="p-4 text-center text-body-tertiary fs-9">
+                <span data-feather="info" style="width:18px;height:18px;" class="me-1"></span>
+                No payment records yet.
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Footer -->
+            <div class="card-footer bg-light py-2 px-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="text-body-tertiary fs-10">Total Paid</span>
+                <span class="fw-bold text-success fs-9">₹{{ total_paid|floatformat:2 }}</span>
+              </div>
+              {% if balance_due > 0 %}
+              <div class="d-flex justify-content-between align-items-center mt-1">
+                <span class="text-body-tertiary fs-10">Balance Due</span>
+                <span class="fw-bold text-danger fs-9">₹{{ balance_due|floatformat:2 }}</span>
+              </div>
+              {% endif %}
+            </div>
+
+          </div>
+        </div>
+
+      </div><!-- /row -->
+    </div>
+    <!-- END RIGHT -->
+
+  </div>
+</div>
+
+<script>
+  feather.replace();
+</script>
+
+{% endblock %}

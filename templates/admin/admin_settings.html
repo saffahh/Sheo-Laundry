@@ -1,0 +1,241 @@
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+{% block content %}
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true, position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false, timer: 3500, timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#">Main</a></li>
+    <li class="breadcrumb-item active">Settings</li>
+  </ol>
+</nav>
+
+<div class="mb-4">
+  <h2 class="text-body-emphasis mb-1">Settings</h2>
+  <p class="text-body-tertiary mb-0">Manage your account security and preferences.</p>
+</div>
+
+<div class="row g-4">
+
+  <!-- LEFT: Profile Info -->
+  {% comment %} <div class="col-lg-4">
+    <div class="card border border-translucent h-100">
+      <div class="card-header border-bottom border-translucent">
+        <h5 class="mb-0">Account Info</h5>
+      </div>
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-4">
+          <div class="avatar me-3" style="width:56px;height:56px;">
+            <div class="avatar-name rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center w-100 h-100 fs-4">
+              {% if admin %}{{ admin.full_name|slice:":1"|upper }}{% else %}A{% endif %}
+            </div>
+          </div>
+          <div>
+            <h5 class="mb-0 fw-bold text-body-highlight">
+              {% if admin %}{{ admin.full_name }}{% else %}Admin{% endif %}
+            </h5>
+            <p class="mb-0 fs-10 text-body-tertiary">
+              {% if admin %}{{ admin.email }}{% else %}—{% endif %}
+            </p>
+          </div>
+        </div>
+
+        <div class="list-group list-group-flush">
+          <div class="list-group-item px-0 py-2 d-flex justify-content-between">
+            <span class="fs-9 text-body-tertiary">Username</span>
+            <span class="fs-9 fw-semibold">
+              {% if admin %}{{ admin.username }}{% else %}—{% endif %}
+            </span>
+          </div>
+          <div class="list-group-item px-0 py-2 d-flex justify-content-between">
+            <span class="fs-9 text-body-tertiary">Phone</span>
+            <span class="fs-9 fw-semibold">
+              {% if admin %}{{ admin.phone|default:"—" }}{% else %}—{% endif %}
+            </span>
+          </div>
+          <div class="list-group-item px-0 py-2 d-flex justify-content-between">
+            <span class="fs-9 text-body-tertiary">Status</span>
+            <span class="badge badge-phoenix badge-phoenix-success fs-10">Active</span>
+          </div>
+          <div class="list-group-item px-0 py-2 d-flex justify-content-between">
+            <span class="fs-9 text-body-tertiary">Member Since</span>
+            <span class="fs-9 fw-semibold">
+              {% if admin %}{{ admin.created_at|date:"d M Y" }}{% else %}—{% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div> {% endcomment %}
+
+  <!-- RIGHT: Security Settings -->
+  <div class="col-lg-12">
+    <div class="card border border-translucent">
+      <div class="card-header border-bottom border-translucent">
+        <h5 class="mb-0">Security Settings</h5>
+      </div>
+      <div class="card-body d-flex flex-column gap-0">
+
+        <!-- Change Password Row -->
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 py-4 border-bottom border-translucent">
+          <div class="d-flex align-items-center gap-3">
+            <div class="avatar" style="width:44px;height:44px;">
+              <div class="avatar-name rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center w-100 h-100">
+                <span class="fas fa-lock fs-9"></span>
+              </div>
+            </div>
+            <div>
+              <h5 class="mb-1 text-body-highlight">Password</h5>
+              <p class="mb-0 fs-10 text-body-tertiary">Update your login password</p>
+            </div>
+          </div>
+          <button class="btn btn-phoenix-primary btn-sm"
+            data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+            Change Password
+          </button>
+        </div>
+
+        <!-- Active Session Row -->
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 py-4 border-bottom border-translucent">
+          <div class="d-flex align-items-center gap-3">
+            <div class="avatar" style="width:44px;height:44px;">
+              <div class="avatar-name rounded-circle bg-info-subtle text-info d-flex align-items-center justify-content-center w-100 h-100">
+                <span class="fas fa-desktop fs-9"></span>
+              </div>
+            </div>
+            <div>
+              <h5 class="mb-1 text-body-highlight">Current Session</h5>
+              <p class="mb-0 fs-10 text-body-tertiary">You are currently logged in on this device</p>
+            </div>
+          </div>
+          <span class="badge badge-phoenix badge-phoenix-success">Active</span>
+        </div>
+
+        <!-- Sign Out Row -->
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 py-4">
+          <div class="d-flex align-items-center gap-3">
+            <div class="avatar" style="width:44px;height:44px;">
+              <div class="avatar-name rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center w-100 h-100">
+                <span class="fa-solid fa-right-from-bracket fs-9"></span>
+              </div>
+            </div>
+            <div>
+              <h5 class="mb-1 text-danger">Sign Out</h5>
+              <p class="mb-0 fs-10 text-body-tertiary">End your current session and return to login</p>
+            </div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="confirmSignOut()">
+            Sign Out
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border border-translucent">
+      <form method="POST" action="{% url 'update_password' %}">
+        {% csrf_token %}
+        <div class="modal-header border-translucent p-4 justify-content-between">
+          <h5 class="modal-title fw-bold">Change Password</h5>
+          <button class="btn p-1 text-danger" type="button" data-bs-dismiss="modal">
+            <span class="fas fa-times fs-9"></span>
+          </button>
+        </div>
+        <div class="modal-body px-4 pt-3 pb-2">
+          <div class="mb-3">
+            <label class="fw-bold mb-2 fs-9">Current Password</label>
+            <input type="password" name="current_password" class="form-control" placeholder="Enter current password" required>
+          </div>
+          <div class="mb-3">
+            <label class="fw-bold mb-2 fs-9">New Password</label>
+            <input type="password" name="new_password" class="form-control" placeholder="At least 6 characters" required
+                   oninput="checkStrength(this.value)">
+            <div id="strengthBar" class="mt-2" style="height:4px;border-radius:4px;background:#e2e8f0;display:none;">
+              <div id="strengthFill" style="height:100%;border-radius:4px;transition:width 0.3s,background 0.3s;width:0;"></div>
+            </div>
+            <p id="strengthLabel" class="fs-10 mt-1 mb-0" style="display:none;"></p>
+          </div>
+          <div class="mb-2">
+            <label class="fw-bold mb-2 fs-9">Confirm New Password</label>
+            <input type="password" name="confirm_password" class="form-control" placeholder="Repeat new password" required>
+          </div>
+        </div>
+        <div class="modal-footer border-0 justify-content-end px-4 pb-4">
+          <button type="button" class="btn btn-outline-secondary btn-sm px-4" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm px-5">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+// Highlight active nav link
+var navLink = document.getElementById('nav54');
+if (navLink) navLink.classList.add('active');
+
+// Sign out with confirmation
+function confirmSignOut() {
+  Swal.fire({
+    title: 'Sign out?',
+    text: 'You will be returned to the login page.',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#d33',
+    confirmButtonText: 'Yes, Sign Out',
+    cancelButtonText: 'Stay',
+  }).then(result => {
+    if (result.isConfirmed) window.location.href = "{% url 'admin_logout' %}";
+  });
+}
+
+// Password strength indicator
+function checkStrength(pw) {
+  const bar   = document.getElementById('strengthBar');
+  const fill  = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  if (!pw) { bar.style.display = 'none'; label.style.display = 'none'; return; }
+  bar.style.display = 'block'; label.style.display = 'block';
+
+  let score = 0;
+  if (pw.length >= 6)  score++;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw))  score++;
+  if (/[0-9]/.test(pw))  score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+  const levels = [
+    { pct: '20%', color: '#ef4444', text: 'Very Weak',  textColor: '#ef4444' },
+    { pct: '40%', color: '#f97316', text: 'Weak',       textColor: '#f97316' },
+    { pct: '60%', color: '#eab308', text: 'Fair',       textColor: '#eab308' },
+    { pct: '80%', color: '#3b82f6', text: 'Strong',     textColor: '#3b82f6' },
+    { pct: '100%',color: '#22c55e', text: 'Very Strong',textColor: '#22c55e' },
+  ];
+  const lvl = levels[Math.min(score - 1, 4)] || levels[0];
+  fill.style.width      = lvl.pct;
+  fill.style.background = lvl.color;
+  label.textContent     = lvl.text;
+  label.style.color     = lvl.textColor;
+}
+</script>
+
+{% endblock %}

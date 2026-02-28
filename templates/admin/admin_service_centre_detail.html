@@ -1,0 +1,608 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<!-- Breadcrumb -->
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'service_centres_list' %}">Service Centres</a></li>
+    <li class="breadcrumb-item active">{{ centre.service_centre_name }}</li>
+  </ol>
+</nav>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true, position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}", showConfirmButton: false,
+      timer: 3000, timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<div class="pb-9">
+
+  <!-- Page Header -->
+  <div class="row align-items-center justify-content-between g-3 mb-4">
+    <div class="col-12 col-md-auto">
+      <h2 class="mb-0">Service Centre Details</h2>
+    </div>
+    <div class="col-12 col-md-auto d-flex gap-2">
+      <button type="button" class="btn btn-phoenix-secondary px-3 px-sm-5"
+              data-bs-toggle="modal" data-bs-target="#editSCModal">
+        <span class="fa-solid fa-edit me-sm-2"></span>
+        <span class="d-none d-sm-inline">Edit</span>
+      </button>
+      <button class="btn btn-phoenix-danger"
+              onclick="confirmDelete('{% url 'delete_service_centre' centre.id %}')">
+        <span class="fa-solid fa-trash me-sm-2"></span>
+        <span class="d-none d-sm-inline">Delete</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-4 g-xl-6">
+
+    <!-- ── LEFT SIDEBAR ── -->
+    <div class="col-xl-4 col-xxl-3">
+      <div class="sticky-leads-sidebar">
+
+        <!-- About Card -->
+        <div class="card mb-3">
+          <div class="card-body">
+
+            <!-- Avatar + Name -->
+            <div class="d-flex align-items-center mb-4">
+              <div class="avatar avatar-xl me-3">
+                <div class="avatar-name rounded-circle bg-primary-subtle text-primary"
+                     style="width:56px;height:56px;font-size:1.4rem;">
+                  <span>{{ centre.service_centre_name|slice:":1"|upper }}</span>
+                </div>
+              </div>
+              <div>
+                <h4 class="mb-0 text-body-emphasis">{{ centre.service_centre_name }}</h4>
+                <span class="badge badge-phoenix {% if centre.status == 'active' %}badge-phoenix-success{% else %}badge-phoenix-danger{% endif %} mt-1">
+                  {{ centre.status|capfirst }}
+                </span>
+              </div>
+            </div>
+
+            <h5 class="text-body-highlight mb-4">About Centre</h5>
+
+            <!-- Centre Code -->
+            <div class="mb-3">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2 uil uil-box"></span>
+                <h6 class="text-body-highlight mb-0">Centre Code</h6>
+              </div>
+              <p class="mb-0 text-body-secondary ps-4">{{ centre.service_centre_code }}</p>
+            </div>
+
+            <!-- Location -->
+            <div class="mb-3">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2 uil uil-location-point"></span>
+                <h6 class="text-body-highlight mb-0">Location</h6>
+              </div>
+              <p class="mb-0 text-body-secondary ps-4">{{ centre.location }}</p>
+            </div>
+
+            <!-- Address -->
+            {% if centre.address %}
+            <div class="mb-3">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2 uil uil-map-marker"></span>
+                <h6 class="text-body-highlight mb-0">Address</h6>
+              </div>
+              <p class="mb-0 text-body-secondary ps-4">{{ centre.address }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Created On -->
+            <div class="mb-3">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2 uil uil-clock"></span>
+                <h6 class="text-body-highlight mb-0">Created On</h6>
+              </div>
+              <p class="mb-0 text-body-secondary ps-4">{{ centre.created_at|date:"d F Y, h:i A" }}</p>
+            </div>
+
+            <hr class="my-3">
+            <h5 class="text-body-highlight mb-3">Operator Details</h5>
+
+            <!-- Operator Name -->
+            <div class="mb-3">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2 uil uil-user"></span>
+                <h6 class="text-body-highlight mb-0">Name</h6>
+              </div>
+              <p class="mb-0 text-body-secondary ps-4">{{ centre.operator_full_name }}</p>
+            </div>
+
+            <!-- Phone -->
+            <div class="mb-3">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2 uil uil-phone"></span>
+                <h6 class="text-body-highlight mb-0">Phone</h6>
+              </div>
+              <a class="ps-4 d-block" href="tel:{{ centre.operator_phone }}">{{ centre.operator_phone }}</a>
+            </div>
+
+            <!-- Email -->
+            <div class="mb-4">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2 uil uil-envelope-alt"></span>
+                <h6 class="text-body-highlight mb-0">Email</h6>
+              </div>
+              <a class="ps-4 d-block text-truncate" href="mailto:{{ centre.operator_email }}">{{ centre.operator_email }}</a>
+            </div>
+
+            <!-- Copy Login -->
+            <button type="button" class="btn btn-outline-primary w-100 copy-credentials-btn"
+                    data-username="{{ centre.username }}"
+                    data-password="{{ centre.password }}">
+              <span class="uil uil-copy me-1"></span> Copy Login Details
+            </button>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── RIGHT CONTENT ── -->
+    <div class="col-xl-8 col-xxl-9">
+
+      <!-- Stats Card -->
+      <div class="card mb-4">
+        <div class="card-body">
+          <div class="row g-4 g-xl-0 text-center">
+
+            <div class="col-6 col-md-3">
+              <div class="d-flex align-items-center justify-content-center gap-3">
+                <div class="d-flex bg-primary-subtle rounded flex-center"
+                     style="width:48px;height:48px;flex-shrink:0;">
+                  <span class="text-primary-dark" data-feather="shopping-cart"
+                        style="width:22px;height:22px;"></span>
+                </div>
+                <div class="text-start">
+                  <h3 class="fw-bold mb-0">{{ total_orders }}</h3>
+                  <small class="text-muted">Total Orders</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3 border-start border-translucent">
+              <div class="d-flex align-items-center justify-content-center gap-3">
+                <div class="d-flex bg-success-subtle rounded flex-center"
+                     style="width:48px;height:48px;flex-shrink:0;">
+                  <span class="text-success-dark" data-feather="shopping-bag"
+                        style="width:22px;height:22px;"></span>
+                </div>
+                <div class="text-start">
+                  <h3 class="fw-bold mb-0">{{ total_stores }}</h3>
+                  <small class="text-muted">Stores</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3 border-start border-translucent">
+              <div class="d-flex align-items-center justify-content-center gap-3">
+                <div class="d-flex bg-info-subtle rounded flex-center"
+                     style="width:48px;height:48px;flex-shrink:0;">
+                  <span class="text-info-dark" data-feather="monitor"
+                        style="width:22px;height:22px;"></span>
+                </div>
+                <div class="text-start">
+                  <h3 class="fw-bold mb-0">{{ total_collection_points }}</h3>
+                  <small class="text-muted">Collection Points</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-6 col-md-3 border-start border-translucent">
+              <div class="d-flex align-items-center justify-content-center gap-3">
+                <div class="d-flex bg-warning-subtle rounded flex-center"
+                     style="width:48px;height:48px;flex-shrink:0;">
+                  <span class="text-warning-dark" data-feather="dollar-sign"
+                        style="width:22px;height:22px;"></span>
+                </div>
+                <div class="text-start">
+                  <h3 class="fw-bold mb-0">₹{{ total_revenue|floatformat:0 }}</h3>
+                  <small class="text-muted">Revenue</small>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <ul class="nav nav-underline fs-9 deal-details scrollbar flex-nowrap w-100 pb-1 mb-4"
+          style="overflow-y:hidden;" id="scTabs" role="tablist">
+        <li class="nav-item text-nowrap me-2" role="presentation">
+          <a class="nav-link active" data-bs-toggle="tab" href="#tab-stores" role="tab">
+            <span class="fa-solid fa-store me-2 tab-icon-color"></span>Stores
+          </a>
+        </li>
+        <li class="nav-item text-nowrap me-2" role="presentation">
+          <a class="nav-link" data-bs-toggle="tab" href="#tab-cps" role="tab">
+            <span class="fa-solid fa-shop me-2 tab-icon-color"></span>Collection Points
+          </a>
+        </li>
+        <li class="nav-item text-nowrap me-2" role="presentation">
+          <a class="nav-link" data-bs-toggle="tab" href="#tab-orders" role="tab">
+            <span class="fa-solid fa-cart-shopping me-2 tab-icon-color"></span>Orders
+          </a>
+        </li>
+        <li class="nav-item text-nowrap me-2" role="presentation">
+          <a class="nav-link" data-bs-toggle="tab" href="#tab-pending" role="tab">
+            <span class="fa-solid fa-clock me-2 tab-icon-color"></span>Pending
+          </a>
+        </li>
+        <li class="nav-item text-nowrap me-2" role="presentation">
+          <a class="nav-link" data-bs-toggle="tab" href="#tab-completed" role="tab">
+            <span class="fa-solid fa-circle-check me-2 tab-icon-color"></span>Completed
+          </a>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="scTabContent">
+
+        <!-- ── STORES TAB ── -->
+        <div class="tab-pane fade show active" id="tab-stores" role="tabpanel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Stores</h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm fs-9 align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Store Code</th>
+                  <th>Store Name</th>
+                  <th>Owner</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th class="text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for store in stores %}
+                <tr>
+                  <td class="text-body-tertiary fw-semibold">{{ store.store_code }}</td>
+                  <td class="fw-semibold text-body-highlight">{{ store.store_name }}</td>
+                  <td>{{ store.owner_full_name }}</td>
+                  <td class="text-body-tertiary">{{ store.location }}</td>
+                  <td>
+                    <span class="badge badge-phoenix {% if store.status == 'active' %}badge-phoenix-success{% else %}badge-phoenix-danger{% endif %}">
+                      {{ store.status|capfirst }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <a href="{% url 'sc_store_detail' store.id %}" class="btn btn-phoenix-primary btn-sm">View</a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">No stores found.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ── COLLECTION POINTS TAB ── -->
+        <div class="tab-pane fade" id="tab-cps" role="tabpanel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Collection Points</h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm fs-9 align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Code</th>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Operator</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for cp in collection_points %}
+                <tr>
+                  <td class="text-body-tertiary fw-semibold">{{ cp.collection_point_code }}</td>
+                  <td class="fw-semibold text-body-highlight">{{ cp.collection_point_name }}</td>
+                  <td>
+                    <span class="badge badge-phoenix badge-phoenix-info">
+                      {{ cp.get_point_type_display }}
+                    </span>
+                  </td>
+                  <td>{{ cp.operator_full_name }}</td>
+                  <td class="text-body-tertiary">{{ cp.location }}</td>
+                  <td>
+                    <span class="badge badge-phoenix {% if cp.status == 'active' %}badge-phoenix-success{% else %}badge-phoenix-danger{% endif %}">
+                      {{ cp.status|capfirst }}
+                    </span>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">No collection points found.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ── ALL ORDERS TAB ── -->
+        <div class="tab-pane fade" id="tab-orders" role="tabpanel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Recent Orders</h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm fs-9 align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Store</th>
+                  <th>Status</th>
+                  <th>Payment</th>
+                  <th class="text-end">Total</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                  <td>
+                  <a href="{% url 'admin_order_detail' order.pk %}" class="fw-semibold text-primary">
+   {{ order.order_id }}
+ </a>
+                  </td>
+                  <td>{{ order.customer.customer_name }}</td>
+                  <td class="text-body-tertiary">{{ order.store.store_name }}</td>
+                  <td>
+                    {% if order.order_status == 'Pending' %}
+                      <span class="badge badge-phoenix badge-phoenix-warning">Pending</span>
+                    {% elif order.order_status == 'Processing' %}
+                      <span class="badge badge-phoenix badge-phoenix-info">Processing</span>
+                    {% elif order.order_status == 'Delivered' %}
+                      <span class="badge badge-phoenix badge-phoenix-success">Delivered</span>
+                    {% elif order.order_status == 'Cancelled' %}
+                      <span class="badge badge-phoenix badge-phoenix-danger">Cancelled</span>
+                    {% else %}
+                      <span class="badge badge-phoenix badge-phoenix-secondary">{{ order.order_status }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if order.payment_status == 'Paid' %}
+                      <span class="badge badge-phoenix badge-phoenix-success">Paid</span>
+                    {% elif order.payment_status == 'Advance' %}
+                      <span class="badge badge-phoenix badge-phoenix-info">Advance</span>
+                    {% else %}
+                      <span class="badge badge-phoenix badge-phoenix-warning">Pending</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end fw-semibold">₹{{ order.total_amount|floatformat:2 }}</td>
+                  <td class="text-body-tertiary">{{ order.created_at|date:"d M Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="7" class="text-center py-4 text-muted">No orders found.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if total_orders > 10 %}
+          <div class="text-end mt-3">
+            <a href="{% url 'sc_all_orders' %}" class="btn btn-sm btn-outline-primary">See All Orders</a>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- ── PENDING ORDERS TAB ── -->
+        <div class="tab-pane fade" id="tab-pending" role="tabpanel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Pending Orders</h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm fs-9 align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Store</th>
+                  <th>Payment</th>
+                  <th class="text-end">Total</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in pending_orders %}
+                <tr>
+                  <td>
+                    <a href="{% url 'admin_order_detail' order.pk %}" class="fw-semibold text-primary">
+   {{ order.order_id }}
+ </a>
+                  </td>
+                  <td>{{ order.customer.customer_name }}</td>
+                  <td class="text-body-tertiary">{{ order.store.store_name }}</td>
+                  <td>
+                    <span class="badge badge-phoenix {% if order.payment_status == 'Paid' %}badge-phoenix-success{% elif order.payment_status == 'Advance' %}badge-phoenix-info{% else %}badge-phoenix-warning{% endif %}">
+                      {{ order.payment_status }}
+                    </span>
+                  </td>
+                  <td class="text-end fw-semibold">₹{{ order.total_amount|floatformat:2 }}</td>
+                  <td class="text-body-tertiary">{{ order.created_at|date:"d M Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">No pending orders.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ── COMPLETED ORDERS TAB ── -->
+        <div class="tab-pane fade" id="tab-completed" role="tabpanel">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Completed Orders</h5>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm fs-9 align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Store</th>
+                  <th>Payment</th>
+                  <th class="text-end">Total</th>
+                  <th>Delivered</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in completed_orders %}
+                <tr>
+                  <td>
+                   <a href="{% url 'admin_order_detail' order.pk %}" class="fw-semibold text-primary">
+   {{ order.order_id }}
+ </a>
+                  </td>
+                  <td>{{ order.customer.customer_name }}</td>
+                  <td class="text-body-tertiary">{{ order.store.store_name }}</td>
+                  <td>
+                    <span class="badge badge-phoenix badge-phoenix-success">{{ order.payment_status }}</span>
+                  </td>
+                  <td class="text-end fw-semibold">₹{{ order.total_amount|floatformat:2 }}</td>
+                  <td class="text-body-tertiary">{{ order.updated_at|date:"d M Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">No completed orders.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /tab-content -->
+    </div><!-- /col right -->
+  </div><!-- /row -->
+</div>
+
+<!-- ── EDIT MODAL ── -->
+<div class="modal fade" id="editSCModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <form method="POST" action="{% url 'update_service_centre' centre.id %}">
+        {% csrf_token %}
+        <div class="modal-header border-0 px-4 pt-4">
+          <h4 class="mb-0">Edit: {{ centre.service_centre_name }}</h4>
+          <button class="btn-close" type="button" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body px-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Operator Full Name</label>
+              <input type="text" name="operator_full_name" class="form-control" value="{{ centre.operator_full_name }}">
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Operator Email</label>
+              <input type="email" name="operator_email" class="form-control" value="{{ centre.operator_email }}">
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Operator Phone</label>
+              <input type="text" name="operator_phone" class="form-control" value="{{ centre.operator_phone }}">
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Service Centre Name</label>
+              <input type="text" name="service_centre_name" class="form-control" value="{{ centre.service_centre_name }}">
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Location</label>
+              <input type="text" name="location" class="form-control" value="{{ centre.location }}">
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Status</label>
+              <select name="status" class="form-select">
+                <option value="active" {% if centre.status == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if centre.status == 'inactive' %}selected{% endif %}>Inactive</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="fw-bold mb-2">Address</label>
+              <textarea name="address" class="form-control" rows="2">{{ centre.address }}</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 px-4 pb-4">
+          <button class="btn btn-link text-danger" type="button" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-warning text-white" type="submit">Update Service Centre</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  feather.replace();
+
+  // Copy credentials
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.copy-credentials-btn');
+    if (!btn) return;
+    const text = `Username: ${btn.dataset.username}\nPassword: ${btn.dataset.password}`;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(showCopiedToast).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  });
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    try { document.execCommand('copy') ? showCopiedToast() : alert('Copy failed:\n\n' + text); }
+    catch (err) { alert('Copy failed: ' + err); }
+    document.body.removeChild(ta);
+  }
+
+  function showCopiedToast() {
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'success',
+      title: 'Credentials copied!', showConfirmButton: false,
+      timer: 2000, timerProgressBar: true
+    });
+  }
+
+  function confirmDelete(url) {
+    Swal.fire({
+      title: 'Are you sure?',
+      text: 'This service centre will be permanently removed!',
+      icon: 'warning', showCancelButton: true,
+      confirmButtonColor: '#d33',
+      confirmButtonText: 'Yes, Delete',
+      cancelButtonText: 'Cancel',
+    }).then(result => { if (result.isConfirmed) window.location.href = url; });
+  }
+</script>
+
+{% endblock %}

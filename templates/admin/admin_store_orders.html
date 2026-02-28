@@ -91,31 +91,21 @@
 
 <div id="ordersTable" data-list='{"valueNames":["order_id","customer","store","service","status","payment","amount","date"],"page":15,"pagination":true}'>
 
-  <!-- Filters + Search -->
-  <div class="row align-items-center justify-content-between g-3 mb-4">
-    <div class="col-md-4 col-auto">
-      <div class="search-box">
-        <form class="position-relative">
-          <input class="form-control search-input search" type="search"
-                 placeholder="Search order ID, customer, store..." aria-label="Search" />
-          <span class="fas fa-search search-box-icon"></span>
-        </form>
-      </div>
-    </div>
-    <div class="col-md-8 col-auto d-flex flex-wrap gap-2 justify-content-md-end">
-      <form method="GET" class="d-flex flex-wrap gap-2 align-items-center">
+  <!-- Single-row Filters + Search -->
+  <div class="mb-4">
+    <form method="GET">
+      <div class="d-flex align-items-center gap-2" style="flex-wrap:nowrap; overflow-x:auto;">
 
-        <!-- Store filter (extra filter specific to this page) -->
-        <select name="store" class="form-select form-select-sm" style="width:160px;">
-          <option value="">All Stores</option>
-          {% for s in stores %}
-          <option value="{{ s.id }}" {% if request.GET.store == s.id|stringformat:"s" %}selected{% endif %}>
-            {{ s.store_name }}
-          </option>
-          {% endfor %}
-        </select>
+        <!-- Search -->
+        <div class="position-relative" style="min-width:200px; flex:1;">
+          <input class="form-control form-control-sm pe-4 search-input search" type="search"
+                 name="q" value="{{ request.GET.q }}"
+                 placeholder="Search order, customer…" aria-label="Search" />
+          <span class="fas fa-search position-absolute top-50 translate-middle-y" style="right:10px; pointer-events:none; color:#adb5bd;"></span>
+        </div>
 
-        <select name="order_status" class="form-select form-select-sm" style="width:140px;">
+        <!-- Order Status -->
+        <select name="order_status" class="form-select form-select-sm" style="min-width:120px; width:120px;">
           <option value="">All Status</option>
           <option value="Pending"    {% if request.GET.order_status == 'Pending' %}selected{% endif %}>Pending</option>
           <option value="Processing" {% if request.GET.order_status == 'Processing' %}selected{% endif %}>Processing</option>
@@ -124,24 +114,28 @@
           <option value="Cancelled"  {% if request.GET.order_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
         </select>
 
-        <select name="payment_status" class="form-select form-select-sm" style="width:140px;">
+        <!-- Payment Status -->
+        <select name="payment_status" class="form-select form-select-sm" style="min-width:125px; width:125px;">
           <option value="">All Payments</option>
           <option value="Paid"    {% if request.GET.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
           <option value="Advance" {% if request.GET.payment_status == 'Advance' %}selected{% endif %}>Advance</option>
           <option value="Pending" {% if request.GET.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
         </select>
 
-        <input type="date" name="from_date" class="form-control form-control-sm" style="width:140px;"
+        <!-- Date Range -->
+        <input type="date" name="from_date" class="form-control form-control-sm" style="min-width:130px; width:130px;"
                value="{{ request.GET.from_date }}">
-        <input type="date" name="to_date" class="form-control form-control-sm" style="width:140px;"
+        <input type="date" name="to_date" class="form-control form-control-sm" style="min-width:130px; width:130px;"
                value="{{ request.GET.to_date }}">
 
-        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
-        {% if request.GET.order_status or request.GET.payment_status or request.GET.from_date or request.GET.to_date or request.GET.store %}
-        <a href="{% url 'admin_store_orders' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Filter</button>
+
+        {% if request.GET.order_status or request.GET.payment_status or request.GET.from_date or request.GET.to_date or request.GET.q %}
+        <a href="{% url 'admin_store_orders' %}" class="btn btn-sm btn-outline-secondary text-nowrap">Clear</a>
         {% endif %}
-      </form>
-    </div>
+
+      </div>
+    </form>
   </div>
 
   <!-- Table -->
@@ -163,7 +157,9 @@
         </thead>
         <tbody class="list">
           {% for order in orders %}
-          <tr class="hover-actions-trigger position-static">
+          <tr class="hover-actions-trigger position-static clickable-row"
+              style="cursor:pointer;"
+              onclick="window.location='{% url 'admin_order_detail' order.pk %}'">
 
             <!-- Order ID -->
             <td class="order_id align-middle ps-3 py-3 white-space-nowrap">
@@ -299,5 +295,12 @@
   {% endif %}
 
 </div>
+
+<style>
+  .clickable-row:hover {
+    background-color: var(--phoenix-emphasis-bg, rgba(0,0,0,0.04)) !important;
+    transition: background-color 0.15s ease;
+  }
+</style>
 
 {% endblock %}

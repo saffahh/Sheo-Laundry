@@ -25,7 +25,8 @@ urlpatterns = [
     path('services/add/',                      views.add_service,     name='add_service'),
     path('services/update/<int:service_id>/',  views.update_service,  name='update_service'),
     path('services/delete/<int:service_id>/',  views.delete_service,  name='delete_service'),
-    path('services/view/<int:service_id>/', views.view_service, name='view_service'),
+    path('service-centres/<int:centre_id>/', views.admin_view_service_centre, name='admin_view_service_centre'),
+   
 
     path('stores/', views.stores_list, name='stores_list'),
     path('stores/add/', views.add_store, name='add_store'),
@@ -36,11 +37,13 @@ urlpatterns = [
     path('stores/add/', views.add_store, name='add_store'),
     path('stores/update/<int:store_id>/', views.update_store, name='update_store'),
     path('stores/delete/<int:store_id>/', views.delete_store, name='delete_store'),
+    path('stores/<int:store_id>/', views.admin_store_detail, name='admin_store_detail'),
 
     path('collection-points/',               views.collection_points_list,    name='collection_points_list'),
     path('collection-points/add/',           views.add_collection_point,      name='add_collection_point'),
     path('collection-points/update/<int:cp_id>/', views.update_collection_point, name='update_collection_point'),
     path('collection-points/delete/<int:cp_id>/', views.delete_collection_point, name='delete_collection_point'),
+    path('collection-points/<int:cp_id>/', views.admin_cp_detail, name='admin_cp_detail'),
 
     # Scanners
      path('scanners/',                             views.scanners_list,           name='scanners_list'),
@@ -51,5 +54,14 @@ urlpatterns = [
 
     path('orders/', views.admin_all_orders, name='admin_all_orders'),
     path('orders/stores/', views.admin_store_orders, name='admin_store_orders'),
+    path('orders/<int:pk>/', views.admin_order_detail, name='admin_order_detail'),
+
     path('customers/', views.admin_customers, name='admin_customers'),
+    path('admin/customers/<int:customer_id>/', views.admin_customer_detail, name='admin_customer_detail'),
+
+    path('admin/invoices/', views.admin_invoices, name='admin_invoices'),
+
+    path('settings/',         views.admin_settings, name='admin_settings'),
+    path('logout/',           views.admin_logout,   name='admin_logout'),
+    path('admin/update-password/', views.update_password, name='update_password'),
 ] 

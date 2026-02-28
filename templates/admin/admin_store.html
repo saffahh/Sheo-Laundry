@@ -108,6 +108,9 @@
             </td>
             <td class="align-middle text-center white-space-nowrap pe-0 py-3">
               <div class="d-flex justify-content-center gap-2">
+                 <a href="{% url 'admin_store_detail' store.id %}" class="btn btn-sm btn-phoenix-primary px-2">
+  <span class="fas fa-eye"></span>
+</a>
                 <button class="btn btn-sm btn-phoenix-warning px-2" type="button"
                   data-bs-toggle="modal" data-bs-target="#editStoreModal{{ store.id }}">
                   <span class="fas fa-edit"></span>
@@ -116,7 +119,9 @@
                   onclick="confirmDelete('{% url 'delete_store' store.id %}')">
                   <span class="fas fa-trash"></span>
                 </button>
+               
               </div>
+
             </td>
           </tr>
 

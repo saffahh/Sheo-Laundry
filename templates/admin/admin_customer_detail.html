@@ -1,0 +1,204 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'admin_customers' %}">Customers</a></li>
+    <li class="breadcrumb-item active">Customer Details</li>
+  </ol>
+</nav>
+
+<div class="mb-6">
+  <div class="row align-items-center justify-content-between g-3 mb-4">
+    <div class="col-auto">
+      <h2 class="mb-0">Customer Details</h2>
+    </div>
+    <div class="col-auto">
+      <a href="{% url 'admin_customers' %}" class="btn btn-phoenix-secondary">
+        <span class="fas fa-arrow-left me-2"></span>Back
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Customer Details Card -->
+    <div class="col-12 col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white flex-shrink-0"
+                 style="width:56px;height:56px;">
+              <i class="bi bi-person-fill fs-3"></i>
+            </div>
+            <div>
+              <h5 class="mb-1 fw-bold text-body-emphasis">{{ customer.customer_name }}</h5>
+              <p class="mb-0 text-body-tertiary fs-10">Customer since {{ customer.created_at|date:"d M Y" }}</p>
+            </div>
+          </div>
+          <div class="border-top border-dashed pt-3 d-flex flex-column gap-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="fas fa-phone text-primary fs-10 fa-fw"></span>
+              <a href="tel:{{ customer.phone }}" class="fw-semibold text-body-highlight text-decoration-none fs-9">
+                {{ customer.phone }}
+              </a>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="fas fa-envelope text-primary fs-10 fa-fw"></span>
+              {% if customer.email %}
+                <a href="mailto:{{ customer.email }}" class="text-body-highlight text-decoration-none fs-9">
+                  {{ customer.email }}
+                </a>
+              {% else %}
+                <span class="text-body-tertiary fs-9">—</span>
+              {% endif %}
+            </div>
+            {% if customer.address %}
+            <div class="d-flex align-items-start gap-2">
+              <span class="fas fa-map-marker-alt text-primary fs-10 fa-fw mt-1"></span>
+              <span class="text-body-highlight fs-9">{{ customer.address }}</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Summary Card -->
+    <div class="col-12 col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <h5 class="fw-bold text-body-emphasis mb-4">Order Summary</h5>
+          <div class="row g-3 text-center mb-4">
+            <div class="col-4">
+              <div class="fs-4 fw-bold text-primary">{{ total_orders }}</div>
+              <div class="fs-10 text-body-tertiary text-uppercase fw-semibold mt-1">Total</div>
+            </div>
+            <div class="col-4">
+              <div class="fs-4 fw-bold text-success">{{ delivered }}</div>
+              <div class="fs-10 text-body-tertiary text-uppercase fw-semibold mt-1">Delivered</div>
+            </div>
+            <div class="col-4">
+              <div class="fs-4 fw-bold text-warning">{{ pending }}</div>
+              <div class="fs-10 text-body-tertiary text-uppercase fw-semibold mt-1">Pending</div>
+            </div>
+          </div>
+          <div class="border-top border-dashed pt-3 d-flex justify-content-between align-items-center">
+            <span class="fs-9 text-body-tertiary fw-semibold">Total Spent</span>
+            <span class="fs-6 fw-bold text-body-emphasis">₹{{ total_spent|floatformat:2 }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent border-bottom border-dashed d-flex align-items-center py-3">
+          <h5 class="fw-bold mb-0">
+            Orders
+            <span class="text-body-tertiary fw-normal fs-9">({{ total_orders }})</span>
+          </h5>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive scrollbar">
+            <table class="table table-sm fs-9 mb-0 align-middle">
+              <thead class="bg-body-emphasis">
+                <tr>
+                  <th class="align-middle ps-3" style="min-width:120px;">ORDER ID</th>
+                  <th class="align-middle" style="min-width:120px;">TOTAL</th>
+                  <th class="align-middle" style="min-width:130px;">PAYMENT</th>
+                  <th class="align-middle" style="min-width:130px;">STATUS</th>
+                  <th class="align-middle" style="min-width:120px;">DELIVERY</th>
+                  <th class="align-middle" style="min-width:140px;">DATE</th>
+                  <th class="align-middle text-end pe-3" style="min-width:80px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in orders %}
+                <tr class="hover-actions-trigger position-static clickable-row"
+                    style="cursor:pointer;"
+                    onclick="window.location='{% url 'admin_order_detail' order.pk %}'">
+
+                  <td class="align-middle ps-3 py-3 white-space-nowrap">
+                    <span class="fw-bold text-primary">{{ order.order_id }}</span>
+                  </td>
+
+                  <td class="align-middle py-3 white-space-nowrap">
+                    <span class="fw-bold text-body-emphasis">₹{{ order.total_amount|floatformat:2 }}</span>
+                  </td>
+
+                  <td class="align-middle py-3 white-space-nowrap">
+                    {% if order.payment_status == 'Paid' %}
+                      <span class="badge badge-phoenix badge-phoenix-success">Paid</span>
+                    {% elif order.payment_status == 'Advance' %}
+                      <span class="badge badge-phoenix badge-phoenix-primary">Advance</span>
+                    {% elif order.payment_status == 'Failed' %}
+                      <span class="badge badge-phoenix badge-phoenix-danger">Failed</span>
+                    {% else %}
+                      <span class="badge badge-phoenix badge-phoenix-warning">Pending</span>
+                    {% endif %}
+                  </td>
+
+                  <td class="align-middle py-3 white-space-nowrap">
+                    {% if order.order_status == 'Delivered' %}
+                      <span class="badge badge-phoenix badge-phoenix-success">Delivered</span>
+                    {% elif order.order_status == 'Cancelled' %}
+                      <span class="badge badge-phoenix badge-phoenix-danger">Cancelled</span>
+                    {% elif order.order_status == 'Processing' %}
+                      <span class="badge badge-phoenix badge-phoenix-warning">Processing</span>
+                    {% elif order.order_status == 'Ready' %}
+                      <span class="badge badge-phoenix badge-phoenix-info">Ready</span>
+                    {% else %}
+                      <span class="badge badge-phoenix badge-phoenix-secondary">Pending</span>
+                    {% endif %}
+                  </td>
+
+                  <td class="align-middle py-3 white-space-nowrap">
+                    {% if order.delivery_type == 'home' %}
+                      <span class="badge badge-phoenix badge-phoenix-info">Home Delivery</span>
+                    {% else %}
+                      <span class="badge badge-phoenix badge-phoenix-secondary">Store Pickup</span>
+                    {% endif %}
+                  </td>
+
+                  <td class="align-middle py-3 white-space-nowrap">
+                    <span class="text-body-tertiary fw-semibold">{{ order.created_at|date:"d M Y" }}</span>
+                    <div class="fs-10 text-body-tertiary">{{ order.created_at|date:"h:i A" }}</div>
+                  </td>
+
+                  <td class="align-middle py-3 text-end pe-3 white-space-nowrap">
+                    <a href="{% url 'admin_order_detail' order.pk %}"
+                       class="btn btn-sm btn-phoenix-primary"
+                       onclick="event.stopPropagation()">
+                      <span class="fas fa-eye"></span>
+                    </a>
+                  </td>
+
+                </tr>
+                {% empty %}
+                <tr>
+                  <td colspan="7" class="text-center py-5 text-body-tertiary">No orders found for this customer.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<style>
+  .clickable-row:hover {
+    background-color: var(--phoenix-emphasis-bg, rgba(0,0,0,0.04)) !important;
+    transition: background-color 0.15s ease;
+  }
+</style>
+
+{% endblock %}

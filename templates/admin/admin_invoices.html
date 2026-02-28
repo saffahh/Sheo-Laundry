@@ -1,0 +1,284 @@
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+{% block content %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item active">Invoices</li>
+  </ol>
+</nav>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true, position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false, timer: 3000, timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<div class="mb-9">
+
+  <!-- Header -->
+  <div class="row g-3 mb-4">
+    <div class="col">
+      <h2 class="mb-1">Invoices</h2>
+      <p class="text-body-tertiary mb-0">All store &amp; kiosk invoices</p>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary flex-shrink-0" style="width:48px;height:48px;">
+            <span class="fas fa-file-invoice fs-5"></span>
+          </div>
+          <div>
+            <div class="fs-10 fw-bold text-body-tertiary text-uppercase mb-1">Total Invoices</div>
+            <div class="fs-6 fw-bold text-body-emphasis">{{ total_invoices }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success flex-shrink-0" style="width:48px;height:48px;">
+            <span class="fas fa-check-circle fs-5"></span>
+          </div>
+          <div>
+            <div class="fs-10 fw-bold text-body-tertiary text-uppercase mb-1">Fully Paid</div>
+            <div class="fs-6 fw-bold text-body-emphasis">{{ paid_count }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning flex-shrink-0" style="width:48px;height:48px;">
+            <span class="fas fa-clock fs-5"></span>
+          </div>
+          <div>
+            <div class="fs-10 fw-bold text-body-tertiary text-uppercase mb-1">Due / Advance</div>
+            <div class="fs-6 fw-bold text-body-emphasis">{{ due_count }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info flex-shrink-0" style="width:48px;height:48px;">
+            <span class="fas fa-rupee-sign fs-5"></span>
+          </div>
+          <div>
+            <div class="fs-10 fw-bold text-body-tertiary text-uppercase mb-1">Total Revenue</div>
+            <div class="fs-6 fw-bold text-body-emphasis">₹{{ total_revenue|floatformat:2 }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="mb-4">
+    <form method="GET">
+      <div class="d-flex align-items-center gap-2" style="flex-wrap:nowrap; overflow-x:auto;">
+
+        <div class="position-relative" style="min-width:200px; flex:1;">
+          <input class="form-control form-control-sm pe-4" type="search"
+                 name="q" value="{{ request.GET.q }}"
+                 placeholder="Search invoice, customer, store…" />
+          <span class="fas fa-search position-absolute top-50 translate-middle-y" style="right:10px; pointer-events:none; color:#adb5bd;"></span>
+        </div>
+
+        <select name="payment_status" class="form-select form-select-sm" style="min-width:130px; width:130px;">
+          <option value="">All Payments</option>
+          <option value="Paid"    {% if request.GET.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
+          <option value="Advance" {% if request.GET.payment_status == 'Advance' %}selected{% endif %}>Advance</option>
+          <option value="Pending" {% if request.GET.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
+        </select>
+
+        <select name="order_type" class="form-select form-select-sm" style="min-width:120px; width:120px;">
+          <option value="">All Types</option>
+          <option value="store" {% if request.GET.order_type == 'store' %}selected{% endif %}>Store</option>
+          <option value="kiosk" {% if request.GET.order_type == 'kiosk' %}selected{% endif %}>Kiosk</option>
+        </select>
+
+        <input type="date" name="from_date" class="form-control form-control-sm" style="min-width:130px; width:130px;"
+               value="{{ request.GET.from_date }}">
+        <input type="date" name="to_date" class="form-control form-control-sm" style="min-width:130px; width:130px;"
+               value="{{ request.GET.to_date }}">
+
+        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Filter</button>
+        {% if request.GET.q or request.GET.payment_status or request.GET.order_type or request.GET.from_date or request.GET.to_date %}
+        <a href="{% url 'admin_invoices' %}" class="btn btn-sm btn-outline-secondary text-nowrap">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+    <div class="table-responsive scrollbar ms-n1 ps-1">
+      <table class="table table-sm fs-9 mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="align-middle ps-3" style="min-width:50px;">#</th>
+            <th class="align-middle" style="min-width:130px;">INVOICE</th>
+            <th class="align-middle" style="min-width:180px;">CUSTOMER</th>
+            <th class="align-middle" style="min-width:90px;">TYPE</th>
+            <th class="align-middle" style="min-width:160px;">STORE</th>
+            <th class="align-middle text-end" style="min-width:110px;">TOTAL</th>
+            <th class="align-middle text-end" style="min-width:110px;">PAID</th>
+            <th class="align-middle text-end" style="min-width:110px;">DUE</th>
+            <th class="align-middle text-center" style="min-width:110px;">STATUS</th>
+            <th class="align-middle text-end pe-3" style="min-width:80px;"></th>
+          </tr>
+        </thead>
+        <tbody class="list">
+          {% for order in orders %}
+          <tr class="hover-actions-trigger position-static clickable-row"
+              style="cursor:pointer;"
+              onclick="window.location='{% url 'admin_order_detail' order.pk %}'">
+
+            <!-- # -->
+            <td class="align-middle ps-3 py-3 text-body-tertiary fw-semibold">
+              {{ forloop.counter0|add:orders.start_index }}
+            </td>
+
+            <!-- Invoice No -->
+            <td class="align-middle py-3 white-space-nowrap">
+              <span class="fw-bold text-primary">#INV-{{ order.id }}</span>
+              <div class="fs-10 text-body-tertiary">{{ order.order_id }}</div>
+            </td>
+
+            <!-- Customer -->
+            <td class="align-middle py-3 white-space-nowrap">
+              <div class="d-flex align-items-center gap-2">
+                <div class="avatar avatar-m">
+                  <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                    <span>{{ order.customer.customer_name|slice:":1" }}</span>
+                  </div>
+                </div>
+                <div>
+                  <p class="mb-0 fw-bold text-body-emphasis">{{ order.customer.customer_name }}</p>
+                  <span class="fs-10 text-body-tertiary">{{ order.customer.phone }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Type -->
+            <td class="align-middle py-3 white-space-nowrap">
+              {% if order.order_type == 'kiosk' %}
+                <span class="badge badge-phoenix badge-phoenix-info">Kiosk</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-primary">Store</span>
+              {% endif %}
+            </td>
+
+            <!-- Store -->
+            <td class="align-middle py-3 white-space-nowrap">
+              <span class="fw-semibold text-body-highlight">{{ order.store.store_name }}</span>
+              <div class="fs-10 text-body-tertiary">{{ order.store.location }}</div>
+            </td>
+
+            <!-- Total -->
+            <td class="align-middle py-3 white-space-nowrap text-end">
+              <span class="fw-bold text-body-emphasis">₹{{ order.total_amount|floatformat:2 }}</span>
+            </td>
+
+            <!-- Paid -->
+            <td class="align-middle py-3 white-space-nowrap text-end">
+              <span class="fw-bold text-success">₹{{ order.amount_paid|floatformat:2 }}</span>
+            </td>
+
+            <!-- Due -->
+            <td class="align-middle py-3 white-space-nowrap text-end">
+              {% if order.balance_due > 0 %}
+                <span class="fw-bold text-danger">₹{{ order.balance_due|floatformat:2 }}</span>
+              {% else %}
+                <span class="fw-semibold text-body-tertiary">₹0.00</span>
+              {% endif %}
+            </td>
+
+            <!-- Payment Status -->
+            <td class="align-middle py-3 white-space-nowrap text-center">
+              {% if order.payment_status == 'Paid' %}
+                <span class="badge badge-phoenix badge-phoenix-success">Paid</span>
+              {% elif order.payment_status == 'Advance' %}
+                <span class="badge badge-phoenix badge-phoenix-primary">Advance</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-danger">Unpaid</span>
+              {% endif %}
+            </td>
+
+            <!-- Action -->
+            <td class="align-middle py-3 text-end pe-3 white-space-nowrap">
+              <a href="{% url 'admin_order_detail' order.pk %}"
+                 class="btn btn-sm btn-phoenix-primary"
+                 onclick="event.stopPropagation()">
+                <span class="fas fa-eye"></span>
+              </a>
+            </td>
+
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="10" class="text-center py-5 text-body-tertiary">No invoices found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if orders.has_other_pages %}
+  <div class="d-flex justify-content-end mt-3">
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if orders.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ orders.previous_page_number }}&q={{ request.GET.q }}&payment_status={{ request.GET.payment_status }}&order_type={{ request.GET.order_type }}&from_date={{ request.GET.from_date }}&to_date={{ request.GET.to_date }}">
+            <span class="fas fa-chevron-left"></span>
+          </a>
+        </li>
+        {% endif %}
+        {% for num in orders.paginator.page_range %}
+        <li class="page-item {% if orders.number == num %}active{% endif %}">
+          <a class="page-link" href="?page={{ num }}&q={{ request.GET.q }}&payment_status={{ request.GET.payment_status }}&order_type={{ request.GET.order_type }}&from_date={{ request.GET.from_date }}&to_date={{ request.GET.to_date }}">{{ num }}</a>
+        </li>
+        {% endfor %}
+        {% if orders.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ orders.next_page_number }}&q={{ request.GET.q }}&payment_status={{ request.GET.payment_status }}&order_type={{ request.GET.order_type }}&from_date={{ request.GET.from_date }}&to_date={{ request.GET.to_date }}">
+            <span class="fas fa-chevron-right"></span>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+
+</div>
+
+<style>
+  .clickable-row:hover {
+    background-color: var(--phoenix-emphasis-bg, rgba(0,0,0,0.04)) !important;
+    transition: background-color 0.15s ease;
+  }
+</style>
+
+{% endblock %}

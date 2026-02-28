@@ -197,7 +197,7 @@
 </div>
 
 <div class="nav-item-wrapper">
-  <a class="nav-link label-1" id="nav12" href="{}" role="button">
+  <a class="nav-link label-1" id="nav12" href="{% url 'admin_invoices' %}" role="button">
     <div class="d-flex align-items-center">
       <span class="nav-link-icon">
         <i data-feather="file-text"></i>
@@ -522,7 +522,7 @@
 </div> {% endcomment %}
 
 <div class="nav-item-wrapper">
-  <a class="nav-link label-1" id="nav54" href="{}">
+  <a class="nav-link label-1" id="nav54" href="{% url 'admin_settings' %}">
     <div class="d-flex align-items-center">
       <span class="nav-link-icon">
         <i data-feather="shield"></i>
@@ -564,7 +564,7 @@
 
 
 <div class="nav-item-wrapper">
-  <a class="nav-link label-1" id="nav55" href="{}">
+  <a class="nav-link label-1" id="nav55" href="#" onclick="confirmSignOutNav(); return false;">
     <div class="d-flex align-items-center">
       <span class="nav-link-icon">
         <i data-feather="log-out"></i>
@@ -575,7 +575,15 @@
     </div>
   </a>
 </div>
-
+<script>
+function confirmSignOutNav() {
+  Swal.fire({
+    title: 'Sign out?', icon: 'question',
+    showCancelButton: true, confirmButtonColor: '#d33',
+    confirmButtonText: 'Yes, Sign Out', cancelButtonText: 'Stay',
+  }).then(r => { if (r.isConfirmed) window.location.href = "{% url 'admin_logout' %}"; });
+}
+</script>
 
 
 
@@ -2703,7 +2711,7 @@
                 <div class="overflow-auto scrollbar" style="height: 3rem;">
                   <ul class="nav d-flex flex-column mb-2 pb-1">
                     <li class="nav-item">
-                      <a class="nav-link px-3 d-block" href="{}"><span
+                      <a class="nav-link px-3 d-block" href="{% url 'admin_settings' %}"><span
                           class="me-2 text-body align-bottom" data-feather="key"></span><span>Change Password</span>
                       </a>
                     </li>
@@ -2714,7 +2722,8 @@
 
                   <hr>
                   <div class="px-3"> <a class="btn btn-phoenix-secondary d-flex flex-center w-100"
-                      href="{}"> <span class="me-2" data-feather="log-out"> </span>Sign out</a>
+                      href="{% url 'admin_logout' %}"  onclick="confirmSignOut()"> <span class="me-2" data-feather="log-out"> </span>Sign out</a>
+                  
                   </div>
                   <div class="my-2 text-center fw-bold fs-10 text-body-quaternary"><a class="text-body-quaternary me-1"
                       href="#!">Privacy policy</a>•<a class="text-body-quaternary mx-1" href="#!">Terms</a>•<a

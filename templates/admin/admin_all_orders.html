@@ -152,7 +152,7 @@
 
             <!-- Order ID -->
             <td class="order_id align-middle ps-3 py-3 white-space-nowrap">
-              <span class="fw-bold text-primary">{{ order.order_id }}</span>
+            <a href="{% url 'admin_order_detail' order.pk %}" class="fw-bold text-primary text-decoration-none">{{ order.order_id }}</a>
               <div class="fs-10 text-body-tertiary">{{ order.order_type|capfirst }}</div>
             </td>
 

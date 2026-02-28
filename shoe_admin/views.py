@@ -9,11 +9,111 @@ import io
 import zipfile
 from django.http import HttpResponse
 from django.conf import settings
+from django.db.models import Sum, Count
+from decimal import Decimal
 
 
 def home(request):
-    return render(request, 'admin/admin_home.html')
+    from django.db.models import Sum, Count
+    from django.utils import timezone
+    from datetime import timedelta
+    import json
 
+    today     = timezone.now().date()
+    week_ago  = today - timedelta(days=6)
+
+    all_orders = ServiceOrder_db.objects.all()
+
+    # ── KPI Cards ─────────────────────────────────────────────────────────
+    total_orders    = all_orders.count()
+    weekly_orders   = all_orders.filter(created_at__date__gte=week_ago).count()
+    pending_orders  = all_orders.filter(order_status='Pending').count()
+    total_customers = Customer_db.objects.count()
+
+    # ── Today Stats ───────────────────────────────────────────────────────
+    today_orders   = all_orders.filter(created_at__date=today)
+    revenue_today  = today_orders.filter(payment_status='Paid').aggregate(t=Sum('total_amount'))['t'] or 0
+    delivered_today = today_orders.filter(order_status='Delivered').count()
+    new_orders_today = today_orders.count()
+    unpaid_orders  = all_orders.filter(payment_status='Pending').count()
+
+    # ── 7-day chart data ──────────────────────────────────────────────────
+    day_labels      = []
+    delivered_data  = []
+    pending_data    = []
+    cancelled_data  = []
+    revenue_data    = []
+
+    for i in range(6, -1, -1):
+        d = today - timedelta(days=i)
+        day_qs = all_orders.filter(created_at__date=d)
+        day_labels.append(d.strftime('%d %b'))
+        delivered_data.append(day_qs.filter(order_status='Delivered').count())
+        pending_data.append(day_qs.filter(order_status='Pending').count())
+        cancelled_data.append(day_qs.filter(order_status='Cancelled').count())
+        rev = day_qs.filter(payment_status='Paid').aggregate(t=Sum('total_amount'))['t'] or 0
+        revenue_data.append(float(rev))
+
+    # ── Donut totals ──────────────────────────────────────────────────────
+    delivered_total  = all_orders.filter(order_status='Delivered').count()
+    pending_total    = all_orders.filter(order_status='Pending').count()
+    processing_total = all_orders.filter(order_status='Processing').count()
+    cancelled_total  = all_orders.filter(order_status='Cancelled').count()
+
+    # ── Top Stores ────────────────────────────────────────────────────────
+    top_stores = (
+        Store_db.objects
+        .annotate(
+            order_count   = Count('orders'),
+            total_revenue = Sum('orders__total_amount'),
+        )
+        .order_by('-total_revenue')[:5]
+    )
+
+    # ── Top Customers ─────────────────────────────────────────────────────
+    top_customers = (
+        Customer_db.objects
+        .annotate(
+            order_count = Count('orders'),
+            total_spent = Sum('orders__total_amount'),
+        )
+        .order_by('-total_spent')[:5]
+    )
+
+    # ── Recent Orders ─────────────────────────────────────────────────────
+    recent_orders = (
+        all_orders
+        .select_related('customer', 'store')
+        .order_by('-created_at')[:10]
+    )
+
+    return render(request, 'admin/admin_home.html', {
+        # KPI
+        'total_orders':     total_orders,
+        'weekly_orders':    weekly_orders,
+        'pending_orders':   pending_orders,
+        'total_customers':  total_customers,
+        # Today
+        'revenue_today':    revenue_today,
+        'delivered_today':  delivered_today,
+        'new_orders_today': new_orders_today,
+        'unpaid_orders':    unpaid_orders,
+        # Charts
+        'day_labels':       json.dumps(day_labels),
+        'delivered_data':   json.dumps(delivered_data),
+        'pending_data':     json.dumps(pending_data),
+        'cancelled_data':   json.dumps(cancelled_data),
+        'revenue_data':     json.dumps(revenue_data),
+        # Donut
+        'delivered_total':  delivered_total,
+        'pending_total':    pending_total,
+        'processing_total': processing_total,
+        'cancelled_total':  cancelled_total,
+        # Lists
+        'top_stores':       top_stores,
+        'top_customers':    top_customers,
+        'recent_orders':    recent_orders,
+    })
 
 # ─────────────────────────────────────────────
 # MANAGERS
@@ -877,3 +977,293 @@ def admin_customers(request):
     })
 
     
+def admin_view_service_centre(request, centre_id):
+    centre = get_object_or_404(ServiceCentre_db, id=centre_id)
+
+    stores            = Store_db.objects.filter(service_centre=centre)
+    collection_points = CollectionPoint_db.objects.filter(
+        models.Q(service_centre=centre) | models.Q(store__in=stores)
+    ).distinct()
+
+    all_orders = ServiceOrder_db.objects.filter(store__in=stores).select_related('customer', 'store')
+
+    return render(request, 'admin/admin_service_centre_detail.html', {
+        'centre':             centre,
+        'stores':             stores,
+        'collection_points':  collection_points,
+        'total_stores':       stores.count(),
+        'total_collection_points': collection_points.count(),
+        'total_orders':       all_orders.count(),
+        'total_revenue':      all_orders.aggregate(s=Sum('total_amount'))['s'] or 0,
+        'recent_orders':      all_orders.order_by('-created_at')[:10],
+        'pending_orders':     all_orders.filter(order_status='Pending').order_by('-created_at')[:10],
+        'completed_orders':   all_orders.filter(order_status='Delivered').order_by('-created_at')[:10],
+    })
+
+def admin_order_detail(request, pk):
+    order = get_object_or_404(
+        ServiceOrder_db.objects
+        .select_related(
+            'customer', 'store', 'service', 'service__category',
+            'collection_point', 'scanner'
+        )
+        .prefetch_related('items__service__category', 'media', 'transactions', 'status_logs'),
+        pk=pk
+    )
+
+    order_items  = list(order.items.select_related('service', 'service__category'))
+    transactions = list(order.transactions.order_by('transaction_no'))
+    status_logs  = list(order.status_logs.order_by('created_at'))
+
+    # Service subtotal (items, or fall back to total_amount minus delivery)
+    if order_items:
+        service_subtotal = sum(item.price for item in order_items)
+    else:
+        delivery = order.delivery_charge or Decimal('0')
+        service_subtotal = Decimal(str(order.total_amount)) - delivery
+
+    total_paid   = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    balance_due  = max(Decimal(str(order.total_amount)) - total_paid, Decimal('0'))
+
+    return render(request, 'admin/admin_order_detail.html', {
+        'order':            order,
+        'order_items':      order_items,
+        'transactions':     transactions,
+        'status_logs':      status_logs,
+        'service_subtotal': service_subtotal,
+        'total_paid':       total_paid,
+        'balance_due':      balance_due,
+    })
+
+def admin_customer_detail(request, customer_id):
+    from django.db.models import Sum, Count
+    from decimal import Decimal
+
+    customer = get_object_or_404(Customer_db, id=customer_id)
+
+    orders = ServiceOrder_db.objects.filter(
+        customer=customer
+    ).select_related('service', 'service__category').order_by('-created_at')
+
+    stats = orders.aggregate(
+        total_spent  = Sum('total_amount'),
+        total_orders = Count('id'),
+    )
+    total_spent  = stats['total_spent']  or Decimal('0')
+    total_orders = stats['total_orders'] or 0
+    delivered    = orders.filter(order_status='Delivered').count()
+    pending      = orders.filter(order_status='Pending').count()
+
+    return render(request, 'admin/admin_customer_detail.html', {
+        'customer':     customer,
+        'orders':       orders,
+        'total_spent':  total_spent,
+        'total_orders': total_orders,
+        'delivered':    delivered,
+        'pending':      pending,
+    })
+
+def admin_invoices(request):
+    from django.db.models import Sum, Q
+    from django.core.paginator import Paginator
+
+    orders = (
+        ServiceOrder_db.objects
+        .select_related('customer', 'store')
+        .prefetch_related('transactions')
+        .order_by('-created_at')
+    )
+
+    # ── Filters ───────────────────────────────────────────────────────────
+    q              = request.GET.get('q', '').strip()
+    payment_status = request.GET.get('payment_status', '').strip()
+    order_type     = request.GET.get('order_type', '').strip()
+    from_date      = request.GET.get('from_date', '').strip()
+    to_date        = request.GET.get('to_date', '').strip()
+
+    if q:
+        orders = orders.filter(
+            Q(order_id__icontains=q) |
+            Q(customer__customer_name__icontains=q) |
+            Q(customer__phone__icontains=q) |
+            Q(store__store_name__icontains=q)
+        )
+    if payment_status:
+        orders = orders.filter(payment_status=payment_status)
+    if order_type:
+        orders = orders.filter(order_type=order_type)
+    if from_date:
+        orders = orders.filter(created_at__date__gte=from_date)
+    if to_date:
+        orders = orders.filter(created_at__date__lte=to_date)
+
+    # ── KPIs (unfiltered) ─────────────────────────────────────────────────
+    all_orders     = ServiceOrder_db.objects.all()
+    total_invoices = all_orders.count()
+    paid_count     = all_orders.filter(payment_status='Paid').count()
+    due_count      = all_orders.exclude(payment_status='Paid').count()
+    total_revenue  = all_orders.aggregate(t=Sum('total_amount'))['t'] or 0
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator   = Paginator(orders, 15)
+    page_number = request.GET.get('page')
+    orders      = paginator.get_page(page_number)
+
+    return render(request, 'admin/admin_invoices.html', {
+        'orders':         orders,
+        'total_invoices': total_invoices,
+        'paid_count':     paid_count,
+        'due_count':      due_count,
+        'total_revenue':  total_revenue,
+    })
+
+def admin_logout(request):
+    """Clear admin session and redirect to login."""
+    for key in ['admin_logged_in', 'admin_id', 'admin_name', 'admin_username']:
+        request.session.pop(key, None)
+    request.session.flush()          # wipe everything to be safe
+    return redirect('admin_login')   # change 'admin_login' to your actual login URL name
+
+
+def update_password(request):
+    """Handle password change POST from the settings modal."""
+    if request.method == 'POST':
+        current  = request.POST.get('current_password', '').strip()
+        new_pw   = request.POST.get('new_password', '').strip()
+        confirm  = request.POST.get('confirm_password', '').strip()
+
+      
+
+        # Pattern A: using Managers_db
+        admin_id = request.session.get('admin_id')
+        admin    = Managers_db.objects.filter(id=admin_id).first()
+
+        # Pattern B: using a custom Admin_db model
+        # admin = Admin_db.objects.filter(id=request.session.get('admin_id')).first()
+
+        if not admin:
+            messages.error(request, 'Session expired. Please log in again.')
+            return redirect('admin_login')
+
+        if admin.password != current:
+            messages.error(request, 'Current password is incorrect.')
+        elif new_pw != confirm:
+            messages.error(request, 'New passwords do not match.')
+        elif len(new_pw) < 6:
+            messages.error(request, 'Password must be at least 6 characters.')
+        else:
+            admin.password = new_pw
+            admin.save()
+            messages.success(request, 'Password changed successfully.')
+
+    return redirect('admin_settings')
+
+
+def admin_settings(request):
+    """Render the admin settings / security page."""
+    admin_id = request.session.get('admin_id')
+    admin    = Managers_db.objects.filter(id=admin_id).first()
+    # Adjust model above if you use a different admin model.
+    return render(request, 'admin/admin_settings.html', {'admin': admin})
+
+def admin_cp_detail(request, cp_id):
+    from django.db.models import Sum, Count
+
+    cp = get_object_or_404(CollectionPoint_db, id=cp_id)
+
+    orders = (
+        ServiceOrder_db.objects
+        .filter(collection_point=cp)
+        .select_related('customer', 'store')
+        .order_by('-created_at')
+    )
+
+    customers = (
+        Customer_db.objects
+        .filter(orders__collection_point=cp)
+        .annotate(order_count=Count('orders'))
+        .distinct()
+        .order_by('-created_at')
+    )
+
+    total_revenue   = orders.aggregate(s=Sum('total_amount'))['s'] or 0
+    order_count     = orders.count()
+    customer_count  = customers.count()
+    pending_count   = orders.filter(order_status='Pending').count()
+    delivered_count = orders.filter(order_status='Delivered').count()
+
+    if request.method == 'POST' and request.POST.get('action') == 'edit':
+        cp.collection_point_name = request.POST.get('collection_point_name', cp.collection_point_name).strip()
+        cp.operator_full_name    = request.POST.get('operator_full_name', cp.operator_full_name).strip()
+        cp.operator_phone        = request.POST.get('operator_phone', cp.operator_phone).strip()
+        cp.operator_email        = request.POST.get('operator_email', cp.operator_email).strip()
+        cp.location              = request.POST.get('location', cp.location).strip()
+        cp.address               = request.POST.get('address', cp.address or '').strip()
+        cp.status                = request.POST.get('status', cp.status)
+        cp.save()
+        messages.success(request, f'Collection point "{cp.collection_point_name}" updated successfully.')
+        return redirect('admin_cp_detail', cp_id=cp.id)
+
+    return render(request, 'admin/admin_cp_detail.html', {
+        'cp':             cp,
+        'orders':         orders,
+        'customers':      customers,
+        'total_revenue':  total_revenue,
+        'order_count':    order_count,
+        'customer_count': customer_count,
+        'pending_count':  pending_count,
+        'delivered_count': delivered_count,
+    })
+
+def admin_store_detail(request, store_id):
+    from django.db.models import Sum, Count
+
+    store = get_object_or_404(Store_db, id=store_id)
+
+    orders = (
+        ServiceOrder_db.objects
+        .filter(store=store)
+        .select_related('customer')
+        .order_by('-created_at')
+    )
+
+    customers = (
+        Customer_db.objects
+        .filter(store=store)
+        .annotate(order_count=Count('orders'))
+        .order_by('-created_at')
+    )
+
+    collection_points = CollectionPoint_db.objects.filter(store=store).order_by('-created_at')
+
+    total_revenue   = orders.aggregate(s=Sum('total_amount'))['s'] or 0
+    order_count     = orders.count()
+    customer_count  = customers.count()
+    cp_count        = collection_points.count()
+    pending_count   = orders.filter(order_status='Pending').count()
+    delivered_count = orders.filter(order_status='Delivered').count()
+
+    if request.method == 'POST' and request.POST.get('action') == 'edit':
+        store.store_name      = request.POST.get('store_name', store.store_name).strip()
+        store.owner_full_name = request.POST.get('owner_full_name', store.owner_full_name).strip()
+        store.owner_phone     = request.POST.get('owner_phone', store.owner_phone).strip()
+        store.owner_email     = request.POST.get('owner_email', store.owner_email).strip()
+        store.location        = request.POST.get('location', store.location).strip()
+        store.address         = request.POST.get('address', store.address or '').strip()
+        store.status          = request.POST.get('status', store.status)
+        store.save()
+        messages.success(request, f'Store "{store.store_name}" updated successfully.')
+        return redirect('admin_store_detail', store_id=store.id)
+
+    return render(request, 'admin/admin_store_detail.html', {
+        'store':             store,
+        'orders':            orders,
+        'customers':         customers,
+        'collection_points': collection_points,
+        'total_revenue':     total_revenue,
+        'order_count':       order_count,
+        'customer_count':    customer_count,
+        'cp_count':          cp_count,
+        'pending_count':     pending_count,
+        'delivered_count':   delivered_count,
+    })
