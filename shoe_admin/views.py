@@ -84,7 +84,7 @@ def home(request):
     recent_orders = (
         all_orders
         .select_related('customer', 'store')
-        .order_by('-created_at')[:10]
+        .order_by('-created_at')[:5]
     )
 
     return render(request, 'admin/admin_home.html', {
@@ -1117,54 +1117,43 @@ def admin_invoices(request):
         'total_revenue':  total_revenue,
     })
 
-def admin_logout(request):
-    """Clear admin session and redirect to login."""
-    for key in ['admin_logged_in', 'admin_id', 'admin_name', 'admin_username']:
-        request.session.pop(key, None)
-    request.session.flush()          # wipe everything to be safe
-    return redirect('admin_login')   # change 'admin_login' to your actual login URL name
 
+from django.contrib.auth import update_session_auth_hash
 
 def update_password(request):
-    """Handle password change POST from the settings modal."""
-    if request.method == 'POST':
-        current  = request.POST.get('current_password', '').strip()
-        new_pw   = request.POST.get('new_password', '').strip()
-        confirm  = request.POST.get('confirm_password', '').strip()
+    if request.method != 'POST':
+        return redirect('admin_settings')
 
-      
+    current = request.POST.get('current_password', '').strip()
+    new_pw  = request.POST.get('new_password', '').strip()
+    confirm = request.POST.get('confirm_password', '').strip()
 
-        # Pattern A: using Managers_db
-        admin_id = request.session.get('admin_id')
-        admin    = Managers_db.objects.filter(id=admin_id).first()
+    user = request.user
 
-        # Pattern B: using a custom Admin_db model
-        # admin = Admin_db.objects.filter(id=request.session.get('admin_id')).first()
+    if not user.is_authenticated:
+        return redirect('admin_login')
 
-        if not admin:
-            messages.error(request, 'Session expired. Please log in again.')
-            return redirect('admin_login')
-
-        if admin.password != current:
-            messages.error(request, 'Current password is incorrect.')
-        elif new_pw != confirm:
-            messages.error(request, 'New passwords do not match.')
-        elif len(new_pw) < 6:
-            messages.error(request, 'Password must be at least 6 characters.')
-        else:
-            admin.password = new_pw
-            admin.save()
-            messages.success(request, 'Password changed successfully.')
+    if not user.check_password(current):
+        messages.error(request, 'Current password is incorrect.')
+    elif new_pw != confirm:
+        messages.error(request, 'New passwords do not match.')
+    elif len(new_pw) < 6:
+        messages.error(request, 'Password must be at least 6 characters.')
+    else:
+        user.set_password(new_pw)
+        user.save()
+        update_session_auth_hash(request, user)  # keeps user logged in after password change
+        messages.success(request, 'Password changed successfully.')
 
     return redirect('admin_settings')
 
+from django.contrib.auth.decorators import login_required
 
+@login_required(login_url='admin_login')
 def admin_settings(request):
-    """Render the admin settings / security page."""
-    admin_id = request.session.get('admin_id')
-    admin    = Managers_db.objects.filter(id=admin_id).first()
-    # Adjust model above if you use a different admin model.
-    return render(request, 'admin/admin_settings.html', {'admin': admin})
+    return render(request, 'admin/admin_settings.html', {'admin': request.user})
+
+
 
 def admin_cp_detail(request, cp_id):
     from django.db.models import Sum, Count

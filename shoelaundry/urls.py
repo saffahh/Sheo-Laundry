@@ -25,6 +25,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('web/', include('shoe_admin.urls')),
     path('web/',views.admin_login,name="admin_login"),
+    path('logout/',           views.admin_logout,   name='admin_logout'),
     path('', views.index, name='index'),
     path('servicecentre/', include('servicecentre.urls')),
     path('store/', include('store.urls')),

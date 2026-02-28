@@ -26,6 +26,7 @@ urlpatterns = [
     path('services/update/<int:service_id>/',  views.update_service,  name='update_service'),
     path('services/delete/<int:service_id>/',  views.delete_service,  name='delete_service'),
     path('service-centres/<int:centre_id>/', views.admin_view_service_centre, name='admin_view_service_centre'),
+    path('services/<int:service_id>/',   views.view_service,    name='view_service'),
    
 
     path('stores/', views.stores_list, name='stores_list'),
@@ -46,7 +47,7 @@ urlpatterns = [
     path('collection-points/<int:cp_id>/', views.admin_cp_detail, name='admin_cp_detail'),
 
     # Scanners
-     path('scanners/',                             views.scanners_list,           name='scanners_list'),
+    path('scanners/',                             views.scanners_list,           name='scanners_list'),
     path('scanners/bulk-create/',                 views.bulk_create_scanners,    name='bulk_create_scanners'),
     path('scanners/download-zip/',                views.download_scanner_qr_zip, name='download_scanner_qr_zip'),
     path('scanners/delete/<int:scanner_id>/',     views.delete_scanner,          name='delete_scanner'),
@@ -62,6 +63,6 @@ urlpatterns = [
     path('admin/invoices/', views.admin_invoices, name='admin_invoices'),
 
     path('settings/',         views.admin_settings, name='admin_settings'),
-    path('logout/',           views.admin_logout,   name='admin_logout'),
+    
     path('admin/update-password/', views.update_password, name='update_password'),
 ] 

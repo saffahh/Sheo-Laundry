@@ -104,23 +104,20 @@
         <div class="col-sm-6 col-md-3">
           <div class="card h-100">
             <div class="card-body">
-              <div class="d-flex d-sm-block justify-content-between">
-                <div class="border-bottom-sm border-translucent mb-sm-4">
-                  <div class="d-flex align-items-center">
-                    <div class="d-flex align-items-center icon-wrapper-sm shadow-primary-100" style="transform:rotate(-7.45deg);">
-                      <span class="fa-solid fa-rupee-sign text-primary fs-7 z-1 ms-2"></span>
-                    </div>
-                    <p class="text-body-tertiary fs-9 mb-0 ms-2 mt-3">Total Revenue</p>
-                  </div>
-                  <p class="text-primary mt-2 fs-6 fw-bold mb-0 mb-sm-4">
-                    ₹{{ revenue_today|floatformat:2 }}
-                    <span class="fs-8 text-body lh-lg">Today</span>
-                  </p>
+              <div class="d-flex align-items-center mb-3">
+                <div class="d-flex align-items-center justify-content-center rounded-circle me-2"
+                     style="width:32px;height:32px;background:rgba(13,110,253,0.1);flex-shrink:0;">
+                  <span class="fa-solid fa-rupee-sign text-primary fs-8"></span>
                 </div>
-                <div class="d-flex flex-column justify-content-center flex-between-end d-sm-block text-end text-sm-start">
-                  <span class="badge badge-phoenix badge-phoenix-success fs-10 mb-2">Revenue</span>
-                  <p class="mb-0 fs-9 text-body-tertiary">All paid orders</p>
-                </div>
+                <p class="text-body-tertiary fs-9 mb-0">Total Revenue</p>
+              </div>
+              <p class="text-primary fs-6 fw-bold mb-2">
+                ₹{{ revenue_today|floatformat:2 }}
+                <span class="fs-8 text-body">Today</span>
+              </p>
+              <div>
+                <span class="badge badge-phoenix badge-phoenix-success fs-10 mb-1">Revenue</span>
+                <p class="mb-0 fs-9 text-body-tertiary">All paid orders</p>
               </div>
             </div>
           </div>
@@ -130,23 +127,20 @@
         <div class="col-sm-6 col-md-3">
           <div class="card h-100">
             <div class="card-body">
-              <div class="d-flex d-sm-block justify-content-between">
-                <div class="border-bottom-sm border-translucent mb-sm-4">
-                  <div class="d-flex align-items-center">
-                    <div class="d-flex align-items-center icon-wrapper-sm shadow-success-100" style="transform:rotate(-7.45deg);">
-                      <span class="fa-solid fa-check-circle text-success fs-7 z-1 ms-2"></span>
-                    </div>
-                    <p class="text-body-tertiary fs-9 mb-0 ms-2 mt-3">Delivered</p>
-                  </div>
-                  <p class="text-success mt-2 fs-6 fw-bold mb-0 mb-sm-4">
-                    {{ delivered_today }}
-                    <span class="fs-8 text-body lh-lg">Today</span>
-                  </p>
+              <div class="d-flex align-items-center mb-3">
+                <div class="d-flex align-items-center justify-content-center rounded-circle me-2"
+                     style="width:32px;height:32px;background:rgba(25,135,84,0.1);flex-shrink:0;">
+                  <span class="fa-solid fa-check-circle text-success fs-8"></span>
                 </div>
-                <div class="d-flex flex-column justify-content-center flex-between-end d-sm-block text-end text-sm-start">
-                  <span class="badge badge-phoenix badge-phoenix-success fs-10 mb-2">Done</span>
-                  <p class="mb-0 fs-9 text-body-tertiary">Completed today</p>
-                </div>
+                <p class="text-body-tertiary fs-9 mb-0">Delivered</p>
+              </div>
+              <p class="text-success fs-6 fw-bold mb-2">
+                {{ delivered_today }}
+                <span class="fs-8 text-body">Today</span>
+              </p>
+              <div>
+                <span class="badge badge-phoenix badge-phoenix-success fs-10 mb-1">Done</span>
+                <p class="mb-0 fs-9 text-body-tertiary">Completed today</p>
               </div>
             </div>
           </div>
@@ -156,23 +150,20 @@
         <div class="col-sm-6 col-md-3">
           <div class="card h-100">
             <div class="card-body">
-              <div class="d-flex d-sm-block justify-content-between">
-                <div class="border-bottom-sm border-translucent mb-sm-4">
-                  <div class="d-flex align-items-center">
-                    <div class="d-flex align-items-center icon-wrapper-sm shadow-warning-100" style="transform:rotate(-7.45deg);">
-                      <span class="fa-solid fa-cart-plus text-warning fs-7 z-1 ms-2"></span>
-                    </div>
-                    <p class="text-body-tertiary fs-9 mb-0 ms-2 mt-3">New Orders</p>
-                  </div>
-                  <p class="text-warning mt-2 fs-6 fw-bold mb-0 mb-sm-4">
-                    {{ new_orders_today }}
-                    <span class="fs-8 text-body lh-lg">Today</span>
-                  </p>
+              <div class="d-flex align-items-center mb-3">
+                <div class="d-flex align-items-center justify-content-center rounded-circle me-2"
+                     style="width:32px;height:32px;background:rgba(255,193,7,0.1);flex-shrink:0;">
+                  <span class="fa-solid fa-cart-plus text-warning fs-8"></span>
                 </div>
-                <div class="d-flex flex-column justify-content-center flex-between-end d-sm-block text-end text-sm-start">
-                  <span class="badge badge-phoenix badge-phoenix-warning fs-10 mb-2">New</span>
-                  <p class="mb-0 fs-9 text-body-tertiary">Created today</p>
-                </div>
+                <p class="text-body-tertiary fs-9 mb-0">New Orders</p>
+              </div>
+              <p class="text-warning fs-6 fw-bold mb-2">
+                {{ new_orders_today }}
+                <span class="fs-8 text-body">Today</span>
+              </p>
+              <div>
+                <span class="badge badge-phoenix badge-phoenix-warning fs-10 mb-1">New</span>
+                <p class="mb-0 fs-9 text-body-tertiary">Created today</p>
               </div>
             </div>
           </div>
@@ -182,23 +173,20 @@
         <div class="col-sm-6 col-md-3">
           <div class="card h-100">
             <div class="card-body">
-              <div class="d-flex d-sm-block justify-content-between">
-                <div class="border-bottom-sm border-translucent mb-sm-4">
-                  <div class="d-flex align-items-center">
-                    <div class="d-flex align-items-center icon-wrapper-sm shadow-danger-100" style="transform:rotate(-7.45deg);">
-                      <span class="fa-solid fa-exclamation-circle text-danger fs-7 z-1 ms-2"></span>
-                    </div>
-                    <p class="text-body-tertiary fs-9 mb-0 ms-2 mt-3">Balance Due</p>
-                  </div>
-                  <p class="text-danger mt-2 fs-6 fw-bold mb-0 mb-sm-4">
-                    {{ unpaid_orders }}
-                    <span class="fs-8 text-body lh-lg">Orders</span>
-                  </p>
+              <div class="d-flex align-items-center mb-3">
+                <div class="d-flex align-items-center justify-content-center rounded-circle me-2"
+                     style="width:32px;height:32px;background:rgba(220,53,69,0.1);flex-shrink:0;">
+                  <span class="fa-solid fa-exclamation-circle text-danger fs-8"></span>
                 </div>
-                <div class="d-flex flex-column justify-content-center flex-between-end d-sm-block text-end text-sm-start">
-                  <span class="badge badge-phoenix badge-phoenix-danger fs-10 mb-2">Unpaid</span>
-                  <p class="mb-0 fs-9 text-body-tertiary">Pending payment</p>
-                </div>
+                <p class="text-body-tertiary fs-9 mb-0">Balance Due</p>
+              </div>
+              <p class="text-danger fs-6 fw-bold mb-2">
+                {{ unpaid_orders }}
+                <span class="fs-8 text-body">Orders</span>
+              </p>
+              <div>
+                <span class="badge badge-phoenix badge-phoenix-danger fs-10 mb-1">Unpaid</span>
+                <p class="mb-0 fs-9 text-body-tertiary">Pending payment</p>
               </div>
             </div>
           </div>
@@ -254,6 +242,7 @@
             <div class="card-body">
               <div class="d-flex flex-column gap-3">
                 {% for store in top_stores %}
+                {% if forloop.counter <= 5 %}
                 <div class="d-flex justify-content-between align-items-center p-2 rounded border">
                   <div class="d-flex align-items-center gap-3">
                     <div class="avatar bg-primary-subtle text-primary fw-bold">
@@ -269,6 +258,7 @@
                     <span class="badge bg-success-subtle text-success">Active</span>
                   </div>
                 </div>
+                {% endif %}
                 {% empty %}
                 <p class="text-muted text-center">No store data</p>
                 {% endfor %}
@@ -303,6 +293,7 @@
             </div>
             <div class="card-body">
               {% for customer in top_customers %}
+              {% if forloop.counter <= 5 %}
               <div class="d-flex align-items-center justify-content-between {% if not forloop.last %}border-bottom{% endif %} py-2">
                 <div class="d-flex align-items-center gap-2">
                   <div class="avatar avatar-m">
@@ -319,6 +310,7 @@
                   ₹{{ customer.total_spent|floatformat:2 }}
                 </div>
               </div>
+              {% endif %}
               {% empty %}
               <div class="text-center text-muted py-3">No customers yet</div>
               {% endfor %}
@@ -347,6 +339,7 @@
                   </thead>
                   <tbody class="list">
                     {% for order in recent_orders %}
+                    {% if forloop.counter <= 5 %}
                     <tr class="hover-actions-trigger"
                         style="cursor:pointer;"
                         onclick="window.location='{% url 'admin_order_detail' order.pk %}'">
@@ -371,6 +364,7 @@
                       </td>
                       <td class="py-3 text-end pe-4 fw-bold">₹{{ order.total_amount|floatformat:2 }}</td>
                     </tr>
+                    {% endif %}
                     {% empty %}
                     <tr>
                       <td colspan="5" class="text-center text-muted py-4">No recent orders</td>
@@ -393,7 +387,6 @@
 <!-- ── Charts ── -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
-  // Order Status Breakdown - Grouped Bar
   new ApexCharts(document.querySelector("#order-status-chart"), {
     chart: { type: 'bar', height: 200, toolbar: { show: false } },
     plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
@@ -408,7 +401,6 @@
     tooltip: { y: { formatter: v => v + ' orders' } }
   }).render();
 
-  // Revenue Trend - Area
   new ApexCharts(document.querySelector("#revenue-chart"), {
     chart: { type: 'area', height: 200, toolbar: { show: false }, zoom: { enabled: false } },
     series: [{ name: 'Revenue (₹)', data: {{ revenue_data|safe }} }],
@@ -420,7 +412,6 @@
     tooltip: { y: { formatter: v => '₹' + v.toFixed(2) } }
   }).render();
 
-  // Order Statistics - Donut
   new ApexCharts(document.querySelector("#order-donut-chart"), {
     chart: { type: 'donut', height: 250 },
     series: [{{ delivered_total }}, {{ pending_total }}, {{ processing_total }}, {{ cancelled_total }}],
