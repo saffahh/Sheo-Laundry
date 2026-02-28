@@ -875,3 +875,5 @@ def admin_customers(request):
         'customers_with_orders':  customers_with_orders,
         'search':                 search,
     })
+
+    
