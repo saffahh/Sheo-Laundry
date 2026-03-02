@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Drop Off Your Item | {{ cp.collection_point_name }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .card {
+            background: white; border-radius: 24px; width: 100%; max-width: 480px;
+            overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #10b981, #059669);
+            padding: 32px 28px 24px; text-align: center; color: white;
+        }
+        .brand-icon {
+            width: 64px; height: 64px; background: rgba(255,255,255,0.2);
+            border-radius: 18px; display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 16px; font-size: 28px;
+        }
+        .card-header h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+        .card-header p  { font-size: 13px; opacity: 0.85; }
+        .card-body { padding: 28px; }
+        .steps { display: flex; align-items: center; justify-content: center; margin-bottom: 28px; }
+        .step  { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+        .step-circle {
+            width: 36px; height: 36px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 14px;
+            background: #e2e8f0; color: #94a3b8;
+        }
+        .step.active   .step-circle { background: #10b981; color: white; }
+        .step.done     .step-circle { background: #dcfce7; color: #16a34a; }
+        .step-label { font-size: 10px; font-weight: 600; color: #94a3b8; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
+        .step.active .step-label { color: #10b981; }
+        .step-line { flex: 0 0 40px; height: 2px; background: #e2e8f0; margin-bottom: 24px; }
+        .camera-wrap {
+            position: relative; background: #0f172a; border-radius: 16px;
+            overflow: hidden; aspect-ratio: 1; margin-bottom: 16px;
+        }
+        #camera-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .scan-overlay {
+            position: absolute; inset: 0; display: flex;
+            align-items: center; justify-content: center; pointer-events: none;
+        }
+        .scan-frame {
+            width: 65%; aspect-ratio: 1; border: 3px solid #10b981;
+            border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); position: relative;
+        }
+        .scan-line {
+            position: absolute; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #10b981, transparent);
+            animation: scanline 2s linear infinite; top: 0;
+        }
+        @keyframes scanline { 0% { top: 0; } 100% { top: 100%; } }
+        .corner { position: absolute; width: 20px; height: 20px; border-color: #10b981; border-style: solid; border-width: 0; }
+        .corner.tl { top:-3px;left:-3px;border-top-width:3px;border-left-width:3px;border-radius:4px 0 0 0; }
+        .corner.tr { top:-3px;right:-3px;border-top-width:3px;border-right-width:3px;border-radius:0 4px 0 0; }
+        .corner.bl { bottom:-3px;left:-3px;border-bottom-width:3px;border-left-width:3px;border-radius:0 0 0 4px; }
+        .corner.br { bottom:-3px;right:-3px;border-bottom-width:3px;border-right-width:3px;border-radius:0 0 4px 0; }
+        .cam-placeholder {
+            position: absolute; inset: 0; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; color: white; text-align: center; padding: 20px;
+        }
+        .cam-placeholder i { font-size: 48px; opacity: 0.4; margin-bottom: 12px; }
+        .cam-placeholder p { font-size: 13px; opacity: 0.6; }
+        .status-badge {
+            text-align: center; padding: 10px 16px; border-radius: 10px;
+            font-size: 13px; font-weight: 600; margin-bottom: 16px;
+            min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .status-badge.idle     { background: #f1f5f9; color: #64748b; }
+        .status-badge.scanning { background: #fef9c3; color: #854d0e; }
+        .status-badge.success  { background: #dcfce7; color: #15803d; }
+        .status-badge.error    { background: #fee2e2; color: #b91c1c; }
+        .btn {
+            width: 100%; padding: 14px; border-radius: 12px; border: none;
+            font-size: 15px; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s;
+        }
+        .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(16,185,129,0.4); }
+        .btn-secondary { background: #f1f5f9; color: #475569; margin-top: 10px; }
+        .divider { text-align: center; color: #94a3b8; font-size: 12px; margin: 16px 0; position: relative; }
+        .divider::before, .divider::after { content: ''; position: absolute; top: 50%; width: 42%; height: 1px; background: #e2e8f0; }
+        .divider::before { left: 0; } .divider::after { right: 0; }
+        .manual-row { display: flex; gap: 8px; }
+        .manual-row input {
+            flex: 1; padding: 12px 14px; border: 2px solid #e2e8f0; border-radius: 10px;
+            font-size: 14px; font-weight: 600; font-family: monospace; letter-spacing: 2px;
+            outline: none; transition: border-color 0.2s; text-transform: uppercase;
+        }
+        .manual-row input:focus { border-color: #10b981; }
+        .manual-row button {
+            padding: 12px 18px; background: #10b981; color: white;
+            border: none; border-radius: 10px; cursor: pointer; font-size: 16px;
+        }
+        .cp-strip {
+            background: #f0fdf4; border-radius: 10px; padding: 12px 14px;
+            margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 13px;
+        }
+        .cp-strip i { color: #10b981; font-size: 18px; }
+        .cp-strip .name { font-weight: 700; color: #1e293b; }
+        .cp-strip .loc  { color: #64748b; font-size: 11px; }
+        /* Debug box — shown only on error */
+        #debug-box {
+            display: none; background: #1e293b; color: #94a3b8;
+            border-radius: 10px; padding: 12px; font-size: 11px;
+            font-family: monospace; margin-top: 10px; word-break: break-all;
+            white-space: pre-wrap; max-height: 120px; overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="card-header">
+        <div class="brand-icon"><i class="fa fa-box-open"></i></div>
+        <h2>Drop Off Your Item</h2>
+        <p>Scan the QR tag on your item to continue</p>
+    </div>
+
+    <div class="card-body">
+
+        <div class="cp-strip">
+            <i class="fa fa-map-marker-alt"></i>
+            <div>
+                <div class="name">{{ cp.collection_point_name }}</div>
+                <div class="loc"><i class="fa fa-location-dot"></i> {{ cp.location }}</div>
+            </div>
+        </div>
+
+        <div class="steps">
+            <div class="step done">
+                <div class="step-circle"><i class="fa fa-check" style="font-size:12px;"></i></div>
+                <div class="step-label">Scan CP</div>
+            </div>
+            <div class="step-line"></div>
+            <div class="step active">
+                <div class="step-circle">2</div>
+                <div class="step-label">Scan Tag</div>
+            </div>
+            <div class="step-line"></div>
+            <div class="step">
+                <div class="step-circle">3</div>
+                <div class="step-label">Fill Form</div>
+            </div>
+        </div>
+
+        <!-- Camera -->
+        <div class="camera-wrap" id="camera-wrap">
+            <video id="camera-video" autoplay playsinline muted></video>
+            <div class="cam-placeholder" id="cam-placeholder">
+                <i class="fa fa-camera"></i>
+                <p>Tap "Open Camera" below<br>to scan the item's QR tag</p>
+            </div>
+            <div class="scan-overlay" id="scan-overlay" style="display:none;">
+                <div class="scan-frame">
+                    <div class="scan-line"></div>
+                    <div class="corner tl"></div><div class="corner tr"></div>
+                    <div class="corner bl"></div><div class="corner br"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-badge idle" id="status-badge">
+            <i class="fa fa-info-circle"></i>
+            <span id="status-text">Point camera at the QR tag on the item</span>
+        </div>
+
+        <button class="btn btn-primary" id="start-btn" onclick="startCamera()">
+            <i class="fa fa-camera"></i> Open Camera &amp; Scan
+        </button>
+
+        <div class="divider">or enter tag code manually</div>
+        <div class="manual-row">
+            <input type="text" id="manual-tag" placeholder="e.g. TAG-001"
+                   autocomplete="off" autocorrect="off" autocapitalize="characters"
+                   onkeydown="if(event.key==='Enter'){ submitTag(this.value.trim()); }">
+            <button onclick="submitTag(document.getElementById('manual-tag').value.trim())">
+                <i class="fa fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- Debug box: shows actual URL + server response on error -->
+        <div id="debug-box"></div>
+
+    </div>
+</div>
+
+<canvas id="qr-canvas" style="display:none;"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+// ── Build lookup URL from current page URL — no Django url tag needed ────────
+// Current page is: /cp-scan/CP001/
+// Lookup URL is:   /cp-scan/CP001/lookup/
+const CURRENT_PATH = window.location.pathname.replace(/\/$/, ''); // strip trailing slash
+const LOOKUP_URL   = CURRENT_PATH + '/lookup/';
+
+let videoStream = null;
+let scanning    = false;
+let rafId       = null;
+let lastScanned = null;
+let scanCooldown = false;
+
+function setStatus(type, msg) {
+    const badge = document.getElementById('status-badge');
+    badge.className = 'status-badge ' + type;
+    document.getElementById('status-text').innerHTML = msg;
+}
+
+function showDebug(msg) {
+    const box = document.getElementById('debug-box');
+    box.style.display = 'block';
+    box.textContent = msg;
+}
+
+// ── Camera ────────────────────────────────────────────────────────────────────
+async function startCamera() {
+    const btn = document.getElementById('start-btn');
+    btn.style.display = 'none';
+    setStatus('scanning', '<i class="fa fa-spinner fa-spin"></i> Requesting camera…');
+
+    try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }
+        });
+        const video = document.getElementById('camera-video');
+        video.srcObject = videoStream;
+        await video.play();
+
+        document.getElementById('cam-placeholder').style.display = 'none';
+        document.getElementById('scan-overlay').style.display    = 'flex';
+        setStatus('scanning', '<i class="fa fa-qrcode"></i> Scanning — hold camera over the QR tag');
+        scanning = true;
+        scanLoop();
+    } catch (err) {
+        setStatus('error', '<i class="fa fa-ban"></i> Camera denied — use manual entry below');
+        showDebug('Camera error: ' + err.message);
+        btn.style.display = 'flex';
+        btn.innerHTML = '<i class="fa fa-redo"></i> Try Again';
+    }
+}
+
+function scanLoop() {
+    if (!scanning) return;
+    const video  = document.getElementById('camera-video');
+    const canvas = document.getElementById('qr-canvas');
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width  = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0);
+        const img  = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+        if (code && code.data && code.data !== lastScanned && !scanCooldown) {
+            scanning    = false;
+            lastScanned = code.data;
+            cancelAnimationFrame(rafId);
+            submitTag(code.data);
+            return;
+        }
+    }
+    rafId = requestAnimationFrame(scanLoop);
+}
+
+function stopCamera() {
+    scanning = false;
+    if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+}
+
+// ── Lookup ────────────────────────────────────────────────────────────────────
+async function submitTag(raw) {
+    raw = (raw || '').trim();
+    if (!raw) { setStatus('error', '<i class="fa fa-exclamation-circle"></i> No tag code entered'); return; }
+
+    const display = raw.length > 30 ? raw.slice(-20) : raw;
+    setStatus('scanning', `<i class="fa fa-spinner fa-spin"></i> Checking tag <strong>${display}</strong>…`);
+    document.getElementById('debug-box').style.display = 'none';
+
+    const fullUrl = LOOKUP_URL + '?tag=' + encodeURIComponent(raw);
+
+    let res, text;
+    try {
+        res  = await fetch(fullUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        text = await res.text();
+    } catch (netErr) {
+        setStatus('error', `<i class="fa fa-wifi"></i> Cannot reach server — is Django running?`);
+        showDebug('Fetch failed\nURL: ' + fullUrl + '\nError: ' + netErr.message);
+        resumeScan();
+        return;
+    }
+
+    if (!res.ok) {
+        setStatus('error', `<i class="fa fa-exclamation-circle"></i> Server returned ${res.status} — see details below`);
+        showDebug('URL: ' + fullUrl + '\nStatus: ' + res.status + '\nResponse:\n' + text.slice(0, 400));
+        resumeScan();
+        return;
+    }
+
+    let data;
+    try {
+        data = JSON.parse(text);
+    } catch (e) {
+        setStatus('error', `<i class="fa fa-exclamation-circle"></i> Server returned non-JSON — see details below`);
+        showDebug('URL: ' + fullUrl + '\nResponse (not JSON):\n' + text.slice(0, 400));
+        resumeScan();
+        return;
+    }
+
+    if (data.status === 'has_order') {
+        setStatus('success', `<i class="fa fa-check-circle"></i> Found order <strong>${data.order_id}</strong> — opening…`);
+        setTimeout(() => { stopCamera(); window.location.href = data.redirect_url; }, 600);
+
+    } else if (data.status === 'available') {
+        setStatus('success', `<i class="fa fa-check-circle"></i> Tag ready — opening order form…`);
+        setTimeout(() => { stopCamera(); window.location.href = data.redirect_url; }, 600);
+
+    } else {
+        const msg = data.message || 'Tag not found.';
+        setStatus('error', `<i class="fa fa-exclamation-triangle"></i> ${msg}`);
+        showDebug('URL: ' + fullUrl + '\nResponse: ' + JSON.stringify(data));
+        resumeScan();
+    }
+}
+
+function resumeScan() {
+    scanCooldown = true;
+    setTimeout(() => { scanCooldown = false; lastScanned = null; if (videoStream) { scanning = true; scanLoop(); } }, 2000);
+}
+
+// Auto-start on mobile
+if ('ontouchstart' in window) { setTimeout(startCamera, 400); }
+</script>
+</body>
+</html>

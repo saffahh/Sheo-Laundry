@@ -237,7 +237,7 @@ class ServiceOrder_db(models.Model):
     ]
     ORDER_TYPE_CHOICES = [
         ('store', 'Store'),
-        ('kiosk', 'Kiosk'),
+        ('collection_point', 'Collection Point'),
     ]
 
     order_id = models.CharField(max_length=50, unique=True, blank=True)
@@ -263,7 +263,10 @@ class ServiceOrder_db(models.Model):
 
     order_status   = models.CharField(max_length=20, choices=STATUS_CHOICES,         default='Pending')
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='Pending')
-    order_type     = models.CharField(max_length=10, choices=ORDER_TYPE_CHOICES,     default='store')
+    order_type = models.CharField(max_length=20, choices=ORDER_TYPE_CHOICES, default='store')
+    
+      
+
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

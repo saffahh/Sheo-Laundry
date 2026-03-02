@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>New Order | {{ cp.collection_point_name }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0fdf4; min-height: 100vh; padding-bottom: 40px; }
+        .top-bar { background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+        .top-bar .back { color: white; text-decoration: none; font-size: 18px; opacity: 0.9; }
+        .top-bar h1 { font-size: 18px; font-weight: 700; flex: 1; }
+        .top-bar .cp-name { font-size: 11px; opacity: 0.8; }
+        .page-wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px; }
+        .tag-badge { background: white; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 2px solid #d1fae5; }
+        .tag-badge i { color: #10b981; font-size: 20px; }
+        .tag-badge .lbl { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .tag-badge .code { font-size: 16px; font-weight: 800; color: #1e293b; font-family: monospace; letter-spacing: 2px; }
+        .alerts { margin-bottom: 16px; }
+        .alert { padding: 12px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+        .alert-danger  { background: #fee2e2; color: #b91c1c; }
+        .alert-success { background: #dcfce7; color: #15803d; }
+        .section { background: white; border-radius: 16px; padding: 20px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #10b981; margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+        .field { margin-bottom: 14px; }
+        .field label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 5px; }
+        .field input, .field select, .field textarea { width: 100%; padding: 11px 14px; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 14px; color: #1e293b; outline: none; transition: border-color 0.2s; background: #fafafa; }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color: #10b981; background: white; }
+        .field textarea { resize: vertical; min-height: 70px; }
+        .required { color: #ef4444; }
+        .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        /* Services */
+        .cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .cat-tab { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 2px solid #e5e7eb; cursor: pointer; background: white; color: #64748b; transition: all 0.15s; }
+        .cat-tab.active { border-color: #10b981; background: #f0fdf4; color: #065f46; }
+        .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .service-item { display: none; }
+        .service-label { display: flex; flex-direction: column; align-items: flex-start; padding: 11px 13px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; transition: all 0.15s; background: #fafafa; }
+        .service-label:hover { border-color: #10b981; background: #f0fdf4; }
+        .service-item:checked + .service-label { border-color: #10b981; background: #f0fdf4; }
+        .service-label .svc-name { font-weight: 700; font-size: 13px; }
+        .service-label .svc-price { font-size: 11px; color: #64748b; margin-top: 2px; }
+        .service-item:checked + .service-label .svc-price { color: #10b981; font-weight: 700; }
+        /* Delivery */
+        .delivery-tabs { display: flex; background: #f1f5f9; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+        .delivery-tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: #64748b; border: none; background: none; }
+        .delivery-tab.active { background: white; color: #10b981; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        /* Summary */
+        .price-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; color: #374151; }
+        .price-row.total { font-weight: 800; font-size: 16px; border-top: 2px dashed #e5e7eb; margin-top: 6px; padding-top: 10px; color: #1e293b; }
+
+        /* ── PAYMENT ─────────────────────────────────────────── */
+        .online-notice { background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #065f46; margin-bottom: 16px; display: flex; gap: 8px; align-items: flex-start; }
+        .pay-type-row { display: flex; gap: 8px; margin-bottom: 14px; }
+        .pay-type-btn { flex: 1; padding: 12px 8px; border: 2px solid #e5e7eb; border-radius: 12px; background: #fafafa; cursor: pointer; text-align: center; font-size: 13px; font-weight: 700; color: #64748b; transition: all 0.15s; }
+        .pay-type-btn i { display: block; font-size: 20px; margin-bottom: 5px; }
+        .pay-type-btn.active { border-color: #10b981; background: #f0fdf4; color: #065f46; }
+        .advance-wrap { display: none; margin-bottom: 14px; }
+        .pay-summary { background: #f8fafc; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+        .pay-sum-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+        .pay-sum-row.highlight { font-weight: 800; font-size: 15px; color: #10b981; margin-top: 6px; border-top: 1.5px dashed #e5e7eb; padding-top: 8px; }
+        .pay-sum-row.balance  { color: #dc2626; font-weight: 700; }
+        .pay-status-box { border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 600; margin-bottom: 12px; display: none; align-items: center; gap: 8px; }
+        .pay-status-box.loading { display: flex; background: #fffbeb; border: 1.5px solid #fde68a; color: #92400e; }
+        .pay-status-box.success { display: flex; background: #dcfce7; border: 1.5px solid #86efac; color: #15803d; }
+        .pay-status-box.error   { display: flex; background: #fee2e2; border: 1.5px solid #fca5a5; color: #b91c1c; }
+        .pay-done-badge { background: #dcfce7; border: 1.5px solid #86efac; border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 700; color: #15803d; display: none; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .pay-done-badge.visible { display: flex; }
+        .pay-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s; box-shadow: 0 4px 14px rgba(16,185,129,0.35); background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .pay-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+        .pay-btn.paid { background: linear-gradient(135deg, #15803d, #166534); box-shadow: none; }
+        .rz-note { text-align: center; font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
+        /* Submit */
+        .submit-btn { width: 100%; padding: 16px; background: #1e293b; color: white; border: none; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+        .submit-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <a href="/cp-scan/{{ cp_code }}/" class="back"><i class="fa fa-arrow-left"></i></a>
+    <div>
+        <h1>New Service Order</h1>
+        <div class="cp-name">{{ cp.collection_point_name }} · {{ cp.location }}</div>
+    </div>
+</div>
+
+<div class="page-wrap">
+
+    {% if messages %}
+    <div class="alerts">
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if tag_code %}
+    <div class="tag-badge">
+        <i class="fa fa-qrcode"></i>
+        <div>
+            <div class="lbl">Linked QR Tag</div>
+            <div class="code">{{ tag_code }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data" id="orderForm">
+        {% csrf_token %}
+        <input type="hidden" name="tag_code"            value="{{ tag_code }}">
+        <!-- Payment hidden fields — populated by JS after Razorpay success -->
+        <input type="hidden" name="hid_payment_done"    id="hid_payment_done"   value="0">
+        <input type="hidden" name="hid_payment_type"    id="hid_payment_type"   value="full">
+        <input type="hidden" name="hid_advance_amount"  id="hid_advance_amount" value="0">
+        <input type="hidden" name="razorpay_payment_id" id="rz_payment_id"      value="">
+        <input type="hidden" name="razorpay_order_id"   id="rz_order_id"        value="">
+        <input type="hidden" name="razorpay_signature"  id="rz_signature"       value="">
+
+        <!-- 1. Customer -->
+        <div class="section">
+            <div class="section-title"><i class="fa fa-user"></i> Customer Info</div>
+            <div class="field">
+                <label>Full Name <span class="required">*</span></label>
+                <input type="text" name="customer_name" placeholder="Customer name" value="{{ form_data.customer_name|default:'' }}" required>
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label>Phone <span class="required">*</span></label>
+                    <input type="tel" name="phone" id="field-phone" placeholder="9876543210" value="{{ form_data.phone|default:'' }}" required>
+                </div>
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" name="email" id="field-email" placeholder="Optional" value="{{ form_data.email|default:'' }}">
+                </div>
+            </div>
+            <div class="field">
+                <label>Address</label>
+                <input type="text" name="address" placeholder="Customer address (optional)" value="{{ form_data.address|default:'' }}">
+            </div>
+        </div>
+
+        <!-- 2. Item Details -->
+        <div class="section">
+            <div class="section-title"><i class="fa fa-shoe-prints"></i> Item Details</div>
+            <div class="field">
+                <label>Category <span class="required">*</span></label>
+                <select name="product_type" required>
+                    <option value="">Select category…</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.category_name }}"
+                        {% if form_data.product_type == cat.category_name %}selected{% endif %}>
+                        {{ cat.category_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label>Brand</label>
+                    <input type="text" name="product_brand" placeholder="Nike, Adidas…" value="{{ form_data.product_brand|default:'' }}">
+                </div>
+                <div class="field">
+                    <label>Color</label>
+                    <input type="text" name="product_color" placeholder="White, Black…" value="{{ form_data.product_color|default:'' }}">
+                </div>
+            </div>
+            <div class="field">
+                <label>Item Condition</label>
+                <textarea name="product_condition" placeholder="Describe visible damage, stains, etc.">{{ form_data.product_condition|default:'' }}</textarea>
+            </div>
+        </div>
+
+        <!-- 3. Services -->
+        <div class="section">
+            <div class="section-title"><i class="fa fa-sparkles"></i> Select Services <span class="required">*</span></div>
+            <div class="cat-tabs">
+                <div class="cat-tab active" onclick="filterCat('all', this)">All</div>
+                {% for cat in categories %}
+                <div class="cat-tab" onclick="filterCat('{{ cat.id }}', this)">{{ cat.category_name }}</div>
+                {% endfor %}
+            </div>
+            <div class="service-grid">
+                {% for service in services %}
+                <div class="svc-wrap" data-cat="{{ service.category_id }}">
+                    <input type="checkbox" class="service-item" name="service_id"
+                           id="svc_{{ service.id }}" value="{{ service.id }}"
+                           data-price="{{ service.service_price }}"
+                           onchange="calcTotal()">
+                    <label for="svc_{{ service.id }}" class="service-label">
+                        <span class="svc-name">{{ service.get_service_name_display }}</span>
+                        <span class="svc-price">₹{{ service.service_price }}</span>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="field" style="margin-top:8px;">
+                <label>Special Instructions</label>
+                <textarea name="special_instructions" placeholder="Any special care requests…">{{ form_data.special_instructions|default:'' }}</textarea>
+            </div>
+        </div>
+
+        <!-- 4. Delivery -->
+        <div class="section">
+            <div class="section-title"><i class="fa fa-truck"></i> Delivery</div>
+            <div class="delivery-tabs">
+                <button type="button" class="delivery-tab active" id="tab-store" onclick="setDelivery('store')">
+                    <i class="fa fa-store"></i> Store Pickup
+                </button>
+                <button type="button" class="delivery-tab" id="tab-home" onclick="setDelivery('home')">
+                    <i class="fa fa-home"></i> Home Delivery
+                </button>
+            </div>
+            <input type="hidden" name="delivery_type" id="delivery-type-input" value="store">
+            <div class="field">
+                <label>City <span class="required">*</span></label>
+                <input type="text" name="delivery_city" placeholder="Customer's city" value="{{ form_data.delivery_city|default:'' }}" required>
+            </div>
+            <div id="home-fields" style="display:none;">
+                <div class="field">
+                    <label>Delivery Address</label>
+                    <textarea name="delivery_address" placeholder="Full address for home delivery">{{ form_data.delivery_address|default:'' }}</textarea>
+                </div>
+            </div>
+            <div class="field">
+                <label>Delivery Charge (₹)</label>
+                <input type="number" name="delivery_charge" id="delivery-charge" min="0" step="1" placeholder="0" value="{{ form_data.delivery_charge|default:'0' }}" oninput="calcTotal()">
+            </div>
+            <div class="row2">
+                <div class="field">
+                    <label>Pickup Date</label>
+                    <input type="date" name="pickup_date" value="{{ form_data.pickup_date|default:'' }}">
+                </div>
+                <div class="field">
+                    <label>Delivery Date</label>
+                    <input type="date" name="delivery_date" value="{{ form_data.delivery_date|default:'' }}">
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Photos -->
+        <div class="section">
+            <div class="section-title"><i class="fa fa-camera"></i> Photos (Optional)</div>
+            <div class="field">
+                <input type="file" name="photos" multiple accept="image/*" capture="environment" style="padding:8px;">
+            </div>
+        </div>
+
+        <!-- 6. Summary -->
+        <div class="section">
+            <div class="section-title"><i class="fa fa-receipt"></i> Order Summary</div>
+            <div class="price-row"><span>Services</span><span id="sum-services">₹0.00</span></div>
+            <div class="price-row"><span>Delivery Charge</span><span id="sum-delivery">₹0.00</span></div>
+            <div class="price-row total"><span>Grand Total</span><span id="sum-total">₹0.00</span></div>
+        </div>
+
+        <!-- 7. PAYMENT -->
+        <div class="section">
+            <div class="section-title"><i class="fa fa-credit-card"></i> Online Payment</div>
+
+            <div class="online-notice">
+                <i class="fa fa-shield-alt" style="margin-top:1px;flex-shrink:0;"></i>
+                <span>Only online payment is accepted here. No cash / COD. Pay the full amount or an advance — balance can be paid at the service centre.</span>
+            </div>
+
+            <!-- Full / Advance toggle -->
+            <div class="pay-type-row">
+                <div class="pay-type-btn active" id="btn-full" onclick="setPayType('full')">
+                    <i class="fa fa-circle-check"></i>Full Payment
+                </div>
+                <div class="pay-type-btn" id="btn-advance" onclick="setPayType('advance')">
+                    <i class="fa fa-hand-holding-dollar"></i>Pay Advance
+                </div>
+            </div>
+
+            <!-- Advance amount input -->
+            <div class="advance-wrap" id="advance-wrap">
+                <div class="field">
+                    <label>Advance Amount (₹) <span class="required">*</span></label>
+                    <input type="number" id="advance-amount-input" min="1" step="1" placeholder="Enter amount to pay now" oninput="updatePaySummary()">
+                </div>
+            </div>
+
+            <!-- Pay summary box -->
+            <div class="pay-summary">
+                <div class="pay-sum-row"><span>Order Total</span><span id="ps-grand">₹0.00</span></div>
+                <div class="pay-sum-row" id="ps-balance-row" style="display:none;">
+                    <span>Balance After Payment</span><span id="ps-balance" class="balance" style="color:#dc2626;font-weight:700;">₹0.00</span>
+                </div>
+                <div class="pay-sum-row highlight"><span>Paying Now</span><span id="ps-paying-now">₹0.00</span></div>
+            </div>
+
+            <!-- Payment status feedback -->
+            <div class="pay-done-badge" id="pay-done-badge">
+                <i class="fa fa-check-circle"></i>
+                <span id="pay-done-text">Payment successful — submit the order to confirm.</span>
+            </div>
+            <div class="pay-status-box" id="pay-status-box"></div>
+
+            <p class="rz-note"><i class="fa fa-lock" style="margin-right:4px;"></i>Secured by Razorpay · UPI · Cards · Net Banking · Wallets</p>
+
+            <button type="button" class="pay-btn" id="pay-btn" onclick="initiatePayment()">
+                <i class="fa fa-bolt"></i> Pay Now
+            </button>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submit-btn" disabled>
+            <i class="fa fa-check-circle"></i> Confirm &amp; Create Order
+        </button>
+    </form>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const RAZORPAY_KEY = "{{ razorpay_key }}";
+const PAY_URL      = '/cp-scan/payment/create/';
+
+let grandTotal  = 0;
+let payType     = 'full';
+let paymentDone = false;
+
+/* ── Totals ── */
+function calcTotal() {
+    let s = 0;
+    document.querySelectorAll('input[name="service_id"]:checked').forEach(cb => {
+        s += parseFloat(cb.dataset.price || 0);
+    });
+    const dc = parseFloat(document.getElementById('delivery-charge').value || 0);
+    grandTotal = s + dc;
+    document.getElementById('sum-services').textContent = '₹' + s.toFixed(2);
+    document.getElementById('sum-delivery').textContent = '₹' + dc.toFixed(2);
+    document.getElementById('sum-total').textContent    = '₹' + grandTotal.toFixed(2);
+    updatePaySummary();
+}
+
+function updatePaySummary() {
+    document.getElementById('ps-grand').textContent = '₹' + grandTotal.toFixed(2);
+    let payNow = grandTotal;
+    if (payType === 'advance') {
+        payNow = parseFloat(document.getElementById('advance-amount-input').value || 0);
+        const bal = Math.max(grandTotal - payNow, 0);
+        document.getElementById('ps-balance-row').style.display = payNow > 0 ? 'flex' : 'none';
+        document.getElementById('ps-balance').textContent = '₹' + bal.toFixed(2);
+    } else {
+        document.getElementById('ps-balance-row').style.display = 'none';
+    }
+    document.getElementById('ps-paying-now').textContent = '₹' + payNow.toFixed(2);
+}
+
+/* ── Pay type ── */
+function setPayType(type) {
+    payType = type;
+    document.getElementById('btn-full').classList.toggle('active', type === 'full');
+    document.getElementById('btn-advance').classList.toggle('active', type === 'advance');
+    document.getElementById('advance-wrap').style.display = type === 'advance' ? 'block' : 'none';
+    updatePaySummary();
+}
+
+/* ── Delivery ── */
+function setDelivery(type) {
+    document.getElementById('delivery-type-input').value = type;
+    document.getElementById('tab-store').classList.toggle('active', type === 'store');
+    document.getElementById('tab-home').classList.toggle('active', type === 'home');
+    document.getElementById('home-fields').style.display = type === 'home' ? 'block' : 'none';
+}
+
+/* ── Service filter ── */
+function filterCat(catId, el) {
+    document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.svc-wrap').forEach(w => {
+        w.style.display = (catId === 'all' || w.dataset.cat === catId) ? '' : 'none';
+    });
+}
+
+/* ── Status UI ── */
+function showStatus(type, msg) {
+    const box = document.getElementById('pay-status-box');
+    const icon = {loading:'fa-spinner fa-spin', success:'fa-check-circle', error:'fa-times-circle'}[type] || '';
+    box.className = 'pay-status-box ' + type;
+    box.innerHTML = `<i class="fa ${icon}"></i>${msg}`;
+}
+function clearStatus() {
+    const box = document.getElementById('pay-status-box');
+    box.className = 'pay-status-box'; box.innerHTML = '';
+}
+
+/* ── Razorpay ── */
+async function initiatePayment() {
+    if (grandTotal <= 0) { alert('Please select at least one service first.'); return; }
+
+    let amountToPay = grandTotal;
+    if (payType === 'advance') {
+        amountToPay = parseFloat(document.getElementById('advance-amount-input').value || 0);
+        if (amountToPay <= 0)         { alert('Please enter a valid advance amount.'); return; }
+        if (amountToPay > grandTotal) { alert('Advance cannot exceed order total (₹' + grandTotal.toFixed(2) + ').'); return; }
+    }
+
+    showStatus('loading', 'Creating payment…');
+    document.getElementById('pay-btn').disabled = true;
+
+    try {
+        const resp = await fetch(PAY_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+            body: JSON.stringify({ amount: Math.round(amountToPay * 100), receipt: 'cp_new_order' })
+        });
+        const rzOrder = await resp.json();
+
+        if (rzOrder.error) {
+            showStatus('error', rzOrder.error);
+            document.getElementById('pay-btn').disabled = false;
+            return;
+        }
+        clearStatus();
+
+        new Razorpay({
+            key:         RAZORPAY_KEY,
+            amount:      rzOrder.amount,
+            currency:    rzOrder.currency,
+            name:        'Shoe Laundry Pro',
+            description: payType === 'full' ? 'Full Payment' : 'Advance Payment',
+            order_id:    rzOrder.id,
+            prefill: {
+                name:    document.querySelector('[name="customer_name"]').value,
+                contact: document.getElementById('field-phone').value,
+                email:   document.getElementById('field-email').value || '',
+            },
+            theme: { color: '#10b981' },
+            handler: function(response) {
+                /* Store in hidden fields for form POST */
+                document.getElementById('hid_payment_done').value   = '1';
+                document.getElementById('hid_payment_type').value   = payType;
+                document.getElementById('hid_advance_amount').value = amountToPay;
+                document.getElementById('rz_payment_id').value      = response.razorpay_payment_id;
+                document.getElementById('rz_order_id').value        = response.razorpay_order_id;
+                document.getElementById('rz_signature').value       = response.razorpay_signature;
+                paymentDone = true;
+
+                /* UI feedback */
+                const badge = document.getElementById('pay-done-badge');
+                document.getElementById('pay-done-text').textContent =
+                    `₹${amountToPay.toFixed(2)} paid via Razorpay — tap below to confirm order.`;
+                badge.classList.add('visible');
+                showStatus('success', 'Payment successful!');
+
+                const btn = document.getElementById('pay-btn');
+                btn.classList.add('paid');
+                btn.innerHTML = '<i class="fa fa-check"></i> Payment Successful';
+                btn.disabled  = true;
+
+                document.getElementById('submit-btn').disabled = false;
+                document.getElementById('submit-btn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            },
+            modal: {
+                ondismiss: function() {
+                    showStatus('error', 'Payment cancelled. Tap "Pay Now" to try again.');
+                    document.getElementById('pay-btn').disabled = false;
+                }
+            }
+        }).open();
+
+    } catch(err) {
+        showStatus('error', 'Payment error: ' + err.message);
+        document.getElementById('pay-btn').disabled = false;
+    }
+}
+
+function getCsrf() { return document.querySelector('[name=csrfmiddlewaretoken]').value; }
+
+/* ── Init ── */
+document.addEventListener('DOMContentLoaded', () => {
+    /* Restore checked services on validation error */
+    const saved = [{% for id in selected_service_ids %}{{ id }},{% endfor %}];
+    saved.forEach(id => { const cb = document.getElementById('svc_' + id); if (cb) cb.checked = true; });
+    /* Restore delivery type */
+    if ("{{ form_data.delivery_type|default:'store' }}" === 'home') setDelivery('home');
+    calcTotal();
+});
+</script>
+</body>
+</html>
