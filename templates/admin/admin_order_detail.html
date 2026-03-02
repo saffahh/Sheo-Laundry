@@ -17,7 +17,7 @@
       <p class="text-body-tertiary mb-0 fs-9">
         Placed on {{ order.created_at|date:"d F Y, h:i A" }}
         &nbsp;·&nbsp;
-        {% if order.order_type == 'kiosk' %}
+        {% if order.order_type == 'collection_point' %}
           <span class="badge badge-phoenix badge-phoenix-info">Collection Point</span>
         {% else %}
           <span class="badge badge-phoenix badge-phoenix-secondary">Store</span>

@@ -595,12 +595,47 @@ def generate_cp_username():
     return f"CPOINT{str(num).zfill(3)}"
 
 
+def _make_cp_qr_image(cp_code):
+    """
+    Generates a QR code for a collection point.
+    Encodes: {SITE_URL}/qr?barcode=CP-001
+    Returns a ContentFile (PNG).
+    """
+    import qrcode
+    from io import BytesIO
+    from django.core.files.base import ContentFile
+
+    site_url = settings.SITE_URL.rstrip('/')
+    qr_url   = f"{site_url}/qr?barcode={cp_code}"
+
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_L,
+        box_size=10,
+        border=4,
+    )
+    qr.add_data(qr_url)
+    qr.make(fit=True)
+
+    img    = qr.make_image(fill_color="black", back_color="white")
+    buffer = BytesIO()
+    img.save(buffer, format='PNG')
+    return ContentFile(buffer.getvalue())
+
+
 def collection_points_list(request):
     collection_points = CollectionPoint_db.objects.select_related(
         'store', 'service_centre'
     ).filter(is_active=True).order_by('-created_at')
+
     stores          = Store_db.objects.filter(status='active')
     service_centres = ServiceCentre_db.objects.filter(status='active')
+
+    # Attach the full QR URL to each CP so the template can display it
+    site_url = settings.SITE_URL.rstrip('/')
+    for cp in collection_points:
+        cp.qr_url = f"{site_url}/qr?barcode={cp.collection_point_code}"
+
     return render(request, 'admin/admin_collection_point.html', {
         'collection_points': collection_points,
         'stores':            stores,
@@ -630,22 +665,37 @@ def add_collection_point(request):
 
         store          = get_object_or_404(Store_db, id=store_id) if store_id else None
         service_centre = get_object_or_404(ServiceCentre_db, id=service_centre_id) if service_centre_id else None
+
         username = generate_cp_username()
         password = generate_password()
+        cp_code  = generate_cp_code()
 
-        CollectionPoint_db.objects.create(
-            collection_point_code=generate_cp_code(), username=username, password=password,
-            operator_full_name=operator_full_name, operator_email=operator_email,
-            operator_phone=operator_phone, collection_point_name=collection_point_name,
-            point_type=point_type, store=store, service_centre=service_centre,
-            location=location, address=address, status='active', is_active=True,
+        # Create the collection point
+        cp = CollectionPoint_db.objects.create(
+            collection_point_code = cp_code,
+            username              = username,
+            password              = password,
+            operator_full_name    = operator_full_name,
+            operator_email        = operator_email,
+            operator_phone        = operator_phone,
+            collection_point_name = collection_point_name,
+            point_type            = point_type,
+            store                 = store,
+            service_centre        = service_centre,
+            location              = location,
+            address               = address,
+            status                = 'active',
+            is_active             = True,
         )
 
-        messages.success(request, f'Collection point "{collection_point_name}" created. Username: {username}')
+        # Auto-generate and save QR code
+        qr_file = _make_cp_qr_image(cp_code)
+        cp.qr_code.save(f"qr_{cp_code}.png", qr_file, save=True)
+
+        messages.success(request, f'Collection point "{collection_point_name}" created. Code: {cp_code} | Username: {username}')
         return redirect('collection_points_list')
 
     return redirect('collection_points_list')
-
 
 def update_collection_point(request, cp_id):
     cp = get_object_or_404(CollectionPoint_db, id=cp_id)

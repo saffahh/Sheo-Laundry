@@ -148,6 +148,7 @@ class CollectionPoint_db(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    qr_code = models.ImageField(upload_to='collection_point_qr/', blank=True, null=True)
 
     def __str__(self):
         return f"{self.collection_point_name} ({self.get_point_type_display()})"
