@@ -1,0 +1,144 @@
+{% extends 'base_public.html' %}
+{% block title %}Privacy Policy{% endblock %}
+{% block foot_privacy %}class="active"{% endblock %}
+
+{% block extra_styles %}
+.tech-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.tech-card { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.tech-card h4 { font-size: 13px; font-weight: 700; color: var(--dark); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.tech-card p { font-size: 13px; line-height: 1.6; color: #666; margin: 0; }
+.rights-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+.right-item { background: rgba(14,165,233,0.06); border: 1px solid rgba(14,165,233,0.18); border-radius: 10px; padding: 14px; display: flex; align-items: flex-start; gap: 10px; }
+.right-icon { width: 28px; height: 28px; background: var(--primary); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; color: #fff; }
+.right-text { font-size: 13px; font-weight: 500; color: var(--dark); line-height: 1.4; }
+@media (max-width: 768px) { .tech-grid { grid-template-columns: 1fr; } .rights-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .rights-grid { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <h1>Privacy <span class="accent">Policy</span></h1>
+  <p class="page-hero-sub">This Privacy Policy describes how we collect, use, and protect your information when you use our Service.</p>
+</section>
+
+<div class="content-wrap">
+  <div class="section">
+    <p>We use Your Personal Data to provide and improve the Service. By using the Service, You agree to the collection and use of information in accordance with this Privacy Policy.</p>
+  </div>
+
+  <div class="section" id="interpretation">
+    <div class="section-header"><div class="section-num">1</div><h2>Interpretation and Definitions</h2></div>
+    <p><strong>Interpretation:</strong> The words of which the initial letter is capitalized have meanings defined under the following conditions.</p>
+    <ul class="def-list">
+      <li><strong>Account</strong> means a unique account created for You to access our Service or parts of our Service.</li>
+      <li><strong>Company</strong> (referred to as either "the Company", "We", "Us" or "Our") refers to TAYVOR, Opp. Govt. L.P. School Puthiyangadi, Kozhikode-5, Calicut, India.</li>
+      <li><strong>Cookies</strong> are small files placed on Your device containing browsing history details.</li>
+      <li><strong>Country</strong> refers to: India.</li>
+      <li><strong>Device</strong> means any device that can access the Service such as a computer, cellphone, or digital tablet.</li>
+      <li><strong>Personal Data</strong> is any information that relates to an identified or identifiable individual.</li>
+      <li><strong>Service</strong> refers to the Website.</li>
+      <li><strong>Usage Data</strong> refers to data collected automatically from the Service infrastructure.</li>
+      <li><strong>Website</strong> refers to TAYVOR, accessible from <a href="https://www.tayvor.in" style="color:var(--primary);">www.tayvor.in</a>.</li>
+      <li><strong>You</strong> means the individual accessing or using the Service.</li>
+    </ul>
+  </div>
+
+  <div class="section" id="collecting">
+    <div class="section-header"><div class="section-num">2</div><h2>Collecting and Using Your Personal Data</h2></div>
+    <p>While using Our Service, We may ask You to provide Us with certain personally identifiable information that can be used to contact or identify You. This may include, but is not limited to:</p>
+    <ul class="bullet-list">
+      <li>Email address</li>
+      <li>First name and last name</li>
+      <li>Phone number</li>
+      <li>Address, State, Province, ZIP/Postal code, City</li>
+      <li>Usage Data</li>
+    </ul>
+  </div>
+
+  <div class="section" id="usage-data">
+    <div class="section-header"><div class="section-num">3</div><h2>Usage Data</h2></div>
+    <p>Usage Data is collected automatically when using the Service. It may include information such as Your Device's Internet Protocol address (e.g., IP address), browser type, browser version, the pages of our Service that You visit, the time and date of Your visit, the time spent on those pages, unique device identifiers, and other diagnostic data.</p>
+    <p>When You access the Service through a mobile device, We may collect certain information automatically, including the type of mobile device You use, Your mobile device unique ID, the IP address of Your mobile device, Your mobile operating system, and other diagnostic data.</p>
+  </div>
+
+  <div class="section" id="tracking">
+    <div class="section-header"><div class="section-num">4</div><h2>Tracking Technologies and Cookies</h2></div>
+    <p>We use Cookies and similar tracking technologies to track the activity on Our Service and store certain information.</p>
+    <div class="tech-grid">
+      <div class="tech-card">
+        <h4><i class="bi bi-cookie" style="color:var(--primary);"></i> Cookies / Browser Cookies</h4>
+        <p>A cookie is a small file placed on Your Device. You can instruct Your browser to refuse all Cookies or to indicate when a Cookie is being sent. However, if You do not accept Cookies, You may not be able to use some parts of our Service.</p>
+      </div>
+      <div class="tech-card">
+        <h4><i class="bi bi-broadcast" style="color:var(--primary);"></i> Web Beacons</h4>
+        <p>Certain sections of our Service and our emails may contain small electronic files known as web beacons that permit the Company to count users who have visited those pages or opened an email.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="use">
+    <div class="section-header"><div class="section-num">5</div><h2>Use of Your Personal Data</h2></div>
+    <p>The Company may use Personal Data for the following purposes:</p>
+    <ul class="bullet-list">
+      <li>To provide and maintain our Service.</li>
+      <li>To manage Your Account.</li>
+      <li>For the performance of a contract.</li>
+      <li>To contact You.</li>
+      <li>To provide You with news, special offers, and general information.</li>
+      <li>To manage Your requests.</li>
+      <li>For business transfers and analysis.</li>
+    </ul>
+  </div>
+
+  <div class="section" id="retention">
+    <div class="section-header"><div class="section-num">6</div><h2>Retention of Your Personal Data</h2></div>
+    <p>We retain Your Personal Data only as long as necessary for legal, contractual, and business purposes.</p>
+  </div>
+
+  <div class="section" id="rights">
+    <div class="section-header"><div class="section-num">7</div><h2>Your Rights</h2></div>
+    <p>You have the following rights regarding your Personal Data:</p>
+    <div class="rights-grid">
+      <div class="right-item"><div class="right-icon"><i class="bi bi-eye-fill"></i></div><span class="right-text">Access, update, or delete Your Personal Data</span></div>
+      <div class="right-item"><div class="right-icon"><i class="bi bi-slash-circle-fill"></i></div><span class="right-text">Object to or restrict processing</span></div>
+      <div class="right-item"><div class="right-icon"><i class="bi bi-arrow-counterclockwise"></i></div><span class="right-text">Withdraw consent at any time</span></div>
+      <div class="right-item"><div class="right-icon"><i class="bi bi-balance-fill"></i></div><span class="right-text">Complain to a data protection authority</span></div>
+    </div>
+    <p style="margin-top:16px;">To exercise these rights, please contact Us at <a href="mailto:tayvor.in@gmail.com" style="color:var(--primary);">tayvor.in@gmail.com</a>.</p>
+  </div>
+
+  <div class="section" id="security">
+    <div class="section-header"><div class="section-num">8</div><h2>Security of Your Personal Data</h2></div>
+    <p>The security of Your Personal Data is important to Us, but no method of transmission over the Internet or method of electronic storage is 100% secure. While We strive to use commercially acceptable means to protect Your Personal Data, We cannot guarantee its absolute security.</p>
+  </div>
+
+  <div class="section" id="children">
+    <div class="section-header"><div class="section-num">9</div><h2>Children's Privacy</h2></div>
+    <p>Our Service does not address anyone under the age of 13. We do not knowingly collect personally identifiable information from anyone under the age of 13. If You are a parent or guardian and are aware that Your child has provided Us with Personal Data, please contact Us.</p>
+  </div>
+
+  <div class="section" id="changes">
+    <div class="section-header"><div class="section-num">10</div><h2>Changes to This Privacy Policy</h2></div>
+    <p>We may update Our Privacy Policy from time to time. We will notify You of any changes by posting the new Privacy Policy on this page. Changes are effective when posted on this page.</p>
+  </div>
+
+  <div class="section" id="contact">
+    <div class="section-header"><div class="section-num">11</div><h2>Contact Us</h2></div>
+    <p>If you have any questions about this Privacy Policy, you can contact us:</p>
+    <div class="contact-card">
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-envelope-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Email</span><span class="contact-item-value"><a href="mailto:tayvor.in@gmail.com">tayvor.in@gmail.com</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-telephone-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Phone</span><span class="contact-item-value"><a href="tel:+918129202292">+91 812 920 2292</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Address</span><span class="contact-item-value">Opp. Govt. L.P. School Puthiyangadi, Kozhikode-5, Calicut, India</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

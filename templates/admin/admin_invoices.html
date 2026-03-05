@@ -37,54 +37,42 @@
   <!-- KPI Cards -->
   <div class="row g-3 mb-4">
     <div class="col-xl-3 col-md-6">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body d-flex align-items-center gap-3">
-          <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary flex-shrink-0" style="width:48px;height:48px;">
-            <span class="fas fa-file-invoice fs-5"></span>
-          </div>
-          <div>
-            <div class="fs-10 fw-bold text-body-tertiary text-uppercase mb-1">Total Invoices</div>
-            <div class="fs-6 fw-bold text-body-emphasis">{{ total_invoices }}</div>
-          </div>
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body position-relative overflow-hidden">
+          <div class="fw-semibold text-body-secondary small mb-1">Total Invoices</div>
+          <h3 class="text-primary fw-bold mb-0">{{ total_invoices }}</h3>
+          <i class="fas fa-file-invoice display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+             style="color:#0a58ca; opacity:0.5;"></i>
         </div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body d-flex align-items-center gap-3">
-          <div class="d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success flex-shrink-0" style="width:48px;height:48px;">
-            <span class="fas fa-check-circle fs-5"></span>
-          </div>
-          <div>
-            <div class="fs-10 fw-bold text-body-tertiary text-uppercase mb-1">Fully Paid</div>
-            <div class="fs-6 fw-bold text-body-emphasis">{{ paid_count }}</div>
-          </div>
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body position-relative overflow-hidden">
+          <div class="fw-semibold text-body-secondary small mb-1">Fully Paid</div>
+          <h3 class="text-success fw-bold mb-0">{{ paid_count }}</h3>
+          <i class="fas fa-check-circle display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+             style="color:#146c43; opacity:0.5;"></i>
         </div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body d-flex align-items-center gap-3">
-          <div class="d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning flex-shrink-0" style="width:48px;height:48px;">
-            <span class="fas fa-clock fs-5"></span>
-          </div>
-          <div>
-            <div class="fs-10 fw-bold text-body-tertiary text-uppercase mb-1">Due / Advance</div>
-            <div class="fs-6 fw-bold text-body-emphasis">{{ due_count }}</div>
-          </div>
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body position-relative overflow-hidden">
+          <div class="fw-semibold text-body-secondary small mb-1">Due / Advance</div>
+          <h3 class="text-warning fw-bold mb-0">{{ due_count }}</h3>
+          <i class="fas fa-clock display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+             style="color:#cc9a06; opacity:0.5;"></i>
         </div>
       </div>
     </div>
     <div class="col-xl-3 col-md-6">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body d-flex align-items-center gap-3">
-          <div class="d-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info flex-shrink-0" style="width:48px;height:48px;">
-            <span class="fas fa-rupee-sign fs-5"></span>
-          </div>
-          <div>
-            <div class="fs-10 fw-bold text-body-tertiary text-uppercase mb-1">Total Revenue</div>
-            <div class="fs-6 fw-bold text-body-emphasis">₹{{ total_revenue|floatformat:2 }}</div>
-          </div>
+      <div class="card shadow-sm h-100 border-0">
+        <div class="card-body position-relative overflow-hidden">
+          <div class="fw-semibold text-body-secondary small mb-1">Total Revenue</div>
+          <h3 class="fw-bold mb-0" style="color:#0dcaf0;">₹{{ total_revenue|floatformat:2 }}</h3>
+          <i class="fas fa-rupee-sign display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+             style="color:#087990; opacity:0.5;"></i>
         </div>
       </div>
     </div>
@@ -109,10 +97,11 @@
           <option value="Pending" {% if request.GET.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
         </select>
 
-        <select name="order_type" class="form-select form-select-sm" style="min-width:120px; width:120px;">
+        <!-- FIX: was 'kiosk', now matches order_type='collection_point' in the model -->
+        <select name="order_type" class="form-select form-select-sm" style="min-width:160px; width:160px;">
           <option value="">All Types</option>
-          <option value="store" {% if request.GET.order_type == 'store' %}selected{% endif %}>Store</option>
-          <option value="kiosk" {% if request.GET.order_type == 'kiosk' %}selected{% endif %}>Kiosk</option>
+          <option value="store"            {% if request.GET.order_type == 'store' %}selected{% endif %}>Store</option>
+          <option value="collection_point" {% if request.GET.order_type == 'collection_point' %}selected{% endif %}>Collection Point</option>
         </select>
 
         <input type="date" name="from_date" class="form-control form-control-sm" style="min-width:130px; width:130px;"
@@ -178,10 +167,10 @@
               </div>
             </td>
 
-            <!-- Type -->
+            <!-- Type — FIX: check collection_point FK, not order_type string -->
             <td class="align-middle py-3 white-space-nowrap">
-              {% if order.order_type == 'kiosk' %}
-                <span class="badge badge-phoenix badge-phoenix-info">Kiosk</span>
+              {% if order.collection_point %}
+                <span class="badge badge-phoenix badge-phoenix-info">Collection Point</span>
               {% else %}
                 <span class="badge badge-phoenix badge-phoenix-primary">Store</span>
               {% endif %}
@@ -280,5 +269,10 @@
     transition: background-color 0.15s ease;
   }
 </style>
+
+<script>
+  var navLink = document.getElementById('nav9');
+  if (navLink) navLink.classList.add('active');
+</script>
 
 {% endblock %}

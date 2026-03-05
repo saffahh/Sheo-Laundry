@@ -150,8 +150,8 @@
                       <span class="badge badge-phoenix badge-phoenix-danger">Cancelled</span>
                     {% elif order.order_status == 'Processing' %}
                       <span class="badge badge-phoenix badge-phoenix-warning">Processing</span>
-                    {% elif order.order_status == 'Ready' %}
-                      <span class="badge badge-phoenix badge-phoenix-info">Ready</span>
+                    {% elif order.order_status == 'Shipped' %}
+                      <span class="badge badge-phoenix badge-phoenix-info">Shipped</span>
                     {% else %}
                       <span class="badge badge-phoenix badge-phoenix-secondary">Pending</span>
                     {% endif %}
@@ -200,5 +200,10 @@
     transition: background-color 0.15s ease;
   }
 </style>
+<script>
+  var navLink = document.getElementById('nav17');
+  if (navLink) navLink.classList.add('active');
+</script>
+
 
 {% endblock %}

@@ -1,0 +1,288 @@
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+{% block content %}
+
+<!-- BREADCRUMB -->
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item">Finance</li>
+    <li class="breadcrumb-item active">Annual Report</li>
+  </ol>
+</nav>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/2.3.7/css/dataTables.dataTables.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" rel="stylesheet">
+
+<!-- PAGE HEADER -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h2 class="mb-1">Annual Report</h2>
+    <p class="text-body-tertiary mb-0">Monthly income breakdown for {{ selected_year }}</p>
+  </div>
+  <div id="exportButtons"></div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="row g-3 mb-4">
+
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Total Income ({{ selected_year }})</div>
+        <h3 class="text-success fw-bold mb-0">₹{{ total_income|floatformat:2 }}</h3>
+        <i class="bi bi-cash-stack display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#146c43; opacity:0.3;"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Avg Monthly Income</div>
+        <h3 class="text-primary fw-bold mb-0">₹{% widthratio total_income 12 1 %}</h3>
+        <i class="bi bi-graph-up display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#0a58ca; opacity:0.3;"></i>
+      </div>
+    </div>
+  </div>
+
+  {% if best_month %}
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Best Month</div>
+        <h3 class="text-warning fw-bold mb-0">{{ best_month.name }}</h3>
+        <div class="text-success small">₹{{ best_month.income|floatformat:2 }}</div>
+        <i class="bi bi-trophy display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#cc9a06; opacity:0.3;"></i>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if worst_month %}
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Lowest Month</div>
+        <h3 class="text-danger fw-bold mb-0">{{ worst_month.name }}</h3>
+        <div class="text-danger small">₹{{ worst_month.income|floatformat:2 }}</div>
+        <i class="bi bi-graph-down display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#dc3545; opacity:0.3;"></i>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- CHART -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="mb-0 fw-semibold">Monthly Income — {{ selected_year }}</h6>
+      <span class="badge bg-success-subtle text-success">₹{{ total_income|floatformat:2 }} total</span>
+    </div>
+    <canvas id="annualChart" height="80"></canvas>
+  </div>
+</div>
+
+<!-- FILTER -->
+<form method="get" class="row g-3 mb-4 align-items-end">
+
+  <div class="col-12 col-sm-6 col-lg-3">
+    <label class="form-label fw-semibold small mb-1">Year</label>
+    <select class="form-select form-select-sm" name="year" onchange="this.form.submit()">
+      {% for year in years %}
+        <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="col-12 col-sm-6 col-lg-3">
+    <label class="form-label fw-semibold small mb-1">Quick Filter</label>
+    <select class="form-select form-select-sm" name="quick_filter" onchange="this.form.submit()">
+      <option value="">-- Select --</option>
+      <option value="this_year" {% if quick_filter == 'this_year' %}selected{% endif %}>This Year</option>
+      <option value="last_year" {% if quick_filter == 'last_year' %}selected{% endif %}>Last Year</option>
+    </select>
+  </div>
+
+  <div class="col-auto">
+    <button type="submit" class="btn btn-sm btn-primary px-4">
+      <i class="bi bi-funnel me-1"></i>Filter
+    </button>
+  </div>
+
+</form>
+
+<!-- TABLE -->
+<div class="mx-n4 px-4 mx-lg-n6 px-lg-6 bg-body-emphasis border-top border-bottom border-translucent">
+  <div class="table-responsive scrollbar">
+    <table id="annualTable" class="table fs-9 mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Month</th>
+          <th>Income (₹)</th>
+          <th>% of Year</th>
+          <th>Performance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for month in months %}
+        <tr {% if best_month and month.name == best_month.name %}class="table-success"{% elif worst_month and month.name == worst_month.name and month.income > 0 %}class="table-danger"{% endif %}>
+          <td class="text-body-tertiary">{{ forloop.counter }}</td>
+          <td class="fw-bold">{{ month.name }}</td>
+          <td class="fw-semibold text-success">
+            {% if month.income > 0 %}₹{{ month.income|floatformat:2 }}
+            {% else %}<span class="text-body-tertiary">₹0.00</span>{% endif %}
+          </td>
+          <td>
+            {% if total_income > 0 and month.income > 0 %}
+              {% widthratio month.income total_income 100 %}%
+            {% else %}<span class="text-body-tertiary">0%</span>{% endif %}
+          </td>
+          <td>
+            <div class="progress" style="height:6px; min-width:100px;">
+              <div class="progress-bar {% if month.income > 0 %}bg-success{% else %}bg-secondary{% endif %}"
+                   style="width: {% if total_income > 0 and month.income > 0 %}{% widthratio month.income total_income 100 %}{% else %}0{% endif %}%">
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="text-center py-5 text-body-tertiary">
+            <i class="bi bi-inbox display-5 d-block mb-2"></i>No income records for {{ selected_year }}.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="fw-bold bg-body-secondary">
+          <td colspan="2" class="text-end">Total</td>
+          <td class="text-success">₹{{ total_income|floatformat:2 }}</td>
+          <td>100%</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- JS -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+$(document).ready(function () {
+    var filters = {
+        year:        "{{ selected_year }}",
+        quickFilter: "{{ quick_filter|default:'' }}",
+    };
+
+    var quickLabels = { 'this_year': 'This Year', 'last_year': 'Last Year' };
+
+    var parts = ['Year: ' + filters.year];
+    if (filters.quickFilter && quickLabels[filters.quickFilter])
+        parts.push('Filter: ' + quickLabels[filters.quickFilter]);
+
+    var filterSummary = parts.join(' | ');
+    var docTitle      = 'Annual Income Report — ' + filterSummary;
+    var fileTitle     = docTitle.replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '_');
+
+    var table = $('#annualTable').DataTable({
+        searching: false, paging: false, lengthChange: false,
+        info: false, ordering: false, autoWidth: false, dom: 't'
+    });
+
+    new $.fn.dataTable.Buttons(table, {
+        buttons: [
+            { extend: 'csv',   title: fileTitle, filename: fileTitle, text: '<i class="bi bi-filetype-csv me-1"></i><span class="fw-bold">CSV</span>',   titleAttr: 'Export CSV' },
+            { extend: 'excel', title: docTitle,  filename: fileTitle, text: '<i class="bi bi-file-earmark-excel me-1"></i><span class="fw-bold">Excel</span>', titleAttr: 'Export Excel' },
+            {
+                extend: 'pdf', title: docTitle, filename: fileTitle,
+                text: '<i class="bi bi-file-earmark-pdf me-1"></i><span class="fw-bold">PDF</span>', titleAttr: 'Export PDF',
+                orientation: 'landscape', pageSize: 'A4',
+                customize: function(doc) {
+                    doc.styles.title = { fontSize: 13, bold: true, alignment: 'center', margin: [0,0,0,8] };
+                }
+            },
+            { extend: 'print', title: docTitle, text: '<i class="bi bi-printer me-1"></i><span class="fw-bold">Print</span>', titleAttr: 'Print' }
+        ]
+    });
+
+    table.buttons().container().appendTo('#exportButtons');
+});
+</script>
+
+<!-- Bar Chart -->
+<script>
+(function () {
+    var labels  = [{% for m in months %}"{{ m.name|slice:':3' }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var incomes = [{% for m in months %}{{ m.income|floatformat:2 }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+    var ctx = document.getElementById('annualChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Income (₹)',
+                data: incomes,
+                backgroundColor: incomes.map(v => v > 0 ? 'rgba(25,135,84,0.75)' : 'rgba(200,200,200,0.4)'),
+                borderColor:     incomes.map(v => v > 0 ? 'rgba(25,135,84,1)'    : 'rgba(180,180,180,0.6)'),
+                borderWidth: 1.5,
+                borderRadius: 5,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ' ₹' + ctx.parsed.y.toLocaleString('en-IN', { minimumFractionDigits: 2 })
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: val => '₹' + val.toLocaleString('en-IN') },
+                    grid: { color: 'rgba(0,0,0,0.05)' }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+})();
+</script>
+
+<style>
+#exportButtons { display: flex; gap: 8px; flex-wrap: wrap; }
+#exportButtons .dt-button {
+    background: transparent; color: #0d6efd !important;
+    border: 1.5px solid #0d6efd; border-radius: 6px;
+    padding: 6px 14px; font-size: 0.83rem; font-weight: 500;
+    transition: all 0.2s ease-in-out; cursor: pointer;
+}
+#exportButtons .dt-button:hover { background-color: #0d6efd; color: #fff !important; }
+</style>
+
+<script>
+  var navLink = document.getElementById('nav16');
+  if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

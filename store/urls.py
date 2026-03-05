@@ -12,6 +12,7 @@ urlpatterns = [
      # ── Sales ──
     path('orders/all/',    views.all_orders,          name='all_orders'),
     path('orders/',        views.store_orderss,       name='store_orders'),
+    path('cp-orders/', views.store_cp_orders, name='store_cp_orders'),
 
     # ── Order Detail ──
     path('orders/<str:order_id>/', views.store_order_detail, name='store_order_detail'),
@@ -34,6 +35,11 @@ urlpatterns = [
 
     path('profile/', views.store_profile, name='store_profile'),
     path('orders/<str:order_id>/reset-scanner/', views.reset_scanner, name='reset_scanner'),
+
+    # Add to your urls.py
+    path('store/reviews/',          views.store_reviews,       name='store_reviews'),
+    path('store/reviews/<int:review_id>/', views.store_review_detail, name='store_review_detail'),
+    path('store/reports/services/', views.store_service_report, name='store_service_report'),
 
 
 

@@ -87,7 +87,7 @@
             </td>
           </tr>
 
-          <!-- Edit Category Modal -->
+          <!-- Edit Category Modal (category code kept here for manual editing) -->
           <div class="modal fade" id="editCategoryModal{{ category.id }}" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
               <div class="modal-content">
@@ -104,12 +104,8 @@
                         <input type="text" name="category_name" class="form-control" value="{{ category.category_name }}" required>
                       </div>
                       <div class="col-12">
-                        <label class="fw-bold mb-2">Category Code</label>
-                        <input type="text" name="category_code" class="form-control" value="{{ category.category_code }}" required>
-                      </div>
-                      <div class="col-12">
                         <label class="fw-bold mb-2">Status</label>
-                        <select name="status" class="form-select">
+                        <select name="status" class="form-select" required>
                           <option value="active" {% if category.status == 'active' %}selected{% endif %}>Active</option>
                           <option value="inactive" {% if category.status == 'inactive' %}selected{% endif %}>Inactive</option>
                         </select>
@@ -135,7 +131,7 @@
   </div>
 </div>
 
-<!-- Add Category Modal -->
+<!-- Add Category Modal — only Name + Status, code is auto-generated in the view -->
 <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border">
@@ -149,11 +145,16 @@
           <div class="row g-3">
             <div class="col-12">
               <label class="form-label fw-bold">Category Name</label>
-              <input class="form-control" type="text" name="category_name" placeholder="Enter category name" required>
+              <input class="form-control" type="text" name="category_name"
+                     placeholder="e.g. shoes" required>
+              <!-- <div class="form-text text-muted">Category code will be generated automatically.</div> -->
             </div>
             <div class="col-12">
-              <label class="form-label fw-bold">Category Code</label>
-              <input class="form-control" type="text" name="category_code" placeholder="Enter category code" required>
+              <label class="form-label fw-bold">Status</label>
+              <select name="status" class="form-select" required>
+                <option value="active" selected>Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
             </div>
           </div>
         </div>
@@ -201,6 +202,11 @@
       }
     });
   }
+</script>
+
+<script>
+  var navLink = document.getElementById('nav5');
+  if (navLink) navLink.classList.add('active');
 </script>
 
 {% endblock %}

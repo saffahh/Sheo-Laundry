@@ -116,6 +116,10 @@
                 <p class="mb-0 text-body-secondary">{{ store.created_at|date:"d M Y, h:i A" }}</p>
               </div>
               <div class="mt-4">
+                <button type="button" class="btn btn-sm btn-outline-primary w-100 mb-2"
+                  id="copyStoreLoginUrlBtn">
+                  <span class="fas fa-link me-1"></span>Copy Login URL
+                </button>
                 <button type="button" class="btn btn-sm btn-outline-primary w-100"
                   onclick="copyCredentials('{{ store.username }}', '{{ store.password }}')">
                   <span class="uil uil-copy me-1"></span>Copy Login Credentials
@@ -532,6 +536,29 @@ function fallbackCopy(text) {
   document.body.removeChild(ta);
 }
 
+document.addEventListener('DOMContentLoaded', function () {
+  var btn = document.getElementById('copyStoreLoginUrlBtn');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      var loginUrl = window.location.origin + '/store/';
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(loginUrl).then(showUrlToast).catch(function () { fbUrl(loginUrl); });
+      } else { fbUrl(loginUrl); }
+    });
+  }
+  function fbUrl(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); showUrlToast(); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+  function showUrlToast() {
+    Swal.fire({ toast: true, position: 'top-end', icon: 'success',
+      title: 'Login URL copied!', showConfirmButton: false, timer: 2000, timerProgressBar: true });
+  }
+});
+
 function confirmDeleteStore(url) {
   Swal.fire({
     title: 'Delete this store?',
@@ -545,6 +572,10 @@ function confirmDeleteStore(url) {
     if (result.isConfirmed) window.location.href = url;
   });
 }
+</script>
+<script>
+  var navLink = document.getElementById('nav18');
+  if (navLink) navLink.classList.add('active');
 </script>
 
 {% endblock %}

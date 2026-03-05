@@ -1,0 +1,266 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+{% block title %}Service Report{% endblock %}
+
+{% block content %}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/2.3.7/css/dataTables.dataTables.css" rel="stylesheet">
+
+<!-- Breadcrumb & Title -->
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="#">REPORTS</a></li>
+            <li class="breadcrumb-item active">SERVICE REPORT</li>
+        </ul>
+        <h1 class="page-header mb-0">Service Report</h1>
+    </div>
+    <div class="ms-auto">
+        <div id="exportButtons" class="d-flex"></div>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold"><div class="flex-fill">Total Services</div></div>
+                <h1 class="mb-0 text-primary">{{ total_services|default:0 }}</h1>
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-primary bg-opacity-10 text-primary me-1">Services</span> types active
+                </div>
+                <i class="bi bi-tools display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+                <div class="mt-3 fs-11px text-muted">Selected period</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold"><div class="flex-fill">Total Revenue</div></div>
+                <h1 class="mb-0 text-success">₹{{ total_revenue|default:0|floatformat:0 }}</h1>
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-success bg-opacity-10 text-success me-1">Revenue</span> from services
+                </div>
+                <i class="bi bi-cash-stack display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+                <div class="mt-3 fs-11px text-muted">All time</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold"><div class="flex-fill">Top Service</div></div>
+                <h1 class="mb-0 text-dark fs-4 pt-1">
+                    {% with top=items|first %}
+                        {{ top.service__service_name|default:"—"|capfirst }}
+                    {% endwith %}
+                </h1>
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-dark bg-opacity-10 text-dark me-1">Top</span> by revenue
+                </div>
+                <i class="bi bi-trophy display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+                <div class="mt-3 fs-11px text-muted">Highest earner</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100 position-relative">
+            <div class="card-body">
+                <div class="mb-2 fw-semibold"><div class="flex-fill">Total Orders</div></div>
+                <h1 class="mb-0 text-warning">{{ total_orders|default:0 }}</h1>
+                <div class="fs-13px mt-1">
+                    <span class="badge bg-warning bg-opacity-10 text-warning me-1">Orders</span> with services
+                </div>
+                <i class="bi bi-bag-check display-6 text-body text-opacity-25 position-absolute end-0 top-0 mt-3 me-3"></i>
+                <div class="mt-3 fs-11px text-muted">Unique order items</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+
+<!-- Table Card -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+
+        <form method="get" class="row g-2 align-items-end mb-4">
+            <div class="col-md-5">
+                <label class="form-label small text-muted mb-1">Search</label>
+                <div class="position-relative">
+                    <input type="text" name="search" value="{{ request.GET.search }}"
+                           class="form-control ps-35px" placeholder="Search by service name or category...">
+                    <span class="position-absolute top-50 start-0 translate-middle-y ms-3 opacity-50">
+                        <i class="fa fa-search"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">From Date</label>
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">To Date</label>
+                <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small text-muted mb-1">&nbsp;</label>
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">&nbsp;</label>
+                <a href="{% url 'sc_service_report' %}" class="btn btn-outline-secondary w-100">Reset</a>
+            </div>
+        </form>
+
+        <!-- Hidden table for DataTables export only -->
+        <table id="exportTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Service</th>
+                    <th>Category</th>
+                    <th>Total Orders</th>
+                    <th>Qty Sold</th>
+                    <th>Avg Price</th>
+                    <th>Total Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.service__service_name|capfirst|default:"—" }}</td>
+                    <td>{{ item.service__category__category_name|default:"—" }}</td>
+                    <td>{{ item.total_orders }}</td>
+                    <td>{{ item.total_qty }}</td>
+                    <td>{{ item.avg_price|floatformat:2 }}</td>
+                    <td>{{ item.total_revenue|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- Visible table — pure Bootstrap -->
+        <table class="table table-hover align-middle" style="width:100%; table-layout:fixed;">
+            <thead>
+                <tr>
+                    <th class="border-top-0 pt-0 pb-2" style="width:26%;">Service</th>
+                    <th class="border-top-0 pt-0 pb-2" style="width:22%;">Category</th>
+                    <th class="border-top-0 pt-0 pb-2" style="width:12%;">Orders</th>
+                    
+                    <th class="border-top-0 pt-0 pb-2" style="width:13%;">Avg Price</th>
+                    <th class="border-top-0 pt-0 pb-2" style="width:15%;">Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="w-35px h-35px d-flex align-items-center justify-content-center bg-light rounded me-2">
+                                <i class="fa fa-hands-wash text-muted small"></i>
+                            </div>
+                            <span class="fw-semibold text-dark">{{ item.service__service_name|capfirst|default:"—" }}</span>
+                        </div>
+                    </td>
+                    <td class="small text-muted">{{ item.service__category__category_name|default:"—" }}</td>
+                    <td>
+                        <span class="badge bg-light text-dark border">{{ item.total_orders }}</span>
+                    </td>
+                    
+                    <td class="small text-muted">₹{{ item.avg_price|floatformat:0 }}</td>
+                    <td class="fw-semibold">₹{{ item.total_revenue|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5">
+                        <div class="text-muted mb-1"><i class="fa fa-chart-bar fa-2x opacity-25"></i></div>
+                        <p class="text-muted mb-0">No service data for the selected period.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+#exportButtons { display: flex; gap: 8px; }
+#exportButtons .dt-button {
+    background: transparent;
+    color: #0d6efd !important;
+    border: 1.5px solid #0d6efd;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+}
+#exportButtons .dt-button:hover { background-color: #0d6efd; color: #fff !important; }
+</style>
+
+<script>
+$(document).ready(function () {
+
+    var dateFrom = "{{ date_from|default:''|escapejs }}";
+    var dateTo   = "{{ date_to|default:''|escapejs }}";
+    var search   = "{{ request.GET.search|default:''|escapejs }}";
+
+    var filterParts = [];
+    if (dateFrom) filterParts.push("From: " + dateFrom);
+    if (dateTo)   filterParts.push("To: "   + dateTo);
+    if (search)   filterParts.push("Search: " + search);
+    var filterSummary = filterParts.length > 0 ? filterParts.join(" | ") : "All Services";
+    var exportTitle   = "SC Service Report — " + filterSummary;
+
+    var fileParts = ["SC_ServiceReport"];
+    if (dateFrom) fileParts.push("from_" + dateFrom);
+    if (dateTo)   fileParts.push("to_"   + dateTo);
+    if (search)   fileParts.push("q_"    + search.replace(/\s+/g, "_"));
+    var fileName = fileParts.join("_");
+
+    var exportFormat = {
+        body: function (data, row, col, node) {
+            return $(node).text().trim();
+        }
+    };
+
+    var table = $('#exportTable').DataTable({
+        searching: false, paging: false, lengthChange: false,
+        info: false, ordering: false, autoWidth: false, dom: 't'
+    });
+
+    var btns = new $.fn.dataTable.Buttons(table, {
+        buttons: [
+            { extend: 'csv',   title: exportTitle, filename: fileName, text: '<b>CSV</b>',   exportOptions: { format: exportFormat } },
+            { extend: 'excel', title: exportTitle, filename: fileName, text: '<b>EXCEL</b>', exportOptions: { format: exportFormat } },
+            { extend: 'pdf',   title: exportTitle, filename: fileName, text: '<b>PDF</b>',   exportOptions: { format: exportFormat } },
+            { extend: 'print', title: exportTitle,                     text: '<b>PRINT</b>', exportOptions: { format: exportFormat } }
+        ]
+    });
+    btns.container().appendTo('#exportButtons');
+});
+
+
+{% endblock %}

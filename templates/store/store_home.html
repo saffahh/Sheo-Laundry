@@ -5,9 +5,7 @@
 
 <div class="d-flex align-items-center justify-content-between mb-4 mt-3">
     <div>
-        <h1 class="page-header mb-0">
-            Hi, {{ store.owner_full_name|default:"Owner" }}. 
-        </h1>
+        <h1 class="page-header mb-0">Hi, {{ store.owner_full_name|default:"Owner" }}.</h1>
         <p class="text-muted mb-0">Manage your <strong>{{ store.store_name|default:"store" }}</strong> operations.</p>
     </div>
     <div>
@@ -21,9 +19,8 @@
     <div class="col-xl-6 mb-3">
         <div class="card h-100 overflow-hidden">
             <div class="card-img-overlay d-block d-lg-none bg-blue rounded"></div>
-            <div class="card-img-overlay d-none d-md-block bg-blue rounded mb-n1 mx-n1" 
+            <div class="card-img-overlay d-none d-md-block bg-blue rounded mb-n1 mx-n1"
                  style="background-image: url({% static 'sc/images/wave-bg.png' %}); background-position: right bottom; background-repeat: no-repeat; background-size: 100%;"></div>
-            
             <div class="card-img-overlay d-none d-md-block bottom-0 top-auto">
                 <div class="row">
                     <div class="col-md-8 col-xl-6"></div>
@@ -32,7 +29,6 @@
                     </div>
                 </div>
             </div>
-            
             <div class="card-body position-relative text-white text-opacity-70">
                 <div class="row">
                     <div class="col-md-8">
@@ -42,9 +38,7 @@
                                 <h3 class="text-white mt-n1 mb-1">₹{{ total_earnings|floatformat:2 }}</h3>
                             </div>
                         </div>
-                        
                         <hr class="bg-white bg-opacity-75 mt-3 mb-3">
-                        
                         <div class="row">
                             <div class="col-6 col-lg-5">
                                 <div class="mt-1">
@@ -61,7 +55,7 @@
                                 </div>
                                 <div class="mt-1">
                                     <div class="fs-12px">Collection Point Sales</div>
-                                    <div class="fw-600 text-white">₹{{ kiosk_sales|floatformat:2 }}</div>
+                                    <div class="fw-600 text-white">₹{{ cp_sales|floatformat:2 }}</div>
                                 </div>
                             </div>
                         </div>
@@ -86,9 +80,7 @@
                         <div class="progress bg-black bg-opacity-30 mb-2" style="height: 6px">
                             <div class="progress-bar progress-bar-striped bg-white" style="width: 60%"></div>
                         </div>
-                        <div class="text-white text-opacity-80 mb-4">
-                            Pending orders awaiting<br>processing
-                        </div>
+                        <div class="text-white text-opacity-80 mb-4">Pending orders awaiting<br>processing</div>
                         <div><a href="{% url 'store_order_report' %}?order_status=Pending" class="text-white d-flex align-items-center text-decoration-none">View report <i class="fa fa-chevron-right ms-2 text-white text-opacity-50"></i></a></div>
                     </div>
                 </div>
@@ -161,16 +153,12 @@
                                 <h5 class="mb-1">Active Customers</h5>
                                 <div class="fs-12px text-muted">Status-based activity</div>
                             </div>
-                            <a href="javascript:location.reload();" class="text-secondary">
-                                <i class="fa fa-redo"></i>
-                            </a>
+                            <a href="javascript:location.reload();" class="text-secondary"><i class="fa fa-redo"></i></a>
                         </div>
                         <div class="d-flex align-items-center">
                             <div class="flex-grow-1">
                                 <h3 class="mb-1">{{ total_customers }}</h3>
-                                <div class="text-info fw-600 fs-13px">
-                                    {{ active_pc }}% of total base
-                                </div>
+                                <div class="text-info fw-600 fs-13px">{{ active_pc }}% of total base</div>
                             </div>
                             <div class="w-50px h-50px bg-info bg-opacity-20 rounded-circle d-flex align-items-center justify-content-center">
                                 <i class="fa fa-user-check fa-lg text-info"></i>
@@ -181,7 +169,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <div class="card h-100">
                     <div class="card-body">
                         <div class="d-flex mb-3">
@@ -196,14 +184,14 @@
                                 <div class="w-50px h-50px bg-primary bg-opacity-20 rounded-circle d-flex align-items-center justify-content-center mb-2 ms-auto me-auto">
                                     <i class="fa fa-desktop fa-lg text-primary"></i>
                                 </div>
-                                <div class="fw-600 text-body">{{ total_kiosks }}</div>
+                                <div class="fw-600 text-body">{{ total_collection_points }}</div>
                                 <div class="fs-13px text-muted">Total Points</div>
                             </div>
                             <div class="col-6 text-center">
                                 <div class="w-50px h-50px bg-success bg-opacity-20 rounded-circle d-flex align-items-center justify-content-center mb-2 ms-auto me-auto">
                                     <i class="fa fa-check-circle fa-lg text-success"></i>
                                 </div>
-                                <div class="fw-600 text-body">{{ active_kiosks }}</div>
+                                <div class="fw-600 text-body">{{ active_collection_points }}</div>
                                 <div class="fs-13px text-muted">Active Now</div>
                             </div>
                         </div>
@@ -216,7 +204,7 @@
                     <div class="card-body">
                         <h5 class="mb-1">Orders</h5>
                         <div class="fs-13px mb-3">Store Orders vs. Collection Point Orders</div>
-                        
+
                         <div class="mb-4">
                             <h3 class="mb-1">{{ total_orders_count }}</h3>
                             <div class="fs-13px text-muted">Total Orders Received</div>
@@ -224,7 +212,7 @@
 
                         <div class="progress mb-4" style="height: 12px;">
                             <div class="progress-bar bg-primary" role="progressbar" style="width: {{ store_pct }}%"></div>
-                            <div class="progress-bar bg-info"    role="progressbar" style="width: {{ kiosk_pct }}%"></div>
+                            <div class="progress-bar bg-info"    role="progressbar" style="width: {{ cp_pct }}%"></div>
                         </div>
 
                         <div class="fs-13px">
@@ -238,9 +226,9 @@
                             <div class="d-flex align-items-center mb-2">
                                 <div class="flex-grow-1">
                                     <i class="fa fa-circle fs-9px fa-fw text-info me-2"></i> Collection Point Orders
-                                    <small class="text-muted ms-1">({{ kiosk_orders_count }})</small>
+                                    <small class="text-muted ms-1">({{ cp_orders_count }})</small>
                                 </div>
-                                <div class="fw-600 text-body">{{ kiosk_pct }}%</div>
+                                <div class="fw-600 text-body">{{ cp_pct }}%</div>
                             </div>
                         </div>
                     </div>
@@ -300,7 +288,7 @@
                                     <span class="badge border
                                         {% if order.order_status == 'Delivered' %}border-success text-success bg-success-subtle
                                         {% elif order.order_status == 'Processing' %}border-warning text-warning bg-warning-subtle
-                                        {% elif order.order_status == 'Ready' %}border-info text-info bg-info-subtle
+                                        {% elif order.order_status == 'Shipped' %}border-info text-info bg-info-subtle
                                         {% elif order.order_status == 'Cancelled' %}border-danger text-danger bg-danger-subtle
                                         {% else %}border-secondary text-secondary bg-light{% endif %} rounded-1 px-2">
                                         {{ order.order_status }}
@@ -324,7 +312,6 @@
         <div class="card h-100 border-0 shadow-sm">
             <div class="card-body">
                 <h5 class="fw-bold mb-3">Payment Overview</h5>
-
                 <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
                     <div class="w-40px h-40px bg-success bg-opacity-15 rounded-circle d-flex align-items-center justify-content-center me-3">
                         <i class="fa fa-check-circle text-success"></i>
@@ -335,7 +322,6 @@
                     </div>
                     <div class="fw-bold text-success">₹{{ paid_revenue|floatformat:2 }}</div>
                 </div>
-
                 <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
                     <div class="w-40px h-40px bg-primary bg-opacity-15 rounded-circle d-flex align-items-center justify-content-center me-3">
                         <i class="fa fa-coins text-primary"></i>
@@ -346,7 +332,6 @@
                     </div>
                     <div class="fw-bold text-primary">₹{{ advance_revenue|floatformat:2 }}</div>
                 </div>
-
                 <div class="d-flex align-items-center mb-3">
                     <div class="w-40px h-40px bg-danger bg-opacity-15 rounded-circle d-flex align-items-center justify-content-center me-3">
                         <i class="fa fa-clock text-danger"></i>
@@ -357,7 +342,6 @@
                     </div>
                     <div class="fw-bold text-danger">₹{{ pending_revenue|floatformat:2 }}</div>
                 </div>
-
                 <div class="progress mt-3" style="height: 8px; border-radius: 99px;">
                     <div class="progress-bar bg-success" style="width: {{ paid_pct }}%"></div>
                     <div class="progress-bar bg-primary" style="width: {{ advance_pct }}%"></div>
@@ -383,15 +367,9 @@
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        var chartLabels = {{ chart_dates_json|safe }};
-        var chartSeries = {{ chart_totals_json|safe }};
-
         var options = {
-            series: [{ name: 'Total Sales', data: chartSeries }],
-            chart: {
-                type: 'area', height: 300,
-                toolbar: { show: false }, zoom: { enabled: false }
-            },
+            series: [{ name: 'Total Sales', data: {{ chart_totals_json|safe }} }],
+            chart: { type: 'area', height: 300, toolbar: { show: false }, zoom: { enabled: false } },
             dataLabels: { enabled: false },
             stroke: { curve: 'smooth', width: 2 },
             colors: ['#007bff'],
@@ -400,17 +378,12 @@
                 gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.1, stops: [0, 90, 100] }
             },
             xaxis: {
-                categories: chartLabels,
+                categories: {{ chart_dates_json|safe }},
                 axisBorder: { show: false }, axisTicks: { show: false }
             },
-            yaxis: {
-                labels: { formatter: function(value) { return "₹" + value; } }
-            },
-            tooltip: {
-                y: { formatter: function(value) { return "₹" + value.toFixed(2); } }
-            }
+            yaxis: { labels: { formatter: function(v) { return "₹" + v; } } },
+            tooltip: { y: { formatter: function(v) { return "₹" + v.toFixed(2); } } }
         };
-
         new ApexCharts(document.querySelector("#apexSalesChart"), options).render();
     });
 </script>

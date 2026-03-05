@@ -56,6 +56,7 @@ urlpatterns = [
     path('orders/', views.admin_all_orders, name='admin_all_orders'),
     path('orders/stores/', views.admin_store_orders, name='admin_store_orders'),
     path('orders/<int:pk>/', views.admin_order_detail, name='admin_order_detail'),
+    path('admin/cp-orders/', views.admin_cp_orders, name='admin_cp_orders'),
 
     path('customers/', views.admin_customers, name='admin_customers'),
     path('admin/customers/<int:customer_id>/', views.admin_customer_detail, name='admin_customer_detail'),
@@ -65,4 +66,29 @@ urlpatterns = [
     path('settings/',         views.admin_settings, name='admin_settings'),
     
     path('admin/update-password/', views.update_password, name='update_password'),
+
+
+    path('admin/reports/sales/', views.admin_sales_report, name='admin_sales_report'),
+    path('admin/reports/best-service/', views.admin_best_service_report, name='admin_best_service_report'),
+    path('admin/reports/invoices/', views.admin_invoice_report, name='admin_invoice_report'),
+    path('admin/reports/customers/', views.admin_customer_report, name='admin_customer_report'),
+    path('admin/reports/customer-dues/', views.admin_customer_due_report, name='admin_customer_due_report'),
+    path('admin/reports/income/', views.admin_income_report, name='admin_income_report'),
+    path('admin/reports/annual/', views.admin_annual_report, name='admin_annual_report'),
+
+    path('admin/reviews/',                        views.customer_review,      name='customer_review'),
+    path('admin/reviews/detail/',                 views.customer_review_view, name='customer_review_view'),
+    path('admin/reviews/<int:review_id>/approve/', views.approve_review,       name='approve_review'),
+    path('admin/reviews/<int:review_id>/reject/',  views.reject_review,        name='reject_review'),
+    path('admin/reviews/<int:review_id>/delete/',  views.delete_review,        name='delete_review'),
+
+    path('admin/support/',              views.admin_support_messages, name='admin_support_messages'),
+    path('admin/support/update-status/', views.support_update_status,  name='support_update_status'),
+    path('admin/support/delete/',        views.support_delete_message, name='support_delete_message'),
+
+    
+    path('admin/enquiries/',            views.admin_enquiries,        name='admin_enquiries'),
+    path('admin/enquiries/update/',     views.enquiry_update_status,  name='enquiry_update_status'),
+    path('admin/enquiries/delete/',     views.enquiry_delete,         name='enquiry_delete'),
+
 ] 

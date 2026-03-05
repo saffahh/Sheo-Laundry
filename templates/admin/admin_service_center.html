@@ -32,7 +32,8 @@
 {% endfor %}
 {% endif %}
 
-<div id="members" data-list='{"valueNames":["customer","email","mobile_number","location"],"page":10,"pagination":true}'>
+<!-- FIX: added "centre","status","location" to valueNames so all columns are searchable -->
+<div id="members" data-list='{"valueNames":["customer","centre","email","mobile_number","location","status"],"page":10,"pagination":true}'>
   <div class="row align-items-center justify-content-between g-3 mb-4">
     <div class="col col-auto">
       <div class="search-box">
@@ -77,6 +78,7 @@
                 <p class="mb-0 ms-3 fw-bold text-body-emphasis">{{ centre.operator_full_name }}</p>
               </div>
             </td>
+            <!-- "centre" class matches the valueNames entry — now searchable -->
             <td class="centre align-middle white-space-nowrap py-3">
               <span class="fw-semibold text-body-highlight">{{ centre.service_centre_name }}</span>
             </td>
@@ -136,23 +138,23 @@
                     <div class="row g-3">
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Operator Full Name</label>
-                        <input type="text" name="operator_full_name" class="form-control" value="{{ centre.operator_full_name }}">
+                        <input type="text" name="operator_full_name" class="form-control" value="{{ centre.operator_full_name }}" required>
                       </div>
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Operator Email</label>
-                        <input type="email" name="operator_email" class="form-control" value="{{ centre.operator_email }}">
+                        <input type="email" name="operator_email" class="form-control" value="{{ centre.operator_email }}" required>
                       </div>
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Operator Phone</label>
-                        <input type="text" name="operator_phone" class="form-control" value="{{ centre.operator_phone }}">
+                        <input type="text" name="operator_phone" class="form-control" value="{{ centre.operator_phone }}" required>
                       </div>
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Service Centre Name</label>
-                        <input type="text" name="service_centre_name" class="form-control" value="{{ centre.service_centre_name }}">
+                        <input type="text" name="service_centre_name" class="form-control" value="{{ centre.service_centre_name }}" required>
                       </div>
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Location</label>
-                        <input type="text" name="location" class="form-control" value="{{ centre.location }}">
+                        <input type="text" name="location" class="form-control" value="{{ centre.location }}" required>
                       </div>
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Status</label>
@@ -163,7 +165,7 @@
                       </div>
                       <div class="col-12">
                         <label class="fw-bold mb-2">Address</label>
-                        <textarea name="address" class="form-control" rows="2">{{ centre.address }}</textarea>
+                        <textarea name="address" class="form-control" rows="2" required>{{ centre.address }}</textarea>
                       </div>
                     </div>
                   </div>
@@ -220,7 +222,7 @@
             </div>
             <div class="col-12">
               <label class="form-label fw-bold">Address</label>
-              <textarea class="form-control" name="address" rows="2" placeholder="Full address"></textarea>
+              <textarea class="form-control" name="address" rows="2" placeholder="Full address" required></textarea>
             </div>
           </div>
         </div>
@@ -234,60 +236,80 @@
 </div>
 
 <script>
-  // ── Copy credentials (data-attribute approach — safe for special chars) ───
-  document.addEventListener('click', function (e) {
-    const btn = e.target.closest('.copy-credentials-btn');
-    if (!btn) return;
-    const username = btn.dataset.username;
-    const password = btn.dataset.password;
-    const text = `Username: ${username}\nPassword: ${password}`;
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(showCopiedToast).catch(() => fallbackCopy(text));
-    } else {
-      fallbackCopy(text);
-    }
-  });
+  document.addEventListener('DOMContentLoaded', function () {
 
-  function fallbackCopy(text) {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.style.position = "fixed";
-    textarea.style.left = "-9999px";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    try {
-      document.execCommand('copy') ? showCopiedToast() : alert("Copy failed. Please copy manually:\n\n" + text);
-    } catch (err) {
-      alert("Copy failed: " + err);
-    }
-    document.body.removeChild(textarea);
-  }
+    // ── Copy credentials ────────────────────────────────────────────────────
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('.copy-credentials-btn');
+      if (!btn) return;
+      var username = btn.getAttribute('data-username') || '';
+      var password = btn.getAttribute('data-password') || '';
+      var text = 'Username: ' + username + '\nPassword: ' + password;
 
-  function showCopiedToast() {
-    Swal.fire({
-      toast: true, position: 'top-end', icon: 'success',
-      title: "Credentials copied!", showConfirmButton: false,
-      timer: 2000, timerProgressBar: true
-    });
-  }
-
-  function confirmDelete(url) {
-    Swal.fire({
-      title: "Are you sure?",
-      text: "This service centre will be permanently removed!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#d33",
-      confirmButtonText: "Yes, Delete",
-      cancelButtonText: "Cancel",
-    }).then((result) => {
-      if (result.isConfirmed) {
-        window.location.href = url;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(function () { showCopiedToast(); })
+          .catch(function () { legacyCopy(text); });
+      } else {
+        legacyCopy(text);
       }
     });
+
+    function legacyCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      if (ok) {
+        showCopiedToast();
+      } else {
+        window.prompt('Copy the login details below:', text);
+      }
+    }
+
+    function showCopiedToast() {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          toast: true, position: 'top-end', icon: 'success',
+          title: 'Credentials copied!', showConfirmButton: false,
+          timer: 2000, timerProgressBar: true
+        });
+      } else {
+        alert('Credentials copied!');
+      }
+    }
+
+  }); // end DOMContentLoaded
+
+  // confirmDelete needs to be global (called from inline onclick)
+  function confirmDelete(url) {
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        title: 'Are you sure?',
+        text: 'This service centre will be permanently removed!',
+        icon: 'warning', showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Yes, Delete',
+        cancelButtonText: 'Cancel',
+      }).then(function (result) {
+        if (result.isConfirmed) window.location.href = url;
+      });
+    } else {
+      if (confirm('Delete this service centre?')) window.location.href = url;
+    }
   }
+</script>
+
+<script>
+  var navLink = document.getElementById('nav3');
+  if (navLink) navLink.classList.add('active');
 </script>
 
 {% endblock %}

@@ -356,8 +356,8 @@
                           <span class="badge badge-phoenix badge-phoenix-warning fs-10">Processing</span>
                         {% elif order.order_status == 'Cancelled' %}
                           <span class="badge badge-phoenix badge-phoenix-danger fs-10">Cancelled</span>
-                        {% elif order.order_status == 'Ready' %}
-                          <span class="badge badge-phoenix badge-phoenix-info fs-10">Ready</span>
+                        {% elif order.order_status == 'Shipped' %}
+                          <span class="badge badge-phoenix badge-phoenix-info fs-10">Shipped</span>
                         {% else %}
                           <span class="badge badge-phoenix badge-phoenix-secondary fs-10">Pending</span>
                         {% endif %}

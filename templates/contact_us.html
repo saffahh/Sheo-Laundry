@@ -1,0 +1,139 @@
+{% extends 'base_public.html' %}
+{% block title %}Contact Us{% endblock %}
+{% block nav_contact %}class="active"{% endblock %}
+{% block mob_contact %}class="active"{% endblock %}
+
+{% block extra_styles %}
+.channels-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 48px; }
+.channel-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.04); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; align-items: center; }
+.channel-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+.channel-icon { width: 56px; height: 56px; background: rgba(14,165,233,0.05); border: 1px solid rgba(14,165,233,0.15); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--primary); margin-bottom: 16px; }
+.channel-card h4 { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 6px; }
+.channel-card p { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 14px; }
+.channel-link { font-size: 13px; font-weight: 600; color: var(--primary); text-decoration: none; word-break: break-all; }
+.channel-link:hover { text-decoration: underline; }
+.form-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 36px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); position: relative; overflow: hidden; }
+.form-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.form-field { display: flex; flex-direction: column; gap: 6px; }
+.form-field.full { grid-column: 1 / -1; }
+.form-field label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+.input-wrap { position: relative; }
+.input-wrap .icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-light); pointer-events: none; display: flex; align-items: center; }
+.input-wrap .icon-textarea { position: absolute; left: 13px; top: 14px; font-size: 15px; color: var(--text-light); pointer-events: none; }
+.form-field input, .form-field textarea { width: 100%; background: #fafafa; border: 1px solid var(--border); border-radius: 8px; padding: 12px 13px 12px 38px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text); transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; -webkit-appearance: none; }
+.form-field textarea { resize: vertical; min-height: 140px; }
+.form-field input::placeholder, .form-field textarea::placeholder { color: var(--text-light); }
+.form-field input:focus, .form-field textarea:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(14,165,233,0.08); }
+.form-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.form-note { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.btn-submit { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 13px 32px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: background 0.2s, transform 0.15s, box-shadow 0.2s; }
+.btn-submit:hover { background: var(--primary-hover); box-shadow: 0 4px 16px rgba(14,165,233,0.35); }
+.btn-submit:active { transform: scale(0.99); }
+.msg { padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+.msg-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+.msg-error { background: rgba(14,165,233,0.05); border: 1px solid #fecaca; color: #991b1b; }
+.map-placeholder { background: #f5f5f5; border: 1px solid var(--border); border-radius: 12px; height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); margin-top: 8px; }
+.map-placeholder i { font-size: 36px; color: var(--primary); }
+.map-placeholder p { font-size: 13px; font-weight: 500; }
+.map-placeholder span { font-size: 12px; color: var(--text-light); }
+.content-wrap { max-width: 900px; }
+@media (max-width: 768px) { .channels-grid { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } .form-field.full { grid-column: 1; } .form-footer { flex-direction: column; align-items: stretch; } .btn-submit { text-align: center; } }
+@media (max-width: 480px) { .form-card { padding: 24px 20px; } }
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <h1>Contact <span class="accent">Us</span></h1>
+  <p class="page-hero-sub">Have a question, feedback, or just want to say hello? We'd love to hear from you. Reach out anytime.</p>
+</section>
+
+<div class="content-wrap" style="padding-top:0;">
+
+  <div class="channels-grid">
+    <div class="channel-card">
+      <div class="channel-icon"><i class="bi bi-envelope-fill"></i></div>
+      <h4>Email Us</h4>
+      <p>Send us a message anytime and we'll respond within 24 hours.</p>
+      <a href="mailto:tayvor.in@gmail.com" class="channel-link">tayvor.in@gmail.com</a>
+    </div>
+    <div class="channel-card">
+      <div class="channel-icon"><i class="bi bi-telephone-fill"></i></div>
+      <h4>Call Us</h4>
+      <p>Talk to our team directly for fast, friendly assistance.</p>
+      <a href="tel:+918129202292" class="channel-link">+91 812 920 2292</a>
+    </div>
+    <div class="channel-card">
+      <div class="channel-icon"><i class="bi bi-geo-alt-fill"></i></div>
+      <h4>Visit Us</h4>
+      <p>Come meet us in person at our store in Kozhikode.</p>
+      <span class="channel-link" style="cursor:default;">Opp. Govt. L.P. School,<br>Puthiyangadi, Kozhikode-5</span>
+    </div>
+  </div>
+
+  <div class="section" id="contact-form">
+    <div class="section-header"><div class="section-num">1</div><h2>Send Us a Message</h2></div>
+    <div class="form-card">
+      {% if form_success %}<div class="msg msg-success"><i class="bi bi-check-circle-fill"></i> Your message has been sent! We'll get back to you within 24 hours.</div>{% endif %}
+      {% if form_error %}<div class="msg msg-error"><i class="bi bi-exclamation-triangle-fill"></i> {{ form_error }}</div>{% endif %}
+      <form method="POST" action="{% url 'contact_us' %}">
+        {% csrf_token %}
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="name">Full Name</label>
+            <div class="input-wrap"><span class="icon"><i class="bi bi-person-fill"></i></span><input type="text" id="name" name="name" placeholder="e.g. Rahul Sharma" value="{{ form_data.name|default:'' }}" required /></div>
+          </div>
+          <div class="form-field">
+            <label for="phone">Phone Number</label>
+            <div class="input-wrap"><span class="icon"><i class="bi bi-phone-fill"></i></span><input type="tel" id="phone" name="phone" placeholder="e.g. +91 98765 43210" value="{{ form_data.phone|default:'' }}" maxlength="15" required /></div>
+          </div>
+          <div class="form-field full">
+            <label for="email">Email Address</label>
+            <div class="input-wrap"><span class="icon"><i class="bi bi-envelope-fill"></i></span><input type="email" id="email" name="email" placeholder="e.g. rahul@example.com" value="{{ form_data.email|default:'' }}" required /></div>
+          </div>
+          <div class="form-field full">
+            <label for="subject">Subject</label>
+            <div class="input-wrap"><span class="icon"><i class="bi bi-chat-square-text-fill"></i></span><input type="text" id="subject" name="subject" placeholder="e.g. Order query, Product info..." value="{{ form_data.subject|default:'' }}" required /></div>
+          </div>
+          <div class="form-field full">
+            <label for="message">Your Message</label>
+            <div class="input-wrap"><span class="icon-textarea"><i class="bi bi-chat-fill"></i></span><textarea id="message" name="message" placeholder="Tell us how we can help you..." required>{{ form_data.message|default:'' }}</textarea></div>
+          </div>
+        </div>
+        <div class="form-footer">
+          <span class="form-note"><i class="bi bi-shield-lock-fill"></i> Your information is private and secure.</span>
+          <button type="submit" class="btn-submit">Send Message <i class="bi bi-arrow-right"></i></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="section" id="find-us">
+    <div class="section-header"><div class="section-num">2</div><h2>Find Us</h2></div>
+    <div class="contact-card">
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Store Address</span><span class="contact-item-value">Opp. Govt. L.P. School Puthiyangadi, Kozhikode-5, Calicut, Kerala, India</span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-clock-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Store Hours</span><span class="contact-item-value">Monday – Saturday: 10:00 AM – 8:00 PM IST</span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-envelope-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Email</span><span class="contact-item-value"><a href="mailto:tayvor.in@gmail.com">tayvor.in@gmail.com</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-telephone-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Phone</span><span class="contact-item-value"><a href="tel:+918129202292">+91 812 920 2292</a></span></div>
+      </div>
+    </div>
+    <div class="map-placeholder" style="margin-top:16px;">
+      <i class="bi bi-map-fill"></i>
+      <p>Opp. Govt. L.P. School, Puthiyangadi</p>
+      <span>Kozhikode-5, Calicut, Kerala</span>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -169,8 +169,8 @@
                         </a>
                     </div>
 
-                    <div class="menu-item {% active 'store_kiosk_orderss' %}">
-                        <a href="{}" class="menu-link">
+                    <div class="menu-item {% active 'store_cp_orders' %}">
+                        <a href="{% url 'store_cp_orders' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-tablet-alt"></i></span>
                             <span class="menu-text">Collection Point Orders</span>
                         </a>
@@ -186,7 +186,7 @@
                     
 
                     <div class="menu-item {% active 'store_reviews' %}">
-                        <a href="{}" class="menu-link">
+                        <a href="{% url 'store_reviews' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-star"></i></span>
                             <span class="menu-text">Reviews</span>
                         </a>
@@ -205,6 +205,13 @@
                         <a href="{% url 'store_customer_report' %}" class="menu-link">
                             <span class="menu-icon"><i class="fa fa-address-card"></i></span>
                             <span class="menu-text">Customer Report</span>
+                        </a>
+                    </div>
+
+                    <div class="menu-item {% active 'store_service_report' %}">
+                        <a href="{% url 'store_service_report' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-hand-sparkles"></i></span>
+                            <span class="menu-text">Service Report</span>
                         </a>
                     </div>
 

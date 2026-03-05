@@ -231,7 +231,7 @@ class ServiceOrder_db(models.Model):
     STATUS_CHOICES = [
         ('Pending',    'Pending'),
         ('Processing', 'Processing'),
-        ('Ready',      'Ready'),
+        ('Shipped',      'Shipped'),
         ('Delivered',  'Delivered'),
         ('Cancelled',  'Cancelled'),
     ]
@@ -410,6 +410,94 @@ class PaymentTransaction_db(models.Model):
 
     def __str__(self):
         return f"{self.order.order_id} – Txn #{self.transaction_no}"
-        
+
+class ServiceOrderReview_db(models.Model):
+
+    REVIEW_STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('active',  'Active'),
+        ('hidden',  'Hidden'),
+    ]
+
+    order = models.ForeignKey(
+        ServiceOrder_db,
+        on_delete=models.CASCADE,
+        related_name='reviews'
+    )
+    order_item = models.ForeignKey(
+        ServiceOrderItem_db,
+        on_delete=models.CASCADE,
+        related_name='reviews',
+        null=True, blank=True
+    )
+    customer = models.ForeignKey(
+        Customer_db,
+        on_delete=models.CASCADE,
+        related_name='reviews'
+    )
+    rating      = models.PositiveSmallIntegerField()          # 1–5
+    review_text = models.TextField(blank=True, null=True)
+
+    status      = models.CharField(
+        max_length=10,
+        choices=REVIEW_STATUS_CHOICES,
+        default='pending'
+    )
+    is_verified = models.BooleanField(default=False)         # True = verified purchase
+
+    created_at  = models.DateTimeField(auto_now_add=True)
+    updated_at  = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('order', 'order_item', 'customer')
+
+    def __str__(self):
+        return f"{self.order.order_id} – {self.rating}★ [{self.status}]"
+
+class SupportMessage_db(models.Model):
+    STATUS_CHOICES = [
+        ('new',         'New'),
+        ('in_progress', 'In Progress'),
+        ('resolved',    'Resolved'),
+    ]
+
+    name       = models.CharField(max_length=150)
+    phone      = models.CharField(max_length=15)
+    email      = models.EmailField()
+    message    = models.TextField()
+    status     = models.CharField(max_length=20, choices=STATUS_CHOICES, default='new')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.phone}) — {self.status}"
+
+    class Meta:
+        ordering = ['-created_at']
+
+class ContactEnquiry_db(models.Model):
+    STATUS_CHOICES = [
+        ('new',         'New'),
+        ('in_progress', 'In Progress'),
+        ('resolved',    'Resolved'),
+    ]
+
+    name       = models.CharField(max_length=150)
+    phone      = models.CharField(max_length=15)
+    email      = models.EmailField()
+    subject    = models.CharField(max_length=255)
+    message    = models.TextField()
+    status     = models.CharField(max_length=20, choices=STATUS_CHOICES, default='new')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.name} — {self.subject} [{self.status}]"
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+
 
 # Create your models here.

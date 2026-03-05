@@ -1,0 +1,207 @@
+{% extends 'base_public.html' %}
+{% block title %}Support{% endblock %}
+{% block nav_support %}class="active"{% endblock %}
+{% block mob_support %}class="active"{% endblock %}
+
+{% block extra_styles %}
+.channels-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 48px; }
+.channel-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.04); transition: transform 0.2s, box-shadow 0.2s; display: flex; flex-direction: column; align-items: center; }
+.channel-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+.channel-icon { width: 56px; height: 56px; background: rgba(14,165,233,0.05); border: 1px solid rgba(14,165,233,0.15); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--primary); margin-bottom: 16px; }
+.channel-card h4 { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 6px; }
+.channel-card p { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 14px; }
+.channel-link { font-size: 13px; font-weight: 600; color: var(--primary); text-decoration: none; word-break: break-all; }
+.channel-link:hover { text-decoration: underline; }
+.track-card { background: linear-gradient(135deg, rgba(14,165,233,0.05) 0%, #fff 60%, rgba(6,182,212,0.07) 100%); border: 1px solid var(--border); border-radius: 14px; padding: 28px 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 48px; }
+.track-card-text h3 { font-size: 17px; font-weight: 800; color: var(--dark); margin-bottom: 5px; letter-spacing: -0.01em; }
+.track-card-text p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.track-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 11px 22px; border-radius: 8px; white-space: nowrap; transition: background 0.2s, transform 0.15s; flex-shrink: 0; }
+.track-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+.form-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 36px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); position: relative; overflow: hidden; }
+.form-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.form-field { display: flex; flex-direction: column; gap: 6px; }
+.form-field.full { grid-column: 1 / -1; }
+.form-field label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+.input-wrap { position: relative; }
+.input-wrap .icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-light); pointer-events: none; display: flex; align-items: center; }
+.input-wrap .icon-textarea { position: absolute; left: 13px; top: 14px; font-size: 15px; color: var(--text-light); pointer-events: none; }
+.form-field input, .form-field textarea { width: 100%; background: #fafafa; border: 1px solid var(--border); border-radius: 8px; padding: 12px 13px 12px 38px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text); transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; -webkit-appearance: none; }
+.form-field textarea { resize: vertical; min-height: 120px; }
+.form-field input::placeholder, .form-field textarea::placeholder { color: var(--text-light); }
+.form-field input:focus, .form-field textarea:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(14,165,233,0.08); }
+.form-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.form-note { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.btn-submit { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 13px 32px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: background 0.2s, transform 0.15s, box-shadow 0.2s; }
+.btn-submit:hover { background: var(--primary-hover); box-shadow: 0 4px 16px rgba(14,165,233,0.35); }
+.btn-submit:active { transform: scale(0.99); }
+.msg { padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+.msg-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+.msg-error { background: rgba(14,165,233,0.05); border: 1px solid #fecaca; color: #991b1b; }
+.faq-list { display: flex; flex-direction: column; gap: 10px; }
+.faq-item { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.faq-question { width: 100%; background: none; border: none; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: var(--dark); text-align: left; transition: background 0.15s; }
+.faq-question:hover { background: #f5f5f5; }
+.faq-question.open { color: var(--primary); }
+.faq-arrow { font-size: 13px; color: var(--text-muted); transition: transform 0.25s; flex-shrink: 0; }
+.faq-question.open .faq-arrow { transform: rotate(180deg); color: var(--primary); }
+.faq-answer { display: none; padding: 14px 20px 16px; font-size: 13px; color: #555; line-height: 1.75; border-top: 1px solid var(--border); }
+.faq-answer.open { display: block; }
+.hours-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hours-card { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; }
+.hours-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.hours-dot.green { background: #22c55e; }
+.hours-dot.yellow { background: #f59e0b; }
+.hours-info h4 { font-size: 13px; font-weight: 700; color: var(--dark); margin-bottom: 2px; }
+.hours-info p { font-size: 12px; color: var(--text-muted); }
+.content-wrap { max-width: 900px; }
+@media (max-width: 768px) { .channels-grid { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } .form-field.full { grid-column: 1; } .hours-grid { grid-template-columns: 1fr; } .track-card { flex-direction: column; align-items: flex-start; } .form-footer { flex-direction: column; align-items: stretch; } .btn-submit { text-align: center; } }
+@media (max-width: 480px) { .form-card { padding: 24px 20px; } }
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <h1>How Can We <span class="accent">Help?</span></h1>
+  <p class="page-hero-sub">We're here for you 24/7. Reach out through any of the channels below and we'll get back to you as soon as possible.</p>
+</section>
+
+<div class="content-wrap" style="padding-top:8px;">
+
+  <div class="channels-grid">
+    <div class="channel-card">
+      <div class="channel-icon"><i class="bi bi-envelope-fill"></i></div>
+      <h4>Email Us</h4>
+      <p>Send us a message anytime and we'll respond within 24 hours.</p>
+      <a href="mailto:tayvor.in@gmail.com" class="channel-link">tayvor.in@gmail.com</a>
+    </div>
+    <div class="channel-card">
+      <div class="channel-icon"><i class="bi bi-telephone-fill"></i></div>
+      <h4>Call Us</h4>
+      <p>Talk to our support team directly for immediate assistance.</p>
+      <a href="tel:+918129202292" class="channel-link">+91 812 920 2292</a>
+    </div>
+    <div class="channel-card">
+      <div class="channel-icon"><i class="bi bi-geo-alt-fill"></i></div>
+      <h4>Visit Us</h4>
+      <p>Come meet us in person at our store location.</p>
+      <span class="channel-link" style="cursor:default;">Opp. Govt. L.P. School,<br>Puthiyangadi, Kozhikode-5</span>
+    </div>
+  </div>
+
+  <div class="track-card">
+    <div class="track-card-text">
+      <h3>Looking for your order?</h3>
+      <p>Track your order in real-time using your Order ID and mobile number — no login required.</p>
+    </div>
+    <a href="{% url 'index' %}" class="track-btn">Track Order <i class="bi bi-arrow-right"></i></a>
+  </div>
+
+  <div class="section" id="contact-form">
+    <div class="section-header"><div class="section-num">1</div><h2>Send Us a Message</h2></div>
+    <div class="form-card">
+      {% if form_success %}<div class="msg msg-success"><i class="bi bi-check-circle-fill"></i> Your message has been sent! We'll get back to you within 24 hours.</div>{% endif %}
+      {% if form_error %}<div class="msg msg-error"><i class="bi bi-exclamation-triangle-fill"></i> {{ form_error }}</div>{% endif %}
+      <form method="POST" action="{% url 'support' %}">
+        {% csrf_token %}
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="name">Full Name</label>
+            <div class="input-wrap"><span class="icon"><i class="bi bi-person-fill"></i></span><input type="text" id="name" name="name" placeholder="e.g. Rahul Sharma" value="{{ form_data.name|default:'' }}" required /></div>
+          </div>
+          <div class="form-field">
+            <label for="phone">Phone Number</label>
+            <div class="input-wrap"><span class="icon"><i class="bi bi-phone-fill"></i></span><input type="tel" id="phone" name="phone" placeholder="e.g. +91 98765 43210" value="{{ form_data.phone|default:'' }}" maxlength="15" required /></div>
+          </div>
+          <div class="form-field full">
+            <label for="email">Email Address</label>
+            <div class="input-wrap"><span class="icon"><i class="bi bi-envelope-fill"></i></span><input type="email" id="email" name="email" placeholder="e.g. rahul@example.com" value="{{ form_data.email|default:'' }}" required /></div>
+          </div>
+          <div class="form-field full">
+            <label for="message">Your Message</label>
+            <div class="input-wrap"><span class="icon-textarea"><i class="bi bi-chat-fill"></i></span><textarea id="message" name="message" placeholder="Describe your issue or question in detail..." required>{{ form_data.message|default:'' }}</textarea></div>
+          </div>
+        </div>
+        <div class="form-footer">
+          <span class="form-note"><i class="bi bi-shield-lock-fill"></i> Your information is private and secure.</span>
+          <button type="submit" class="btn-submit">Send Message <i class="bi bi-arrow-right"></i></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="section" id="faq">
+    <div class="section-header"><div class="section-num">2</div><h2>Frequently Asked Questions</h2></div>
+    <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)">How do I track my order?<i class="bi bi-chevron-down faq-arrow"></i></button>
+        <div class="faq-answer">Visit our <a href="{% url 'index' %}" style="color:var(--primary);">Track Order</a> page and enter your Order ID along with your registered mobile number. You'll see real-time status updates including processing, shipping, and delivery.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)">What is your return and refund policy?<i class="bi bi-chevron-down faq-arrow"></i></button>
+        <div class="faq-answer">You can return eligible items within 7 days of receiving your order. Items must be in original packaging and unused condition. Refunds are processed within 10–15 business days. Visit our <a href="{% url 'return_refund_policy' %}" style="color:var(--primary);">Refund Policy</a> page for full details.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)">How long does the cleaning take?<i class="bi bi-chevron-down faq-arrow"></i></button>
+        <div class="faq-answer">Standard cleaning takes 3–5 business days depending on the service type. Express services are available — contact us for details. See our <a href="{% url 'shipping_policy' %}" style="color:var(--primary);">Service Policy</a> for more.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)">Can I cancel my order?<i class="bi bi-chevron-down faq-arrow"></i></button>
+        <div class="faq-answer">You can cancel your order within 7 days of receiving it. Contact us via email or phone with your Order ID and our team will process the cancellation and initiate a full refund.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)">What payment methods do you accept?<i class="bi bi-chevron-down faq-arrow"></i></button>
+        <div class="faq-answer">We accept UPI, Credit/Debit Cards, Net Banking, Wallets, and Cash. All online payments are processed securely via Razorpay.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)">My order shows delivered but I haven't received it. What do I do?<i class="bi bi-chevron-down faq-arrow"></i></button>
+        <div class="faq-answer">Please check with neighbors or your building reception first. If still not found, contact us immediately at <a href="mailto:tayvor.in@gmail.com" style="color:var(--primary);">tayvor.in@gmail.com</a> or call <a href="tel:+918129202292" style="color:var(--primary);">+91 812 920 2292</a> and we will resolve it promptly.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="toggleFaq(this)">Do you offer restoration services?<i class="bi bi-chevron-down faq-arrow"></i></button>
+        <div class="faq-answer">Yes! We offer shoe restoration, sole repair, colour refresh, and deep conditioning services. Visit our store or contact us directly to discuss your specific needs.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="hours">
+    <div class="section-header"><div class="section-num">3</div><h2>Support Hours</h2></div>
+    <div class="hours-grid">
+      <div class="hours-card"><div class="hours-dot green"></div><div class="hours-info"><h4>Phone &amp; Email Support</h4><p>Monday – Saturday, 9:00 AM – 7:00 PM IST</p></div></div>
+      <div class="hours-card"><div class="hours-dot yellow"></div><div class="hours-info"><h4>Sunday &amp; Holidays</h4><p>Email support only — responses within 24 hrs</p></div></div>
+      <div class="hours-card"><div class="hours-dot green"></div><div class="hours-info"><h4>Order Tracking</h4><p>Available 24/7 — no login required</p></div></div>
+      <div class="hours-card"><div class="hours-dot green"></div><div class="hours-info"><h4>In-Store Support</h4><p>Monday – Saturday, 10:00 AM – 8:00 PM IST</p></div></div>
+    </div>
+  </div>
+
+  <div class="section" id="contact">
+    <div class="section-header"><div class="section-num">4</div><h2>Get In Touch</h2></div>
+    <div class="contact-card">
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-envelope-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Email</span><span class="contact-item-value"><a href="mailto:tayvor.in@gmail.com">tayvor.in@gmail.com</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-telephone-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Phone</span><span class="contact-item-value"><a href="tel:+918129202292">+91 812 920 2292</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Address</span><span class="contact-item-value">Opp. Govt. L.P. School Puthiyangadi, Kozhikode-5, Calicut, India</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function toggleFaq(btn) {
+    const answer = btn.nextElementSibling;
+    const isOpen = btn.classList.contains('open');
+    document.querySelectorAll('.faq-question').forEach(q => q.classList.remove('open'));
+    document.querySelectorAll('.faq-answer').forEach(a => a.classList.remove('open'));
+    if (!isOpen) { btn.classList.add('open'); answer.classList.add('open'); }
+  }
+</script>
+{% endblock %}

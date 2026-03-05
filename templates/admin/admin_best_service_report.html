@@ -1,0 +1,285 @@
+{% extends 'admin/admin_navbar.html' %}
+
+{% block content %}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/2.3.7/css/dataTables.dataTables.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" rel="stylesheet">
+
+<!-- BREADCRUMB -->
+<ul class="breadcrumb mb-3">
+    <li class="breadcrumb-item">Reports</li>
+    <li class="breadcrumb-item active">Top 10 Best Performing Services Report</li>
+</ul>
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="mb-1">Top 10 Best Performing Services</h2>
+        <p class="text-body-tertiary">Ranked by total revenue across all orders</p>
+    </div>
+    <div id="exportButtons"></div>
+</div>
+
+<!-- KPI CARDS -->
+<div class="row g-3 mb-4">
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Total Services</div>
+                <h3 class="text-primary fw-bold mb-0">{{ kpis.total_services }}</h3>
+                <i class="bi bi-wrench-adjustable display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#0a58ca; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Total Quantity Sold</div>
+                <h3 class="text-success fw-bold mb-0">{{ kpis.total_quantity }}</h3>
+                <i class="bi bi-cart-check display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#146c43; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Total Orders</div>
+                <h3 class="fw-bold mb-0" style="color:#0dcaf0;">{{ kpis.total_orders }}</h3>
+                <i class="bi bi-receipt display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#087990; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Total Revenue</div>
+                <h3 class="text-warning fw-bold mb-0">₹{{ kpis.total_revenue|floatformat:2 }}</h3>
+                <i class="bi bi-currency-rupee display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#cc9a06; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- DATE FILTER -->
+<form method="get" class="row g-3 mb-4 align-items-end">
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">Quick Filter</label>
+        <select name="day_filter" class="form-select form-select-sm">
+            <option value="">-- All Time --</option>
+            <option value="today"        {% if day_filter == "today" %}selected{% endif %}>Today</option>
+            <option value="yesterday"    {% if day_filter == "yesterday" %}selected{% endif %}>Yesterday</option>
+            <option value="last_7_days"  {% if day_filter == "last_7_days" %}selected{% endif %}>Last 7 Days</option>
+            <option value="last_30_days" {% if day_filter == "last_30_days" %}selected{% endif %}>Last 30 Days</option>
+        </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">From Date</label>
+        <input type="date" name="start_date" class="form-control form-control-sm"
+               value="{{ start_date }}">
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">To Date</label>
+        <input type="date" name="end_date" class="form-control form-control-sm"
+               value="{{ end_date }}">
+    </div>
+
+    <div class="col-auto d-flex gap-2 align-items-end">
+        <button class="btn btn-sm btn-primary px-4">
+            <i class="bi bi-funnel me-1"></i>Apply
+        </button>
+        {% if day_filter or start_date or end_date %}
+        <a href="{% url 'admin_best_service_report' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Clear
+        </a>
+        {% endif %}
+    </div>
+
+</form>
+
+<!-- TOP 10 BEST SERVICE TABLE -->
+<div class="mx-n4 px-4 mx-lg-n6 px-lg-6 bg-body-emphasis border-top border-bottom border-translucent">
+    <div class="table-responsive scrollbar">
+        <table id="example" class="table fs-9 mb-0">
+            <thead class="text-uppercase medium">
+                <tr>
+                    <th style="width: 80px;">Rank</th>
+                    <th>Service Name</th>
+                    <th>Category</th>
+                    <th class="text-end">Total Orders</th>
+                    <th class="text-end px-5">Total Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in services %}
+                <tr>
+                    <td>
+                        {% if forloop.counter == 1 %}🥇
+                        {% elif forloop.counter == 2 %}🥈
+                        {% elif forloop.counter == 3 %}🥉
+                        {% else %}{{ forloop.counter }}
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold">
+                        {% if s.service__service_name == 'cleaning' %}Cleaning
+                        {% elif s.service__service_name == 'repairing' %}Repairing
+                        {% elif s.service__service_name == 'polishing' %}Polishing
+                        {% elif s.service__service_name == 'restoration' %}Restoration
+                        {% else %}{{ s.service__service_name|title }}
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">{{ s.service__category__category_name|default:"—" }}</td>
+                    <td class="text-end">
+                        <span class="badge bg-info rounded-pill px-3 py-2">{{ s.total_orders }}</span>
+                    </td>
+                    <td class="text-end px-5">₹{{ s.total_revenue|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                        No service data available for the selected period.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+<style>
+#exportButtons { display: flex; gap: 8px; }
+#exportButtons .dt-button {
+    background: transparent;
+    color: #0d6efd !important;
+    border: 1.5px solid #0d6efd;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+}
+#exportButtons .dt-button:hover {
+    background-color: #0d6efd;
+    color: #fff !important;
+}
+</style>
+
+<script>
+$(document).ready(function () {
+
+    // ── Collect active filter values ──────────────────────────────────────
+    var filters = {
+        dayFilter:  "{{ day_filter|default:'' }}",
+        startDate:  "{{ start_date|default:'' }}",
+        endDate:    "{{ end_date|default:'' }}",
+    };
+
+    // ── Build human-readable filter summary ───────────────────────────────
+    var parts = [];
+
+    var dayLabels = {
+        'today':        'Today',
+        'yesterday':    'Yesterday',
+        'last_7_days':  'Last 7 Days',
+        'last_30_days': 'Last 30 Days',
+    };
+
+    if (filters.dayFilter && dayLabels[filters.dayFilter])
+        parts.push('Period: ' + dayLabels[filters.dayFilter]);
+
+    if (filters.startDate && filters.endDate)
+        parts.push('Date: ' + filters.startDate + ' to ' + filters.endDate);
+    else if (filters.startDate)
+        parts.push('From: ' + filters.startDate);
+    else if (filters.endDate)
+        parts.push('To: ' + filters.endDate);
+
+    var filterSummary = parts.length ? parts.join(' | ') : 'All Time';
+    var docTitle      = 'Top 10 Best Performing Services — ' + filterSummary;
+    var fileTitle     = docTitle.replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '_');
+
+    // ── DataTable ─────────────────────────────────────────────────────────
+    var table = $('#example').DataTable({
+        searching:    false,
+        paging:       false,
+        lengthChange: false,
+        info:         false,
+        ordering:     false,
+        autoWidth:    false,
+        dom:          't'
+    });
+
+    // ── Export buttons ────────────────────────────────────────────────────
+    new $.fn.dataTable.Buttons(table, {
+        buttons: [
+            {
+                extend:    'csv',
+                title:     fileTitle,
+                filename:  fileTitle,
+                text:      '<span class="fw-bold">CSV</span>',
+                titleAttr: 'Export CSV'
+            },
+            {
+                extend:    'excel',
+                title:     docTitle,
+                filename:  fileTitle,
+                text:      '<span class="fw-bold">EXCEL</span>',
+                titleAttr: 'Export Excel'
+            },
+            {
+                extend:      'pdf',
+                title:       docTitle,
+                filename:    fileTitle,
+                text:        '<span class="fw-bold">PDF</span>',
+                titleAttr:   'Export PDF',
+                orientation: 'landscape',
+                pageSize:    'A4',
+                customize: function (doc) {
+                    doc.styles.title = {
+                        fontSize:  13,
+                        bold:      true,
+                        alignment: 'center',
+                        margin:    [0, 0, 0, 8]
+                    };
+                }
+            },
+            {
+                extend:    'print',
+                title:     docTitle,
+                text:      '<span class="fw-bold">PRINT</span>',
+                titleAttr: 'Print'
+            }
+        ]
+    });
+
+    table.buttons().container().appendTo('#exportButtons');
+});
+</script>
+
+<script>
+    var navLink = document.getElementById('nav11');
+    if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

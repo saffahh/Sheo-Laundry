@@ -1,0 +1,404 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{% url 'customer_review' %}">Reviews</a></li>
+        <li class="breadcrumb-item active">Review Details</li>
+    </ol>
+</nav>
+
+<div class="mb-9">
+    <div class="row align-items-center justify-content-between g-3 mb-4">
+        <div class="col-auto">
+            <h2 class="mb-0">Review Details</h2>
+        </div>
+        <div class="col-auto d-flex gap-2">
+            {% if review.status != 'active' %}
+            <form method="post" action="{% url 'approve_review' review.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-success">
+                    <i class="fas fa-check me-1"></i> Approve
+                </button>
+            </form>
+            {% endif %}
+            {% if review.status != 'hidden' %}
+            <form method="post" action="{% url 'reject_review' review.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-danger">
+                    <i class="fas fa-times me-1"></i> Reject
+                </button>
+            </form>
+            {% endif %}
+            <a href="{% url 'customer_review' %}" class="btn btn-sm btn-phoenix-secondary">
+                <span class="fas fa-arrow-left me-1"></span> Back
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- ── LEFT COLUMN ────────────────────────────────────────────── -->
+        <div class="col-12 col-xxl-4">
+            <div class="row g-3">
+
+                <!-- Customer Profile Card -->
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center gap-3 mb-4">
+                                <div class="rounded-circle bg-primary d-flex align-items-center
+                                            justify-content-center text-white fw-bold flex-shrink-0"
+                                     style="width:56px;height:56px;font-size:22px;">
+                                    {{ customer.customer_name|first|upper }}
+                                </div>
+                                <div>
+                                    <h5 class="mb-0 fw-bold">{{ customer.customer_name }}</h5>
+                                    <p class="text-body-tertiary mb-0 fs-10">
+                                        Customer since {{ customer.created_at|date:"M Y" }}
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <p class="mb-1 fs-10 text-body-secondary fw-semibold text-uppercase">Email</p>
+                                    <p class="mb-0 fs-9 text-truncate">
+                                        {% if customer.email %}
+                                            <a href="mailto:{{ customer.email }}" class="text-body-highlight">{{ customer.email }}</a>
+                                        {% else %}<span class="text-body-tertiary">—</span>{% endif %}
+                                    </p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-1 fs-10 text-body-secondary fw-semibold text-uppercase">Phone</p>
+                                    <p class="mb-0 fs-9">
+                                        <a href="tel:{{ customer.phone }}" class="text-body-highlight">{{ customer.phone|default:"—" }}</a>
+                                    </p>
+                                </div>
+                                {% if customer.address %}
+                                <div class="col-12">
+                                    <p class="mb-1 fs-10 text-body-secondary fw-semibold text-uppercase">Address</p>
+                                    <p class="mb-0 fs-9 text-body-highlight">{{ customer.address }}</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- This Review Card -->
+                <div class="col-12">
+                    <div class="card shadow-sm border-primary border-opacity-25">
+                        <div class="card-header bg-transparent border-bottom border-translucent py-3">
+                            <h5 class="mb-0 fw-semibold">This Review</h5>
+                        </div>
+                        <div class="card-body">
+
+                            <!-- Rating stars -->
+                            <div class="text-center py-3 mb-3 bg-body-tertiary rounded-2">
+                                <div class="d-flex justify-content-center gap-1 mb-1">
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= review.rating %}
+                                            <span class="fas fa-star text-warning" style="font-size:26px;"></span>
+                                        {% else %}
+                                            <span class="far fa-star text-secondary" style="font-size:26px;"></span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                <span class="fs-8 text-body-tertiary fw-semibold">{{ review.rating }} out of 5</span>
+                            </div>
+
+                            <!-- Meta rows -->
+                            <dl class="row g-0 mb-0" style="font-size:0.85rem;">
+                                <dt class="col-5 text-body-secondary fw-semibold py-2 border-bottom border-translucent">Service</dt>
+                                <dd class="col-7 text-body-highlight fw-semibold py-2 border-bottom border-translucent mb-0">
+                                    {% if review.order_item and review.order_item.service %}
+                                        {{ review.order_item.service.get_service_name_display }}
+                                        <span class="d-block fs-10 text-body-tertiary fw-normal">
+                                            {{ review.order_item.service.category.category_name }}
+                                        </span>
+                                    {% elif review.order %}
+                                        {{ review.order.product_type }}
+                                    {% else %}—{% endif %}
+                                </dd>
+
+                                <dt class="col-5 text-body-secondary fw-semibold py-2 border-bottom border-translucent">Order</dt>
+                                <dd class="col-7 py-2 border-bottom border-translucent mb-0">
+                                    {% if review.order %}
+                                        <a href="{% url 'admin_order_detail' review.order.pk %}" class="fw-semibold">
+                                            #{{ review.order.order_id }}
+                                        </a>
+                                        <span class="ms-1 badge badge-phoenix fs-11
+                                            {% if review.order.order_status == 'Delivered' %}badge-phoenix-success
+                                            {% elif review.order.order_status == 'Pending' %}badge-phoenix-warning
+                                            {% else %}badge-phoenix-secondary{% endif %}">
+                                            {{ review.order.order_status }}
+                                        </span>
+                                    {% else %}—{% endif %}
+                                </dd>
+
+                                <dt class="col-5 text-body-secondary fw-semibold py-2 border-bottom border-translucent">Status</dt>
+                                <dd class="col-7 py-2 border-bottom border-translucent mb-0">
+                                    {% if review.status == 'active' %}
+                                        <span class="badge bg-success">Published</span>
+                                    {% elif review.status == 'pending' %}
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Hidden</span>
+                                    {% endif %}
+                                    {% if review.is_verified %}
+                                        <span class="badge badge-phoenix badge-phoenix-info ms-1 fs-11">
+                                            <i class="fas fa-check-circle me-1"></i>Verified
+                                        </span>
+                                    {% endif %}
+                                </dd>
+
+                                <dt class="col-5 text-body-secondary fw-semibold py-2 border-bottom border-translucent">Submitted</dt>
+                                <dd class="col-7 text-body-tertiary py-2 border-bottom border-translucent mb-0 fs-10">
+                                    {{ review.created_at|date:"d M Y, h:i A" }}
+                                </dd>
+
+                                {% if review.review_text %}
+                                <dt class="col-5 text-body-secondary fw-semibold py-2">Review</dt>
+                                <dd class="col-7 text-body-highlight py-2 mb-0 lh-lg">
+                                    "{{ review.review_text }}"
+                                </dd>
+                                {% else %}
+                                <dt class="col-5 text-body-secondary fw-semibold py-2">Review</dt>
+                                <dd class="col-7 text-body-tertiary fst-italic py-2 mb-0">No written review.</dd>
+                                {% endif %}
+                            </dl>
+
+                            <!-- Delete -->
+                            <div class="pt-3 mt-3 border-top border-translucent">
+                                <form method="post" action="{% url 'delete_review' review.id %}" id="deleteReviewForm">
+                                    {% csrf_token %}
+                                    <button type="button" class="btn btn-sm btn-phoenix-danger w-100"
+                                            onclick="confirmDelete()">
+                                        <span class="fas fa-trash-alt me-1"></span> Delete Review
+                                    </button>
+                                </form>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ── RIGHT COLUMN ───────────────────────────────────────────── -->
+        <div class="col-12 col-xxl-8">
+
+            <!-- All Reviews by this Customer -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-transparent border-bottom border-translucent d-flex align-items-center justify-content-between py-3">
+                    <h5 class="mb-0 fw-semibold">All Reviews by {{ customer.customer_name }}</h5>
+                    <span class="badge bg-primary rounded-pill">{{ all_reviews|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4 py-3 fw-semibold text-body-secondary border-0" style="width:30%;">SERVICE / PRODUCT</th>
+                                    <th class="py-3 fw-semibold text-body-secondary border-0" style="width:18%;">RATING</th>
+                                    <th class="py-3 fw-semibold text-body-secondary border-0">REVIEW</th>
+                                    <th class="py-3 fw-semibold text-body-secondary border-0 text-center" style="width:12%;">STATUS</th>
+                                    <th class="pe-4 py-3 fw-semibold text-body-secondary border-0 text-end" style="width:12%;">DATE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in all_reviews %}
+                                <tr class="{% if r.id == review.id %}table-primary{% endif %}">
+                                    <td class="ps-4 py-3">
+                                        {% if r.order_item and r.order_item.service %}
+                                            <p class="fw-semibold mb-0 text-body-highlight">
+                                                {{ r.order_item.service.get_service_name_display|truncatechars:28 }}
+                                            </p>
+                                            <p class="mb-0 text-body-tertiary fs-10">
+                                                {{ r.order_item.service.category.category_name }}
+                                            </p>
+                                        {% elif r.order %}
+                                            <p class="fw-semibold mb-0 text-body-highlight">
+                                                {{ r.order.product_type|truncatechars:28 }}
+                                            </p>
+                                        {% else %}
+                                            <p class="fw-semibold mb-0 text-body-tertiary">—</p>
+                                        {% endif %}
+                                        {% if r.order %}
+                                            <p class="mb-0 text-primary fs-10">
+                                                <i class="fas fa-hashtag" style="font-size:9px;"></i>{{ r.order.order_id }}
+                                            </p>
+                                        {% endif %}
+                                        {% if r.id == review.id %}
+                                            <span class="badge badge-phoenix badge-phoenix-primary fs-11 mt-1">
+                                                Current
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3">
+                                        <div class="d-flex align-items-center gap-1">
+                                            {% for i in "12345" %}
+                                                {% if forloop.counter <= r.rating %}
+                                                    <span class="fas fa-star text-warning" style="font-size:13px;"></span>
+                                                {% else %}
+                                                    <span class="far fa-star text-secondary" style="font-size:13px;"></span>
+                                                {% endif %}
+                                            {% endfor %}
+                                            <span class="ms-1 text-body-tertiary fw-semibold" style="font-size:11px;">
+                                                {{ r.rating }}/5
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3">
+                                        {% if r.review_text %}
+                                            <p class="mb-0 text-body-highlight text-truncate"
+                                               style="max-width:260px;"
+                                               title="{{ r.review_text }}">
+                                                {{ r.review_text }}
+                                            </p>
+                                        {% else %}
+                                            <span class="text-body-tertiary fst-italic">No text</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 text-center">
+                                        {% if r.status == 'active' %}
+                                            <span class="badge bg-success-subtle text-success px-2 py-1">Published</span>
+                                        {% elif r.status == 'pending' %}
+                                            <span class="badge bg-warning-subtle text-warning px-2 py-1">Pending</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary px-2 py-1">Hidden</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="pe-4 py-3 text-end text-body-tertiary" style="white-space:nowrap;">
+                                        {{ r.created_at|date:"d M Y" }}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-body-tertiary">
+                                        <i class="fas fa-star fa-2x mb-2 d-block text-body-quaternary"></i>
+                                        No reviews yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order History -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-transparent border-bottom border-translucent d-flex align-items-center justify-content-between py-3">
+                    <h5 class="mb-0 fw-semibold">Order History</h5>
+                    <span class="badge bg-primary rounded-pill">{{ all_orders|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4 py-3 fw-semibold text-body-secondary border-0" style="width:18%;">ORDER ID</th>
+                                    <th class="py-3 fw-semibold text-body-secondary border-0" style="width:22%;">SERVICE</th>
+                                    <th class="py-3 fw-semibold text-body-secondary border-0 text-end" style="width:12%;">TOTAL</th>
+                                    <th class="py-3 fw-semibold text-body-secondary border-0 text-center" style="width:13%;">PAYMENT</th>
+                                    <th class="py-3 fw-semibold text-body-secondary border-0 text-center" style="width:13%;">STATUS</th>
+                                    <th class="pe-4 py-3 fw-semibold text-body-secondary border-0 text-end" style="width:12%;">DATE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for o in all_orders %}
+                                <tr class="{% if review.order and o.pk == review.order.pk %}table-primary{% endif %}">
+                                    <td class="ps-4 py-3">
+                                        <a href="{% url 'admin_order_detail' o.pk %}"
+                                           class="fw-bold text-primary text-decoration-none">
+                                            #{{ o.order_id }}
+                                        </a>
+                                        {% if review.order and o.pk == review.order.pk %}
+                                            <span class="badge badge-phoenix badge-phoenix-primary fs-11 ms-1">
+                                                Reviewed
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 text-body-secondary">
+                                        {{ o.product_type|truncatechars:24 }}
+                                    </td>
+                                    <td class="py-3 text-end fw-bold text-body-highlight">
+                                        ₹{{ o.total_amount }}
+                                    </td>
+                                    <td class="py-3 text-center">
+                                        {% if o.payment_status == 'Paid' %}
+                                            <span class="badge bg-success-subtle text-success px-2 py-1">Paid</span>
+                                        {% elif o.payment_status == 'Pending' %}
+                                            <span class="badge bg-warning-subtle text-warning px-2 py-1">Pending</span>
+                                        {% elif o.payment_status == 'Advance' %}
+                                            <span class="badge bg-info-subtle text-info px-2 py-1">Advance</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary px-2 py-1">{{ o.payment_status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 text-center">
+                                        {% if o.order_status == 'Delivered' %}
+                                            <span class="badge bg-success-subtle text-success px-2 py-1">Delivered</span>
+                                        {% elif o.order_status == 'Cancelled' %}
+                                            <span class="badge bg-danger-subtle text-danger px-2 py-1">Cancelled</span>
+                                        {% elif o.order_status == 'Processing' %}
+                                            <span class="badge bg-warning-subtle text-warning px-2 py-1">Processing</span>
+                                        {% elif o.order_status == 'Pending' %}
+                                            <span class="badge bg-secondary-subtle text-secondary px-2 py-1">Pending</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary px-2 py-1">{{ o.order_status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="pe-4 py-3 text-end text-body-tertiary" style="white-space:nowrap;">
+                                        {{ o.created_at|date:"d M Y" }}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-body-tertiary">
+                                        <i class="fas fa-box-open fa-2x mb-2 d-block text-body-quaternary"></i>
+                                        No orders found.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+  var navLink = document.getElementById('nav52');
+  if (navLink) navLink.classList.add('active');
+
+  function confirmDelete() {
+    Swal.fire({
+      title: 'Delete Review?',
+      text: 'This review will be permanently deleted and cannot be recovered.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, Delete',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#e63757',
+      cancelButtonColor: '#6c757d',
+      reverseButtons: true,
+    }).then((result) => {
+      if (result.isConfirmed) {
+        document.getElementById('deleteReviewForm').submit();
+      }
+    });
+  }
+</script>
+
+<script>
+  var navLink = document.getElementById('nav21');
+  if (navLink) navLink.classList.add('active');
+</script>
+{% endblock %}

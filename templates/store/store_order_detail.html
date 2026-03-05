@@ -245,8 +245,8 @@
                 <span class="badge-status bg-warning bg-opacity-10 text-warning">Processing</span>
             {% elif order.order_status == 'Pending' %}
                 <span class="badge-status bg-secondary bg-opacity-10 text-secondary">Pending</span>
-            {% elif order.order_status == 'Ready' %}
-                <span class="badge-status bg-info bg-opacity-10 text-info">Ready</span>
+            {% elif order.order_status == 'Shipped' %}
+                <span class="badge-status bg-info bg-opacity-10 text-info">Shipped</span>
             {% elif order.order_status == 'Cancelled' %}
                 <span class="badge-status bg-danger bg-opacity-10 text-danger">Cancelled</span>
             {% endif %}
@@ -535,8 +535,8 @@
                     </div>
                 </div>
                 <div class="timeline-item">
-                    <div class="timeline-dot {% if s == 'Processing' or s == 'Ready' or s == 'Delivered' %}done{% elif s == 'Pending' %}active{% else %}pending{% endif %}">
-                        <i class="fa {% if s == 'Processing' or s == 'Ready' or s == 'Delivered' %}fa-check{% else %}fa-clock{% endif %}"></i>
+                    <div class="timeline-dot {% if s == 'Processing' or s == 'Shipped' or s == 'Delivered' %}done{% elif s == 'Pending' %}active{% else %}pending{% endif %}">
+                        <i class="fa {% if s == 'Processing' or s == 'Shipped' or s == 'Delivered' %}fa-check{% else %}fa-clock{% endif %}"></i>
                     </div>
                     <div>
                         <div class="fw-bold fs-14px">Processing</div>
@@ -544,16 +544,16 @@
                     </div>
                 </div>
                 <div class="timeline-item">
-                    <div class="timeline-dot {% if s == 'Ready' or s == 'Delivered' %}done{% elif s == 'Processing' %}active{% else %}pending{% endif %}">
-                        <i class="fa {% if s == 'Ready' or s == 'Delivered' %}fa-check{% else %}fa-box{% endif %}"></i>
+                    <div class="timeline-dot {% if s == 'Shipped' or s == 'Delivered' %}done{% elif s == 'Processing' %}active{% else %}pending{% endif %}">
+                        <i class="fa {% if s == 'Shipped' or s == 'Delivered' %}fa-check{% else %}fa-box{% endif %}"></i>
                     </div>
                     <div>
-                        <div class="fw-bold fs-14px">Ready for Pickup</div>
+                        <div class="fw-bold fs-14px">Shipped</div>
                         <div class="text-muted fs-12px">Service completed</div>
                     </div>
                 </div>
                 <div class="timeline-item">
-                    <div class="timeline-dot {% if s == 'Delivered' %}done{% elif s == 'Ready' %}active{% else %}pending{% endif %}">
+                    <div class="timeline-dot {% if s == 'Delivered' %}done{% elif s == 'Shipped' %}active{% else %}pending{% endif %}">
                         <i class="fa {% if s == 'Delivered' %}fa-check{% else %}fa-truck{% endif %}"></i>
                     </div>
                     <div>

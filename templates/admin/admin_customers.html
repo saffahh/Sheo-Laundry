@@ -32,64 +32,26 @@
 {% endfor %}
 {% endif %}
 
-<!-- KPI Cards -->
-<div class="row g-3 mb-4">
-  <div class="col-xl-4 col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body d-flex align-items-center gap-3">
-        <div class="avatar avatar-l bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
-          <span class="fas fa-users fs-5"></span>
-        </div>
-        <div>
-          <div class="fs-9 fw-bold text-body-tertiary text-uppercase mb-1">Total Customers</div>
-          <div class="fs-6 fw-bold text-body-emphasis">{{ total_customers }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-xl-4 col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body d-flex align-items-center gap-3">
-        <div class="avatar avatar-l bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
-          <span class="fas fa-user-check fs-5"></span>
-        </div>
-        <div>
-          <div class="fs-9 fw-bold text-body-tertiary text-uppercase mb-1">With Orders</div>
-          <div class="fs-6 fw-bold text-body-emphasis">{{ customers_with_orders }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-xl-4 col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body d-flex align-items-center gap-3">
-        <div class="avatar avatar-l bg-warning-subtle text-warning rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
-          <span class="fas fa-user-plus fs-5"></span>
-        </div>
-        <div>
-          <div class="fs-9 fw-bold text-body-tertiary text-uppercase mb-1">Joined Today</div>
-          <div class="fs-6 fw-bold text-body-emphasis">{{ customers_today }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div id="customersTable">
 
   <!-- Search -->
   <div class="mb-4">
     <form method="GET">
-      <div class="d-flex align-items-center gap-2" style="flex-wrap:nowrap; overflow-x:auto;">
-        <div class="position-relative" style="min-width:200px; flex:1;">
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <!-- Left: search input -->
+        <div class="position-relative" style="width:260px;">
           <input class="form-control form-control-sm pe-4 search-input" type="search" name="search"
                  placeholder="Search by name or phone..." value="{{ search }}" />
-          <span class="fas fa-search position-absolute top-50 translate-middle-y" style="right:10px; pointer-events:none; color:#adb5bd;"></span>
+          <span class="fas fa-search position-absolute top-50 translate-middle-y"
+                style="right:10px; pointer-events:none; color:#adb5bd;"></span>
         </div>
-        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Search</button>
-        {% if search %}
-        <a href="{% url 'admin_customers' %}" class="btn btn-sm btn-outline-secondary text-nowrap">Clear</a>
-        {% endif %}
+        <!-- Right: buttons -->
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-sm btn-primary text-nowrap">Search</button>
+          {% if search %}
+          <a href="{% url 'admin_customers' %}" class="btn btn-sm btn-outline-secondary text-nowrap">Clear</a>
+          {% endif %}
+        </div>
       </div>
     </form>
   </div>
@@ -116,12 +78,10 @@
               style="cursor:pointer;"
               onclick="window.location='{% url 'admin_customer_detail' customer.id %}'">
 
-            <!-- Index -->
             <td class="align-middle ps-3 py-3 text-body-tertiary fw-semibold">
               {{ forloop.counter0|add:customers.start_index }}
             </td>
 
-            <!-- Customer -->
             <td class="align-middle py-3 white-space-nowrap">
               <div class="d-flex align-items-center">
                 <div class="avatar avatar-m">
@@ -138,7 +98,6 @@
               </div>
             </td>
 
-            <!-- Phone -->
             <td class="align-middle py-3 white-space-nowrap">
               <a href="tel:{{ customer.phone }}" class="fw-semibold text-body-highlight text-decoration-none"
                  onclick="event.stopPropagation()">
@@ -146,7 +105,6 @@
               </a>
             </td>
 
-            <!-- Email -->
             <td class="align-middle py-3 white-space-nowrap">
               {% if customer.email %}
                 <a href="mailto:{{ customer.email }}" class="text-body-tertiary text-decoration-none fs-9"
@@ -158,13 +116,11 @@
               {% endif %}
             </td>
 
-            <!-- Store -->
             <td class="align-middle py-3 white-space-nowrap">
               <span class="fw-semibold text-body-highlight">{{ customer.store.store_name }}</span>
               <div class="fs-10 text-body-tertiary">{{ customer.store.location }}</div>
             </td>
 
-            <!-- Order Count -->
             <td class="align-middle py-3 white-space-nowrap">
               {% if customer.order_count > 0 %}
                 <span class="badge badge-phoenix badge-phoenix-primary">{{ customer.order_count }} order{{ customer.order_count|pluralize }}</span>
@@ -173,13 +129,11 @@
               {% endif %}
             </td>
 
-            <!-- Joined -->
             <td class="align-middle py-3 white-space-nowrap">
               <span class="text-body-tertiary fw-semibold">{{ customer.created_at|date:"d M Y" }}</span>
               <div class="fs-10 text-body-tertiary">{{ customer.created_at|date:"h:i A" }}</div>
             </td>
 
-            <!-- Actions -->
             <td class="align-middle py-3 text-end pe-3 white-space-nowrap">
               <a href="{% url 'admin_customer_detail' customer.id %}"
                  class="btn btn-sm btn-phoenix-primary"
@@ -242,5 +196,10 @@
     transition: background-color 0.15s ease;
   }
 </style>
+
+<script>
+  var navLink = document.getElementById('nav17');
+  if (navLink) navLink.classList.add('active');
+</script>
 
 {% endblock %}

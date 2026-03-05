@@ -27,7 +27,12 @@ urlpatterns = [
     path('reports/orders/',    views.sc_order_report,     name='sc_order_report'),
     path('reports/customers/', views.sc_customer_report,  name='sc_customer_report'),
     path('reports/products/',  views.sc_product_report,   name='sc_product_report'),
+     path('sc/reports/services/', views.sc_service_report, name='sc_service_report'),
 
     # Settings
     path('profile/',           views.sc_profile,          name='sc_profile'),
+
+    # Add to your urls.py
+    path('sc/reviews/',                      views.sc_reviews,       name='sc_reviews'),
+    path('sc/reviews/<int:review_id>/',      views.sc_review_detail, name='sc_review_detail'),
 ]

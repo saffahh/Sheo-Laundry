@@ -10,6 +10,7 @@ from .models import (
     ServiceOrder_db,
     Scanner_db,
     CollectionPoint_db,
+    ServiceOrderReview_db
 
 )
 
@@ -22,6 +23,7 @@ admin.site.register(Customer_db)
 admin.site.register(ServiceOrder_db)
 admin.site.register(Scanner_db)
 admin.site.register(CollectionPoint_db)
+admin.site.register(ServiceOrderReview_db)
 
 
 # Register your models here.

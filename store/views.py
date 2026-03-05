@@ -14,6 +14,9 @@ import json
 import hmac
 import hashlib
 from django.conf import settings
+from django.core.paginator import Paginator
+from django.db.models import Avg, Count, Q
+
 
 
 razorpay_client = razorpay.Client(
@@ -80,7 +83,6 @@ def store_logout(request):
 # ─────────────────────────────────────────────
 # MANAGEMENT
 # ─────────────────────────────────────────────
-
 @store_login_required
 def store_home(request):
     from django.utils import timezone
@@ -94,34 +96,34 @@ def store_home(request):
 
     today = timezone.now().date()
 
-    # ── Revenue ──────────────────────────────────────────────────────────
+    # ── TODAY'S Earnings (fixed: filter by today's date) ─────────────────
     total_earnings = ServiceOrder_db.objects.filter(
-        store=store
+        store=store, created_at__date=today
     ).aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
 
     store_sales = ServiceOrder_db.objects.filter(
-        store=store, order_type='store'
+        store=store, collection_point__isnull=True, created_at__date=today
     ).aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
 
-    kiosk_sales = ServiceOrder_db.objects.filter(
-        store=store, order_type='kiosk'
+    cp_sales = ServiceOrder_db.objects.filter(
+        store=store, collection_point__isnull=False, created_at__date=today
     ).aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
 
     # ── Order Counts ─────────────────────────────────────────────────────
     all_orders_qs           = ServiceOrder_db.objects.filter(store=store)
     total_orders_count      = all_orders_qs.count()
-    store_orders_count      = all_orders_qs.filter(order_type='store').count()
-    kiosk_orders_count      = all_orders_qs.filter(order_type='kiosk').count()
+    store_orders_count      = all_orders_qs.filter(collection_point__isnull=True).count()
+    cp_orders_count         = all_orders_qs.filter(collection_point__isnull=False).count()
     new_orders_count        = all_orders_qs.filter(order_status='Pending').count()
     completed_orders_count  = all_orders_qs.filter(order_status='Delivered').count()
     processing_orders_count = all_orders_qs.filter(order_status='Processing').count()
 
     store_pct = round((store_orders_count / total_orders_count * 100) if total_orders_count else 0)
-    kiosk_pct = 100 - store_pct
+    cp_pct    = 100 - store_pct
 
     # ── Payment Overview ─────────────────────────────────────────────────
-    paid_orders_count    = all_orders_qs.filter(payment_status='Paid').count()
-    advance_orders_count = all_orders_qs.filter(payment_status='Advance').count()
+    paid_orders_count     = all_orders_qs.filter(payment_status='Paid').count()
+    advance_orders_count  = all_orders_qs.filter(payment_status='Advance').count()
     pending_payment_count = all_orders_qs.filter(payment_status='Pending').count()
 
     paid_revenue    = all_orders_qs.filter(payment_status='Paid').aggregate(
@@ -138,20 +140,22 @@ def store_home(request):
 
     # ── Customers ────────────────────────────────────────────────────────
     total_customers = Customer_db.objects.filter(store=store).count()
-    active_pc       = 100  # adjust if you have an activity threshold
+    active_pc       = 100
 
     # ── Collection Points ─────────────────────────────────────────────────
-    total_kiosks  = CollectionPoint_db.objects.filter(store=store).count()
-    active_kiosks = CollectionPoint_db.objects.filter(store=store, is_active=True).count()
+    total_collection_points  = CollectionPoint_db.objects.filter(store=store).count()
+    active_collection_points = CollectionPoint_db.objects.filter(store=store, is_active=True).count()
 
-    # ── Sales Chart — last 30 days ────────────────────────────────────────
+    # ── Sales Chart — last 7 days (weekly) ───────────────────────────────
     chart_data = []
-    for i in range(29, -1, -1):
+    for i in range(6, -1, -1):
         d     = today - timedelta(days=i)
         total = ServiceOrder_db.objects.filter(
             store=store, created_at__date=d
         ).aggregate(t=Sum('total_amount'))['t'] or 0
-        chart_data.append({'date': d.strftime('%d %b'), 'total': float(total)})
+        # Show "Today" for today, day name for others
+        label = 'Today' if i == 0 else d.strftime('%a %d')
+        chart_data.append({'date': label, 'total': float(total)})
 
     chart_dates_json  = json.dumps([r['date']  for r in chart_data])
     chart_totals_json = json.dumps([r['total'] for r in chart_data])
@@ -162,44 +166,43 @@ def store_home(request):
     ).select_related('customer').order_by('-created_at')[:5]
 
     context = {
-        'store':                    store,
+        'store':                       store,
         # earnings
-        'total_earnings':           total_earnings,
-        'store_sales':              store_sales,
-        'kiosk_sales':              kiosk_sales,
+        'total_earnings':              total_earnings,
+        'store_sales':                 store_sales,
+        'cp_sales':                    cp_sales,
         # order counts
-        'total_orders_count':       total_orders_count,
-        'store_orders_count':       store_orders_count,
-        'kiosk_orders_count':       kiosk_orders_count,
-        'store_pct':                store_pct,
-        'kiosk_pct':                kiosk_pct,
-        'new_orders_count':         new_orders_count,
-        'completed_orders_count':   completed_orders_count,
-        'processing_orders_count':  processing_orders_count,
+        'total_orders_count':          total_orders_count,
+        'store_orders_count':          store_orders_count,
+        'cp_orders_count':             cp_orders_count,
+        'store_pct':                   store_pct,
+        'cp_pct':                      cp_pct,
+        'new_orders_count':            new_orders_count,
+        'completed_orders_count':      completed_orders_count,
+        'processing_orders_count':     processing_orders_count,
         # payment overview
-        'paid_orders_count':        paid_orders_count,
-        'advance_orders_count':     advance_orders_count,
-        'pending_payment_count':    pending_payment_count,
-        'paid_revenue':             paid_revenue,
-        'advance_revenue':          advance_revenue,
-        'pending_revenue':          pending_revenue,
-        'paid_pct':                 paid_pct,
-        'advance_pct':              advance_pct,
-        'pending_pct':              pending_pct,
+        'paid_orders_count':           paid_orders_count,
+        'advance_orders_count':        advance_orders_count,
+        'pending_payment_count':       pending_payment_count,
+        'paid_revenue':                paid_revenue,
+        'advance_revenue':             advance_revenue,
+        'pending_revenue':             pending_revenue,
+        'paid_pct':                    paid_pct,
+        'advance_pct':                 advance_pct,
+        'pending_pct':                 pending_pct,
         # customers & collection points
-        'total_customers':          total_customers,
-        'active_pc':                active_pc,
-        'total_kiosks':             total_kiosks,
-        'active_kiosks':            active_kiosks,
+        'total_customers':             total_customers,
+        'active_pc':                   active_pc,
+        'total_collection_points':     total_collection_points,
+        'active_collection_points':    active_collection_points,
         # chart
-        'chart_dates_json':         chart_dates_json,
-        'chart_totals_json':        chart_totals_json,
+        'chart_dates_json':            chart_dates_json,
+        'chart_totals_json':           chart_totals_json,
         # recent orders
-        'latest_transactions':      latest_transactions,
+        'latest_transactions':         latest_transactions,
     }
 
     return render(request, 'store/store_home.html', context)
-
 
 @store_login_required
 def store_analytics(request):
@@ -231,7 +234,7 @@ def store_analytics(request):
     elif current_period == 'last_year':
         start_date = today - timedelta(days=365)
         chart_days = 365
-    else:  # last_week default
+    else:
         current_period = 'last_week'
         start_date = today - timedelta(days=7)
         chart_days = 7
@@ -243,15 +246,15 @@ def store_analytics(request):
     )
 
     # ── KPI totals ────────────────────────────────────────────────────────
-    total_earnings     = orders_qs.aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
-    total_orders_count = orders_qs.count()
-    store_orders_count = orders_qs.filter(order_type='store').count()
-    kiosk_orders_count = orders_qs.filter(order_type='kiosk').count()
+    total_earnings      = orders_qs.aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
+    total_orders_count  = orders_qs.count()
+    store_orders_count  = orders_qs.filter(collection_point__isnull=True).count()
+    cp_orders_count     = orders_qs.filter(collection_point__isnull=False).count()
 
     # ── Order status counts ───────────────────────────────────────────────
     pending_count    = orders_qs.filter(order_status='Pending').count()
     processing_count = orders_qs.filter(order_status='Processing').count()
-    ready_count      = orders_qs.filter(order_status='Ready').count()
+    shipped_count      = orders_qs.filter(order_status='Shipped').count()
     delivered_count  = orders_qs.filter(order_status='Delivered').count()
     cancelled_count  = orders_qs.filter(order_status='Cancelled').count()
 
@@ -264,8 +267,8 @@ def store_analytics(request):
         t=Sum('total_amount'))['t'] or Decimal('0')
 
     # ── Delivery type ─────────────────────────────────────────────────────
-    store_pickup_count   = orders_qs.filter(delivery_type='store').count()
-    home_delivery_count  = orders_qs.filter(delivery_type='home').count()
+    store_pickup_count  = orders_qs.filter(delivery_type='store').count()
+    home_delivery_count = orders_qs.filter(delivery_type='home').count()
 
     # ── Top customers ─────────────────────────────────────────────────────
     top_customers = (
@@ -275,7 +278,7 @@ def store_analytics(request):
         .order_by('-total_spent')[:5]
     )
 
-    # ── Top services (by order item count) ───────────────────────────────
+    # ── Top services ─────────────────────────────────────────────────────
     top_services = (
         ServiceOrderItem_db.objects
         .filter(order__store=store, order__created_at__date__gte=start_date)
@@ -284,13 +287,12 @@ def store_analytics(request):
         .order_by('-order_count')[:5]
     )
 
-    # ── Chart data — one point per day ───────────────────────────────────
-    chart_dates  = []
-    chart_totals = []
-    order_data   = []
+    # ── Chart data ───────────────────────────────────────────────────────
+    chart_dates   = []
+    chart_totals  = []
+    order_data    = []
     customer_data = []
 
-    # For long ranges, group by week to keep chart readable
     if chart_days <= 30:
         step = 1
         fmt  = '%d %b'
@@ -324,59 +326,55 @@ def store_analytics(request):
         d += timedelta(days=step)
 
     # ── JSON for charts ───────────────────────────────────────────────────
-    chart_dates_json  = json.dumps(chart_dates)
-    chart_totals_json = json.dumps(chart_totals)
-    order_data_json   = json.dumps(order_data)
-    customer_data_json = json.dumps(customer_data)
-
-    status_labels_json = json.dumps(['Pending', 'Processing', 'Ready', 'Delivered', 'Cancelled'])
-    status_values_json = json.dumps([pending_count, processing_count, ready_count, delivered_count, cancelled_count])
-
-    service_labels_json = json.dumps([s['service__service_name'].capitalize() for s in top_services])
-    service_values_json = json.dumps([s['order_count'] for s in top_services])
-
+    chart_dates_json       = json.dumps(chart_dates)
+    chart_totals_json      = json.dumps(chart_totals)
+    order_data_json        = json.dumps(order_data)
+    customer_data_json     = json.dumps(customer_data)
+    status_labels_json     = json.dumps(['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'])
+    status_values_json     = json.dumps([pending_count, processing_count, shipped_count, delivered_count, cancelled_count])
+    service_labels_json    = json.dumps([s['service__service_name'].capitalize() for s in top_services])
+    service_values_json    = json.dumps([s['order_count'] for s in top_services])
     top_customer_labels_json = json.dumps([c['customer__customer_name'] for c in top_customers])
     top_customer_values_json = json.dumps([float(c['total_spent']) for c in top_customers])
 
     context = {
-        'store':                    store,
-        'current_period':           current_period,
+        'store':                     store,
+        'current_period':            current_period,
         # KPIs
-        'total_earnings':           total_earnings,
-        'total_orders_count':       total_orders_count,
-        'store_orders_count':       store_orders_count,
-        'kiosk_orders_count':       kiosk_orders_count,
+        'total_earnings':            total_earnings,
+        'total_orders_count':        total_orders_count,
+        'store_orders_count':        store_orders_count,
+        'cp_orders_count':           cp_orders_count,
         # Order status
-        'pending_count':            pending_count,
-        'processing_count':         processing_count,
-        'ready_count':              ready_count,
-        'delivered_count':          delivered_count,
-        'cancelled_count':          cancelled_count,
+        'pending_count':             pending_count,
+        'processing_count':          processing_count,
+        'shipped_count':             shipped_count,
+        'delivered_count':           delivered_count,
+        'cancelled_count':           cancelled_count,
         # Payment
-        'paid_revenue':             paid_revenue,
-        'advance_revenue':          advance_revenue,
-        'pending_revenue':          pending_revenue,
+        'paid_revenue':              paid_revenue,
+        'advance_revenue':           advance_revenue,
+        'pending_revenue':           pending_revenue,
         # Delivery
-        'store_pickup_count':       store_pickup_count,
-        'home_delivery_count':      home_delivery_count,
+        'store_pickup_count':        store_pickup_count,
+        'home_delivery_count':       home_delivery_count,
         # Top lists
-        'top_customers':            top_customers,
-        'top_services':             top_services,
+        'top_customers':             top_customers,
+        'top_services':              top_services,
         # Chart JSON
-        'chart_dates_json':         chart_dates_json,
-        'chart_totals_json':        chart_totals_json,
-        'order_data_json':          order_data_json,
-        'customer_data_json':       customer_data_json,
-        'status_labels_json':       status_labels_json,
-        'status_values_json':       status_values_json,
-        'service_labels_json':      service_labels_json,
-        'service_values_json':      service_values_json,
-        'top_customer_labels_json': top_customer_labels_json,
-        'top_customer_values_json': top_customer_values_json,
+        'chart_dates_json':          chart_dates_json,
+        'chart_totals_json':         chart_totals_json,
+        'order_data_json':           order_data_json,
+        'customer_data_json':        customer_data_json,
+        'status_labels_json':        status_labels_json,
+        'status_values_json':        status_values_json,
+        'service_labels_json':       service_labels_json,
+        'service_values_json':       service_values_json,
+        'top_customer_labels_json':  top_customer_labels_json,
+        'top_customer_values_json':  top_customer_values_json,
     }
 
     return render(request, 'store/store_analytics.html', context)
-
 
 
 @store_login_required
@@ -632,7 +630,7 @@ def store_update_order_status(request, order_id):
         store    = Store_db.objects.get(id=store_id)
         order    = ServiceOrder_db.objects.get(order_id=order_id, store=store)
         new_status = request.POST.get("status")
-        valid = ["Pending", "Processing", "Ready", "Delivered", "Cancelled"]
+        valid = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"]
         if new_status in valid:
             order.order_status = new_status
             order.save()
@@ -726,8 +724,8 @@ def store_edit_order(request, order_id):
                 if f.size > 10 * 1024 * 1024:
                     errors.append(f'Image "{f.name}" exceeds the 10 MB limit.')
             elif f.content_type in allowed_video_types:
-                if f.size > 100 * 1024 * 1024:
-                    errors.append(f'Video "{f.name}" exceeds the 100 MB limit.')
+                if f.size > 25 * 1024 * 1024:
+                    errors.append(f'Video "{f.name}" exceeds the 25 MB limit.')
             else:
                 errors.append(f'"{f.name}" is not a supported file type.')
 
@@ -1419,8 +1417,8 @@ def store_order_form(request):
                 if f.size > 10 * 1024 * 1024:
                     errors.append(f'Image "{f.name}" exceeds 10 MB limit.')
             elif f.content_type in allowed_video_types:
-                if f.size > 100 * 1024 * 1024:
-                    errors.append(f'Video "{f.name}" exceeds 100 MB limit.')
+                if f.size > 25 * 1024 * 1024:
+                    errors.append(f'Video "{f.name}" exceeds the 25 MB limit.')
             else:
                 errors.append(f'"{f.name}" is not a supported file type.')
 
@@ -1628,3 +1626,288 @@ def reset_scanner(request, order_id):
         messages.warning(request, 'No active scanner tag linked to this order.')
 
     return redirect('store_order_detail', order_id=order_id)
+
+@store_login_required
+def store_cp_orders(request):
+    from django.db.models import Q, Sum
+    from django.core.paginator import Paginator
+
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+
+    active_status = request.GET.get('status', 'all')
+    query         = request.GET.get('q', '').strip()
+    from_date     = request.GET.get('from_date', '')
+    to_date       = request.GET.get('to_date', '')
+    cp_id         = request.GET.get('cp', '').strip()
+
+    orders = (
+        ServiceOrder_db.objects
+        .filter(store=store, collection_point__isnull=False)
+        .select_related('customer', 'service', 'collection_point')
+        .prefetch_related('items__service')
+        .order_by('-created_at')
+    )
+
+    if active_status != 'all':
+        orders = orders.filter(order_status=active_status)
+    if query:
+        orders = orders.filter(
+            Q(order_id__icontains=query) |
+            Q(customer__customer_name__icontains=query) |
+            Q(customer__phone__icontains=query)
+        )
+    if from_date:
+        orders = orders.filter(created_at__date__gte=from_date)
+    if to_date:
+        orders = orders.filter(created_at__date__lte=to_date)
+    if cp_id:
+        orders = orders.filter(collection_point__id=cp_id)
+
+    base_qs         = ServiceOrder_db.objects.filter(store=store, collection_point__isnull=False)
+    total_revenue   = base_qs.aggregate(total=Sum('total_amount'))['total'] or 0
+    total_orders    = base_qs.count()
+    pending_count   = base_qs.filter(order_status='Pending').count()
+    delivered_count = base_qs.filter(order_status='Delivered').count()
+
+    collection_points = CollectionPoint_db.objects.filter(store=store, is_active=True)
+
+    paginator   = Paginator(orders, 15)
+    page_number = request.GET.get('page')
+    orders      = paginator.get_page(page_number)
+
+    return render(request, 'store/store_cp_orders.html', {
+        'orders':            orders,
+        'active_status':     active_status,
+        'query':             query,
+        'from_date':         from_date,
+        'to_date':           to_date,
+        'cp_id':             cp_id,
+        'total_revenue':     total_revenue,
+        'total_orders':      total_orders,
+        'pending_count':     pending_count,
+        'delivered_count':   delivered_count,
+        'collection_points': collection_points,
+    })
+
+
+# ─────────────────────────────────────────────
+# LIST  — /store/reviews/
+# ─────────────────────────────────────────────
+@store_login_required
+def store_reviews(request):
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+
+    tab           = request.GET.get('tab', 'active')
+    search        = request.GET.get('search', '').strip()
+    rating_filter = request.GET.get('rating', '').strip()
+
+    # Base: only reviews belonging to orders in this store
+    base_qs = ServiceOrderReview_db.objects.filter(
+        order__store=store
+    ).select_related('customer', 'order', 'order_item__service')
+
+    # ── Tab filter ────────────────────────────────────────────────────────
+    if tab == 'hidden':
+        qs = base_qs.filter(status='hidden')
+    else:
+        tab = 'active'
+        qs  = base_qs.filter(status='active')
+
+    # ── Search ────────────────────────────────────────────────────────────
+    if search:
+        qs = qs.filter(
+            Q(customer__customer_name__icontains=search) |
+            Q(order__order_id__icontains=search)         |
+            Q(order__product_type__icontains=search)     |
+            Q(review_text__icontains=search)
+        )
+
+    # ── Rating filter ─────────────────────────────────────────────────────
+    if rating_filter == '3below':
+        qs = qs.filter(rating__lte=3)
+    elif rating_filter and rating_filter.isdigit():
+        qs = qs.filter(rating=int(rating_filter))
+
+    qs = qs.order_by('-created_at')
+
+    # ── KPI stats (from ALL store reviews, not filtered) ──────────────────
+    all_qs          = base_qs
+    total_reviews   = all_qs.count()
+    avg_rating      = all_qs.aggregate(a=Avg('rating'))['a'] or 0
+    avg_rating      = round(avg_rating, 1)
+    five_star       = all_qs.filter(rating=5).count()
+    hidden_count    = all_qs.filter(status='hidden').count()
+    published_count = all_qs.filter(status='active').count()
+
+    # ── Star counts passed as individual vars — avoids needing get_item ───
+    star5 = all_qs.filter(rating=5).count()
+    star4 = all_qs.filter(rating=4).count()
+    star3 = all_qs.filter(rating=3).count()
+    star2 = all_qs.filter(rating=2).count()
+    star1 = all_qs.filter(rating=1).count()
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator = Paginator(qs, 15)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
+    return render(request, 'store/store_reviews.html', {
+        'reviews':         page_obj,
+        'page_obj':        page_obj,
+        'tab':             tab,
+        'search':          search,
+        'rating_filter':   rating_filter,
+        # KPIs
+        'total_reviews':   total_reviews,
+        'avg_rating':      avg_rating,
+        'five_star':       five_star,
+        'hidden_count':    hidden_count,
+        'published_count': published_count,
+        # Star counts individually
+        'star5': star5,
+        'star4': star4,
+        'star3': star3,
+        'star2': star2,
+        'star1': star1,
+    })
+
+
+# ─────────────────────────────────────────────
+# DETAIL  — /store/reviews/<id>/
+# ─────────────────────────────────────────────
+@store_login_required
+def store_review_detail(request, review_id):
+    store_id = request.session.get('store_id')
+    store    = Store_db.objects.get(id=store_id)
+
+    review = get_object_or_404(
+        ServiceOrderReview_db.objects.select_related(
+            'customer', 'order', 'order_item__service',
+            'order_item__service__category'
+        ),
+        id=review_id,
+        order__store=store
+    )
+
+    other_reviews = ServiceOrderReview_db.objects.filter(
+        customer=review.customer,
+        order__store=store,
+    ).exclude(id=review.id).select_related(
+        'order', 'order_item__service'
+    ).order_by('-created_at')
+
+    all_orders = ServiceOrder_db.objects.filter(
+        customer=review.customer,
+        store=store,
+    ).order_by('-created_at')
+
+    return render(request, 'store/store_review_detail.html', {
+        'review':        review,
+        'other_reviews': other_reviews,
+        'all_orders':    all_orders,
+    })
+
+
+def store_service_report(request):
+    from app.models import ServiceOrderItem_db, Category_db, Store_db
+    from decimal import Decimal
+
+    store_id = request.session.get('store_id')
+    if not store_id:
+        return redirect('store_login')
+    store = get_object_or_404(Store_db, id=store_id)
+
+    # ── GET params ────────────────────────────────────────────────────────
+    sort_by         = request.GET.get('sort_by',   'revenue').strip()
+    search          = request.GET.get('search',    '').strip()
+    category_filter = request.GET.get('category',  '').strip()
+    start_date      = request.GET.get('start_date','').strip()
+    end_date        = request.GET.get('end_date',  '').strip()
+
+    # ── Base queryset: items belonging to this store ──────────────────────
+    items_qs = ServiceOrderItem_db.objects.filter(
+        order__store=store,
+        service__isnull=False,
+    )
+
+    # ── Date filtering ────────────────────────────────────────────────────
+    if start_date:
+        items_qs = items_qs.filter(order__created_at__date__gte=start_date)
+    if end_date:
+        items_qs = items_qs.filter(order__created_at__date__lte=end_date)
+
+    # ── Category filter ───────────────────────────────────────────────────
+    if category_filter:
+        items_qs = items_qs.filter(service__category__id=category_filter)
+
+    # ── Search ────────────────────────────────────────────────────────────
+    if search:
+        items_qs = items_qs.filter(
+            Q(service__service_name__icontains=search) |
+            Q(service__category__category_name__icontains=search)
+        )
+
+    # ── Aggregate by service ──────────────────────────────────────────────
+    services_qs = (
+        items_qs
+        .values(
+            'service__id',
+            'service__service_name',
+            'service__category__category_name',
+        )
+        .annotate(
+            total_orders  = Count('order', distinct=True),
+            total_qty     = Count('id'),
+            total_revenue = Sum('price'),
+            avg_price     = Avg('price'),
+        )
+    )
+
+    # ── Sort ──────────────────────────────────────────────────────────────
+    sort_map = {
+        'revenue':   '-total_revenue',
+        'orders':    '-total_orders',
+        'avg_price': '-avg_price',
+    }
+    services_qs = services_qs.order_by(sort_map.get(sort_by, '-total_revenue'))
+
+    services = list(services_qs)
+
+    # ── Revenue % for progress bar ────────────────────────────────────────
+    max_rev = max((s['total_revenue'] or 0 for s in services), default=1)
+    for s in services:
+        rev = s['total_revenue'] or Decimal('0')
+        s['revenue_pct'] = float(rev / max_rev * 100) if max_rev else 0
+
+    # ── KPIs ──────────────────────────────────────────────────────────────
+    total_revenue = sum(s['total_revenue'] or 0 for s in services)
+    total_orders  = sum(s['total_orders']       for s in services)
+    num_services  = len(services)
+
+    avg_revenue_per_service = (total_revenue / num_services) if num_services else Decimal('0')
+
+    top = services[0] if services else None
+    top_service_name    = top['service__service_name'].capitalize() if top else '—'
+    top_service_revenue = top['total_revenue'] or 0                 if top else 0
+
+    kpis = {
+        'total_revenue':           total_revenue,
+        'total_orders':            total_orders,
+        'avg_revenue_per_service': avg_revenue_per_service,
+        'top_service_name':        top_service_name,
+        'top_service_revenue':     top_service_revenue,
+    }
+
+    categories = Category_db.objects.filter(status='active').order_by('category_name')
+
+    return render(request, 'store/store_service_report.html', {
+        'services':        services,
+        'kpis':            kpis,
+        'categories':      categories,
+        'sort_by':         sort_by,
+        'search':          search,
+        'category_filter': category_filter,
+        'start_date':      start_date,
+        'end_date':        end_date,
+    })

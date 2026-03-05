@@ -96,23 +96,23 @@
                     <div class="row g-3">
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Full Name</label>
-                        <input type="text" name="full_name" class="form-control" value="{{ manager.full_name }}">
+                        <input type="text" name="full_name" class="form-control" value="{{ manager.full_name }}" required>
                       </div>
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Email</label>
-                        <input type="email" name="email" class="form-control" value="{{ manager.email }}">
+                        <input type="email" name="email" class="form-control" value="{{ manager.email }}" required>
                       </div>
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Phone</label>
-                        <input type="text" name="phone" class="form-control" value="{{ manager.phone }}">
+                        <input type="text" name="phone" class="form-control" value="{{ manager.phone }}" required>
                       </div>
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Date of Birth</label>
-                        <input type="date" name="date_of_birth" class="form-control" value="{{ manager.date_of_birth|date:'Y-m-d' }}">
+                        <input type="date" name="date_of_birth" class="form-control" value="{{ manager.date_of_birth|date:'Y-m-d' }}" required>
                       </div>
                       <div class="col-12">
                         <label class="fw-bold mb-2">Address</label>
-                        <textarea name="address" class="form-control" rows="2">{{ manager.address }}</textarea>
+                        <textarea name="address" class="form-control" rows="2" required>{{ manager.address }}</textarea>
                       </div>
                     </div>
                   </div>
@@ -161,11 +161,11 @@
             </div>
             <div class="col-md-6">
               <label class="form-label fw-bold">Date of Birth</label>
-              <input class="form-control" type="date" name="date_of_birth">
+              <input class="form-control" type="date" name="date_of_birth" required>
             </div>
             <div class="col-12">
               <label class="form-label fw-bold">Address</label>
-              <textarea class="form-control" name="address" rows="2" placeholder="Enter address"></textarea>
+              <textarea class="form-control" name="address" rows="2" placeholder="Enter address" required></textarea>
             </div>
           </div>
         </div>
@@ -274,6 +274,11 @@
       }, 3000);
     });
   });
+</script>
+
+<script>
+  var navLink = document.getElementById('nav2');
+  if (navLink) navLink.classList.add('active');
 </script>
 
 {% endblock %}

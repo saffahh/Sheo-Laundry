@@ -1,23 +1,174 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shoe Laundry | Fresh Kicks</title>
-    <style>
-        body { font-family: 'Segoe UI', sans-serif; text-align: center; background: #f4f4f4; padding: 50px; }
-        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: inline-block; }
-        h1 { color: #2c3e50; }
-        .btn { background: #27ae60; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAYVOR | Track Your Order</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="{% static 'admin/images/favicon-16x16.png' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --primary: #0ea5e9; --primary-hover: #0284c7; --dark: #0f172a; --accent: #06b6d4; --border: #e5e5e5; --text: var(--dark); --text-muted: #888888; --text-light: #bbbbbb; }
+    body { font-family: 'Inter', sans-serif; background: linear-gradient(to bottom right, rgba(14,165,233,0.08) 0%, #ffffff 35%, #ffffff 65%, rgba(6,182,212,0.06) 100%); min-height: 100vh; display: flex; flex-direction: column; color: var(--text); }
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 48px; background: rgba(255,255,255,0.85); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100; }
+    .nav-logo img { height: 40px; width: auto; object-fit: contain; }
+    .nav-links { display: flex; align-items: center; gap: 32px; list-style: none; margin-left: auto; }
+    .nav-links a { text-decoration: none; font-size: 13px; font-weight: 500; color: var(--text-muted); transition: color 0.2s; }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); }
+    .hamburger { display: none; flex-direction: column; justify-content: center; gap: 5px; cursor: pointer; padding: 4px; background: none; border: none; z-index: 200; position: relative; }
+    .hamburger span { display: block; width: 22px; height: 2px; background: var(--text); border-radius: 2px; transition: transform 0.3s, opacity 0.3s; }
+    .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .mobile-menu { display: none; position: absolute; top: calc(100% + 8px); right: 20px; width: 200px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.10); z-index: 150; flex-direction: column; overflow: hidden; }
+    .mobile-menu.open { display: flex; animation: dropDown 0.18s ease; }
+    @keyframes dropDown { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .mobile-menu a { text-decoration: none; font-size: 14px; font-weight: 500; color: var(--text-muted); padding: 14px 18px; border-bottom: 1px solid var(--border); transition: background 0.15s, color 0.15s; }
+    .mobile-menu a:last-child { border-bottom: none; }
+    .mobile-menu a:hover { background: #fafafa; color: var(--text); }
+    .mobile-menu a.active { color: var(--primary); font-weight: 600; }
+    .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 24px 60px; text-align: center; }
+    .live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--primary); margin-bottom: 24px; }
+    .live-badge::before { content: ''; width: 6px; height: 6px; background: var(--primary); border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.4); } }
+    .hero h1 { font-size: clamp(48px, 8vw, 80px); font-weight: 800; line-height: 1.0; letter-spacing: -0.03em; color: var(--dark); margin-bottom: 4px; }
+    .hero h1 .accent { color: var(--primary); display: block; }
+    .hero-sub { font-size: 15px; color: var(--text-muted); max-width: 380px; line-height: 1.6; margin: 20px auto 40px; }
+    .form-card-wrap { width: 100%; max-width: 580px; border-radius: 13px; padding: 2px; background: linear-gradient(to bottom right, var(--primary), #f0f0f0 45%, #f0f0f0 55%, var(--accent)); box-shadow: 0 4px 6px rgba(0,0,0,0.04), 0 20px 48px rgba(0,0,0,0.07); }
+    .form-card { width: 100%; background: #fff; border-radius: 11px; padding: 32px; }
+    .field { margin-bottom: 20px; text-align: left; }
+    .field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); margin-bottom: 8px; }
+    .input-wrap { position: relative; }
+    .input-wrap .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-light); font-size: 15px; pointer-events: none; display: flex; align-items: center; }
+    .field input { width: 100%; background: #fafafa; border: 1px solid var(--border); border-radius: 8px; padding: 13px 14px 13px 40px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text); transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; -webkit-appearance: none; }
+    .field input::placeholder { color: var(--text-light); }
+    .field input:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(14,165,233,0.08); }
+    .msg { padding: 11px 14px; border-radius: 8px; font-size: 13px; text-align: center; margin-bottom: 18px; }
+    .msg-error { background: rgba(14,165,233,0.05); border: 1px solid #fcc; color: var(--primary); }
+    .btn-submit { width: 100%; padding: 15px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: background 0.2s, transform 0.15s, box-shadow 0.2s; margin-top: 4px; }
+    .btn-submit:hover { background: var(--primary-hover); box-shadow: 0 4px 20px rgba(14,165,233,0.3); }
+    .btn-submit:active { transform: scale(0.99); }
+    .secure-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; color: var(--text-light); margin-top: 14px; }
+    .stats { padding: 0 24px 52px; display: flex; justify-content: center; }
+    .stats-inner { width: 100%; max-width: 760px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
+    .stat-item { border: 1px solid var(--border); border-radius: 12px; padding: 16px 8px; background: #fff; display: flex; flex-direction: column; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); aspect-ratio: 1/1; justify-content: center; }
+    .stat-icon { font-size: 22px; margin-bottom: 8px; color: var(--primary); line-height: 1; }
+    .stat-value { font-size: 22px; font-weight: 800; color: var(--dark); letter-spacing: -0.02em; line-height: 1; }
+    .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+    footer { background: transparent; padding: 20px 48px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+    footer a { color: var(--text-muted); text-decoration: none; font-size: 12px; }
+    footer a:hover { color: var(--text); }
+    .footer-links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; justify-content: center; }
+    @media (max-width: 768px) { nav { padding: 16px 20px; } .nav-links { display: none; } .hamburger { display: flex; } .hero { padding: 60px 20px 48px; } .stats-inner { grid-template-columns: repeat(2, 1fr); } footer { flex-direction: column; gap: 8px; text-align: center; padding: 20px; } }
+    @media (max-width: 480px) { .form-card { padding: 24px 20px; } }
+  </style>
 </head>
 <body>
-    <div class="card">
-        <h1>👟 Shoe Laundry Service</h1>
-        <p>Give your favorite sneakers a second life.</p>
-        <hr>
-        <p>Current Status: <strong>Open for Orders</strong></p>
-        <a href="#" class="btn">Book a Wash</a>
+  <nav>
+    <div class="nav-logo"><img src="{% static 'admin/images/logo.png' %}" alt="TAYVOR" /></div>
+    <ul class="nav-links">
+      <li><a href="{% url 'index' %}" class="active">Track Order</a></li>
+      <li><a href="{% url 'support' %}">Support</a></li>
+      <li><a href="{% url 'about_us' %}">About</a></li>
+      <li><a href="{% url 'contact_us' %}">Contact Us</a></li>
+    </ul>
+    <div style="position:relative;">
+      <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="mobile-menu" id="mobileMenu">
+        <a href="{% url 'index' %}" class="active" onclick="closeMenu()">Track Order</a>
+        <a href="{% url 'support' %}" onclick="closeMenu()">Support</a>
+        <a href="{% url 'about_us' %}" onclick="closeMenu()">About</a>
+        <a href="{% url 'contact_us' %}" onclick="closeMenu()">Contact Us</a>
+      </div>
     </div>
+  </nav>
+
+  <section class="hero">
+    <div class="live-badge">Live Order Tracking</div>
+    <h1>Track Your<span class="accent">Order</span></h1>
+    <p class="hero-sub">Enter your Order ID and registered Mobile Number to see the real-time cleaning status of your shoes.</p>
+
+    <div class="form-card-wrap">
+      <div class="form-card">
+        <form method="POST" action="{% url 'index' %}">
+          {% csrf_token %}
+          <div class="field">
+            <label for="order_id">Order ID</label>
+            <div class="input-wrap">
+              <span class="icon"><i class="bi bi-box-seam-fill"></i></span>
+              <input id="order_id" type="text" name="order_id" value="{{ order_id|default:'' }}" placeholder="e.g. ORD00012" autocomplete="off" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="phone">Mobile Number</label>
+            <div class="input-wrap">
+              <span class="icon"><i class="bi bi-phone-fill"></i></span>
+              <input id="phone" type="tel" name="phone" value="{{ phone|default:'' }}" placeholder="e.g. 9876543210" maxlength="15" autocomplete="tel" />
+            </div>
+          </div>
+          {% if error %}<div class="msg msg-error">{{ error }}</div>{% endif %}
+          <button type="submit" class="btn-submit">Track Order &nbsp;<i class="bi bi-arrow-right"></i></button>
+        </form>
+        <div class="secure-note"><i class="bi bi-shield-lock-fill"></i> Your information is secure and private</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stats-inner">
+      <div class="stat-item">
+        <div class="stat-icon"><i class="bi bi-bag-check-fill"></i></div>
+        <div class="stat-value">{{ stats.total_orders }}</div>
+        <div class="stat-label">Orders Placed</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+        <div class="stat-value">{{ stats.on_time_pct }}</div>
+        <div class="stat-label">On-Time Delivery</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon"><i class="bi bi-emoji-smile-fill"></i></div>
+        <div class="stat-value">{{ stats.happy_customers }}</div>
+        <div class="stat-label">Happy Customers</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon"><i class="bi bi-patch-check-fill"></i></div>
+        <div class="stat-value">{{ stats.total_services }}</div>
+        <div class="stat-label">Services Delivered</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>&copy; 2026 TAYVOR. All rights reserved.</span>
+    <div class="footer-links">
+      <a href="{% url 'terms_and_conditions' %}">Terms &amp; Conditions</a>
+      <a href="{% url 'privacy_policy' %}">Privacy Policy</a>
+      <a href="{% url 'shipping_policy' %}">Shipping Policy</a>
+      <a href="{% url 'return_refund_policy' %}">Refund Policy</a>
+    </div>
+    <span>Fresh Shoes. Every Time.</span>
+  </footer>
+
+  <script>
+    const hamburger = document.getElementById('hamburger');
+    const mobileMenu = document.getElementById('mobileMenu');
+    hamburger.addEventListener('click', () => {
+      const isOpen = mobileMenu.classList.toggle('open');
+      hamburger.classList.toggle('open', isOpen);
+      hamburger.setAttribute('aria-expanded', isOpen);
+    });
+    function closeMenu() {
+      mobileMenu.classList.remove('open');
+      hamburger.classList.remove('open');
+      hamburger.setAttribute('aria-expanded', 'false');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+    document.addEventListener('click', e => { if (!hamburger.contains(e.target) && !mobileMenu.contains(e.target)) closeMenu(); });
+  </script>
 </body>
 </html>

@@ -1,0 +1,725 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAYVOR | Order {{ order.order_id }}</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="{% static 'admin/images/favicon-16x16.png' %}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(to bottom right, rgba(14,165,233,0.08) 0%, #ffffff 35%, #ffffff 65%, rgba(6,182,212,0.06) 100%);
+      min-height: 100vh;
+    }
+    .step-line { flex: 1; height: 2px; background: #e5e7eb; margin-top: 13px; }
+    .step-line.done { background: #0ea5e9; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinning { animation: spin 0.8s linear infinite; }
+
+    /* ── NAVBAR ── */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 48px; background: transparent;
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(14,165,233,0.1);
+    }
+    .nav-logo img { height: 40px; width: auto; object-fit: contain; }
+    .nav-links { display: flex; align-items: center; gap: 32px; list-style: none; }
+    .nav-links a { text-decoration: none; font-size: 13px; font-weight: 500; color: #888; transition: color 0.2s; }
+    .nav-links a:hover { color: #111; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: transparent; padding: 20px 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: #888; margin-top: 40px; flex-wrap: wrap; gap: 12px;
+      border-top: 1px solid #e5e5e5;
+    }
+    footer a { color: #888; text-decoration: none; font-size: 12px; }
+    footer a:hover { color: #111; }
+    .footer-links { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+
+    /* ── STARS ── */
+    .star-btn {
+      cursor: pointer;
+      transition: transform 0.15s, color 0.15s;
+      line-height: 1;
+      display: inline-block;
+      user-select: none;
+    }
+    .star-btn:hover { transform: scale(1.25); }
+    .star-btn.active { color: #fbbf24; }
+
+    /* ── REVIEW CARD HOVER ── */
+    .review-item {
+      transition: box-shadow 0.2s;
+    }
+    .review-item:hover {
+      box-shadow: 0 4px 16px rgba(14,165,233,0.08);
+    }
+
+    /* ── TEXTAREA FOCUS ── */
+    .review-textarea:focus {
+      outline: none;
+      border-color: #0ea5e9;
+      box-shadow: 0 0 0 3px rgba(14,165,233,0.12);
+    }
+
+    @media (max-width: 768px) {
+      nav { padding: 16px 20px; }
+      .nav-links { gap: 16px; }
+      footer { flex-direction: column; text-align: center; padding: 20px; }
+    }
+    @media (max-width: 480px) { .nav-links { display: none; } }
+  </style>
+</head>
+<body class="text-gray-900">
+
+  <!-- NAVBAR -->
+  <nav>
+    <div class="nav-logo"><img src="{% static 'admin/images/logo.png' %}" alt="TAYVOR" /></div>
+    <ul class="nav-links">
+      <li><a href="{% url 'index' %}">Track Order</a></li>
+      <li><a href="{% url 'support' %}">Support</a></li>
+      <li><a href="{% url 'about_us' %}">About</a></li>
+      <li><a href="{% url 'contact_us' %}">Contact Us</a></li>
+    </ul>
+  </nav>
+
+  <main class="max-w-4xl mx-auto px-4 py-8 pb-24">
+
+    <!-- Success / Error banners -->
+    {% if payment_success %}
+    <div class="mb-6 flex items-center gap-3 px-5 py-4 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm font-medium">
+      <span>✓</span><span>{{ payment_success }}</span>
+    </div>
+    {% endif %}
+    {% if payment_error %}
+    <div class="mb-6 flex items-center gap-3 px-5 py-4 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm font-medium">
+      <span>!</span><span>{{ payment_error }}</span>
+    </div>
+    {% endif %}
+
+    <!-- ── ORDER HEADER ── -->
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">Order Reference</p>
+          <h2 class="text-2xl font-bold tracking-tight">{{ order.order_id }}</h2>
+          <p class="text-sm text-gray-400 mt-1">Placed on {{ order.created_at|date:"d M Y, h:i A" }}</p>
+          {% if order.collection_point %}
+          <p class="text-xs text-gray-400 mt-1">
+            Via <span class="font-medium text-gray-600">{{ order.collection_point.collection_point_name }}</span>
+          </p>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="px-3 py-1.5 rounded-full text-xs font-semibold
+            {% if order.order_status == 'Delivered' %}bg-green-100 text-green-700
+            {% elif order.order_status == 'Shipped' %}bg-cyan-100 text-cyan-700
+            {% elif order.order_status == 'Processing' %}bg-amber-100 text-amber-700
+            {% elif order.order_status == 'Cancelled' %}bg-red-100 text-red-600
+            {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+            {{ order.order_status }}
+          </span>
+          <span class="px-3 py-1.5 rounded-full text-xs font-semibold
+            {% if order.payment_status == 'Paid' %}bg-green-100 text-green-700
+            {% elif order.payment_status == 'Advance' %}bg-amber-100 text-amber-700
+            {% elif order.payment_status == 'Failed' %}bg-red-100 text-red-600
+            {% else %}bg-orange-100 text-orange-700{% endif %}">
+            {{ order.payment_status }}
+          </span>
+          <span class="px-3 py-1.5 rounded-full text-xs font-semibold
+            {% if order.delivery_type == 'home' %}bg-purple-100 text-purple-700
+            {% else %}bg-gray-100 text-gray-600{% endif %}">
+            {% if order.delivery_type == 'home' %}🏠 Home Delivery{% else %}🏪 Store Pickup{% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PROGRESS TRACKER ── -->
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
+      <p class="text-xs text-gray-400 uppercase tracking-widest mb-6">Order Progress</p>
+      <div class="flex items-start">
+        {% for step in steps %}
+        <div class="flex flex-col items-center">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2
+            {% if step.state == 'done' %}bg-cyan-500 border-cyan-500 text-white
+            {% elif step.state == 'active' %}bg-cyan-500 border-cyan-500 text-white ring-4 ring-cyan-100
+            {% elif step.state == 'cancelled' %}bg-red-50 border-red-400 text-red-500
+            {% else %}bg-white border-gray-200 text-gray-400{% endif %}">
+            {% if step.state == 'done' %}✓{% elif step.state == 'cancelled' %}✕{% else %}{{ forloop.counter }}{% endif %}
+          </div>
+          <p class="text-center mt-2 text-xs font-medium leading-tight
+            {% if step.state == 'active' %}text-cyan-700
+            {% elif step.state == 'done' %}text-gray-700
+            {% elif step.state == 'cancelled' %}text-red-500
+            {% else %}text-gray-400{% endif %}">
+            {{ step.label }}
+          </p>
+        </div>
+        {% if not forloop.last %}
+        <div class="step-line mx-2 {% if step.state == 'done' %}done{% endif %}"></div>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ── REVIEW SECTION (only when Delivered) ── -->
+    {% if order.order_status == 'Delivered' %}
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
+
+      <!-- Header -->
+      <div class="flex items-center gap-3 mb-1">
+        <div class="w-8 h-8 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-base">⭐</div>
+        <p class="text-xs text-gray-400 uppercase tracking-widest">Share Your Experience</p>
+      </div>
+      <h3 class="text-base font-semibold text-gray-800 mb-1 mt-1">Rate Your Services</h3>
+      <p class="text-xs text-gray-400 mb-5">Your feedback helps us improve and helps other customers.</p>
+
+      {% for item in items %}
+      <div class="review-item border border-gray-100 rounded-xl p-5 mb-4 last:mb-0 bg-gray-50/40">
+
+        <!-- Service name + reviewed badge -->
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+          <div>
+            <p class="text-sm font-semibold text-gray-800">{{ item.service_name }}</p>
+            <p class="text-xs text-gray-400 mt-0.5">{{ item.category }}</p>
+          </div>
+          {% if item.existing_review %}
+          <span class="text-xs px-2.5 py-1 rounded-full bg-green-50 text-green-600 border border-green-200 font-semibold flex items-center gap-1">
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+            Reviewed
+          </span>
+          {% endif %}
+        </div>
+
+        <!-- Stars -->
+        <div class="mb-1">
+          <p class="text-xs text-gray-400 mb-2 font-medium">Your Rating</p>
+          <div class="flex gap-1 star-group" data-item="{{ item.id }}" id="stars_{{ item.id }}">
+            {% for i in "12345" %}
+            <button type="button"
+              class="star-btn text-4xl
+                {% if item.existing_review and forloop.counter <= item.existing_review.rating %}text-yellow-400 active{% else %}text-gray-200{% endif %}"
+              data-value="{{ forloop.counter }}"
+              onclick="setRating(this, {{ forloop.counter }}, '{{ item.id }}')">★</button>
+            {% endfor %}
+          </div>
+          <p class="text-xs text-gray-300 mt-1" id="ratingLabel_{{ item.id }}">
+            {% if item.existing_review %}
+              {% if item.existing_review.rating == 5 %}Excellent!
+              {% elif item.existing_review.rating == 4 %}Very Good
+              {% elif item.existing_review.rating == 3 %}Good
+              {% elif item.existing_review.rating == 2 %}Fair
+              {% else %}Poor{% endif %}
+            {% else %}Tap a star to rate{% endif %}
+          </p>
+        </div>
+
+        <!-- Review textarea -->
+        <div class="mt-4">
+          <p class="text-xs text-gray-400 mb-1.5 font-medium">Your Review <span class="text-gray-300 font-normal">(optional)</span></p>
+          <textarea
+            id="review_text_{{ item.id }}"
+            rows="3"
+            placeholder="Tell us about your experience with this service..."
+            class="review-textarea w-full text-sm border border-gray-200 rounded-xl px-4 py-3 resize-none text-gray-700 placeholder-gray-300 bg-white transition-all"
+          >{% if item.existing_review and item.existing_review.review_text %}{{ item.existing_review.review_text }}{% endif %}</textarea>
+        </div>
+
+        <!-- Footer: date + submit button -->
+        <div class="flex items-center justify-between mt-3 flex-wrap gap-2">
+          {% if item.existing_review %}
+          <p class="text-xs text-gray-400">
+            Last updated: <span class="text-gray-500 font-medium">{{ item.existing_review.updated_at|date:"d M Y" }}</span>
+          </p>
+          {% else %}
+          <p class="text-xs text-gray-400">Takes less than a minute.</p>
+          {% endif %}
+
+          <button
+            onclick="submitReview('{{ item.id }}', '{{ order.order_id }}')"
+            id="submitBtn_{{ item.id }}"
+            class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-white text-xs font-semibold active:scale-95 transition-all
+              {% if item.existing_review %}bg-gray-700 hover:bg-gray-900{% else %}bg-cyan-500 hover:bg-cyan-600{% endif %}">
+            {% if item.existing_review %}
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Update Review
+            {% else %}
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            Submit Review
+            {% endif %}
+          </button>
+        </div>
+
+        <!-- Feedback message -->
+        <div id="reviewMsg_{{ item.id }}" class="hidden mt-3 px-3 py-2 rounded-lg text-xs font-medium"></div>
+
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ── PRODUCT INFO ── -->
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
+      <p class="text-xs text-gray-400 uppercase tracking-widest mb-4">Product Information</p>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 text-sm">
+        <div>
+          <p class="text-xs text-gray-400 mb-0.5">Type</p>
+          <p class="font-medium">{{ order.product_type|default:"—" }}</p>
+        </div>
+        {% if order.product_brand %}
+        <div>
+          <p class="text-xs text-gray-400 mb-0.5">Brand</p>
+          <p class="font-medium">{{ order.product_brand }}</p>
+        </div>
+        {% endif %}
+        {% if order.product_model %}
+        <div>
+          <p class="text-xs text-gray-400 mb-0.5">Model</p>
+          <p class="font-medium">{{ order.product_model }}</p>
+        </div>
+        {% endif %}
+        {% if order.product_color %}
+        <div>
+          <p class="text-xs text-gray-400 mb-0.5">Color</p>
+          <p class="font-medium">{{ order.product_color }}</p>
+        </div>
+        {% endif %}
+        {% if order.product_condition %}
+        <div class="col-span-2 sm:col-span-3">
+          <p class="text-xs text-gray-400 mb-0.5">Condition Notes</p>
+          <p class="font-medium text-gray-700">{{ order.product_condition }}</p>
+        </div>
+        {% endif %}
+        {% if order.special_instructions %}
+        <div class="col-span-2 sm:col-span-3">
+          <p class="text-xs text-gray-400 mb-0.5">Special Instructions</p>
+          <p class="font-medium text-gray-700 bg-yellow-50 border border-yellow-100 rounded-lg px-3 py-2">{{ order.special_instructions }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ── PAYMENT + DELIVERY ── -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+
+      <div class="bg-white rounded-2xl border border-gray-200 p-6">
+        <p class="text-xs text-gray-400 uppercase tracking-widest mb-4">Payment Summary</p>
+        <div class="space-y-3">
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Services Total</span>
+            <span class="font-medium">₹{{ subtotal }}</span>
+          </div>
+          {% if order.delivery_charge > 0 %}
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Delivery Charge</span>
+            <span class="font-medium">₹{{ order.delivery_charge }}</span>
+          </div>
+          {% endif %}
+          <div class="border-t border-gray-100 pt-3 flex justify-between text-sm font-semibold">
+            <span class="text-gray-700">Grand Total</span>
+            <span>₹{{ order.grand_total }}</span>
+          </div>
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Amount Paid</span>
+            <span class="font-medium text-green-600">₹{{ order.amount_paid }}</span>
+          </div>
+          <div class="border-t border-gray-100 pt-3 flex justify-between text-sm font-bold">
+            <span>Balance Due</span>
+            <span class="{% if order.balance_due > 0 %}text-red-500{% else %}text-green-600{% endif %}">
+              ₹{{ order.balance_due }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-gray-200 p-6">
+        <p class="text-xs text-gray-400 uppercase tracking-widest mb-4">
+          {% if order.delivery_type == 'home' %}Delivery Details{% else %}Customer Details{% endif %}
+        </p>
+        <div class="space-y-3">
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Name</span>
+            <span class="font-medium">{{ customer.customer_name }}</span>
+          </div>
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Phone</span>
+            <span class="font-medium">{{ customer.phone }}</span>
+          </div>
+          {% if customer.email %}
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Email</span>
+            <span class="font-medium">{{ customer.email }}</span>
+          </div>
+          {% endif %}
+          {% if order.delivery_type == 'home' and order.delivery_city %}
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">City</span>
+            <span class="font-medium">{{ order.delivery_city }}</span>
+          </div>
+          {% endif %}
+          {% if order.delivery_type == 'home' and order.delivery_address %}
+          <div class="flex justify-between text-sm gap-4">
+            <span class="text-gray-500 shrink-0">Address</span>
+            <span class="font-medium text-right">{{ order.delivery_address }}</span>
+          </div>
+          {% endif %}
+          {% if order.pickup_date %}
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Pickup Date</span>
+            <span class="font-medium">{{ order.pickup_date|date:"d M Y" }}</span>
+          </div>
+          {% endif %}
+          {% if order.delivery_date %}
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-500">Expected Delivery</span>
+            <span class="font-medium">{{ order.delivery_date|date:"d M Y" }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SERVICES TABLE ── -->
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
+      <p class="text-xs text-gray-400 uppercase tracking-widest mb-4">Services Requested</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-xs text-gray-400 uppercase tracking-wider border-b border-gray-100">
+              <th class="text-left pb-3 font-medium">Service</th>
+              <th class="text-left pb-3 font-medium">Category</th>
+              <th class="text-center pb-3 font-medium">Qty</th>
+              <th class="text-right pb-3 font-medium">Price</th>
+              <th class="text-right pb-3 font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            {% for item in items %}
+            <tr>
+              <td class="py-3">
+                <p class="font-medium text-gray-900">{{ item.service_name }}</p>
+                {% if item.notes %}<p class="text-xs text-gray-400 mt-0.5">{{ item.notes }}</p>{% endif %}
+              </td>
+              <td class="py-3 text-gray-500">{{ item.category }}</td>
+              <td class="py-3 text-center text-gray-600">{{ item.quantity }}</td>
+              <td class="py-3 text-right text-gray-600">₹{{ item.price }}</td>
+              <td class="py-3 text-right font-semibold text-cyan-700">₹{{ item.total }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="py-8 text-center text-gray-400 text-xs">No service items found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-4 pt-4 border-t border-gray-100 flex flex-col items-end gap-2 text-sm">
+        <div class="flex justify-between w-full max-w-xs text-gray-500">
+          <span>Subtotal</span><span>₹{{ subtotal }}</span>
+        </div>
+        {% if order.delivery_charge > 0 %}
+        <div class="flex justify-between w-full max-w-xs text-gray-500">
+          <span>Delivery</span><span>₹{{ order.delivery_charge }}</span>
+        </div>
+        {% endif %}
+        <div class="flex justify-between w-full max-w-xs font-bold text-base pt-2 border-t border-gray-100">
+          <span>Grand Total</span><span class="text-cyan-700">₹{{ order.grand_total }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PAYMENT HISTORY ── -->
+    {% if transactions %}
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6">
+      <p class="text-xs text-gray-400 uppercase tracking-widest mb-4">Payment History</p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-xs text-gray-400 uppercase tracking-wider border-b border-gray-100">
+              <th class="text-left pb-3 font-medium">#</th>
+              <th class="text-left pb-3 font-medium">Type</th>
+              <th class="text-left pb-3 font-medium">Method</th>
+              <th class="text-left pb-3 font-medium">Date</th>
+              <th class="text-right pb-3 font-medium">Amount</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            {% for txn in transactions %}
+            <tr>
+              <td class="py-3 text-gray-400">{{ txn.transaction_no }}</td>
+              <td class="py-3">
+                <span class="px-2 py-0.5 rounded text-xs font-semibold
+                  {% if txn.payment_type == 'full' %}bg-green-100 text-green-700
+                  {% else %}bg-amber-100 text-amber-700{% endif %}">
+                  {{ txn.get_payment_type_display }}
+                </span>
+              </td>
+              <td class="py-3 text-gray-600">{{ txn.get_payment_method_display }}</td>
+              <td class="py-3 text-gray-500">{{ txn.created_at|date:"d M Y" }}</td>
+              <td class="py-3 text-right font-semibold text-green-600">₹{{ txn.amount }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── PAY BALANCE ── -->
+    {% if order.balance_due > 0 %}
+    <div class="bg-white rounded-2xl border-2 border-cyan-100 p-6 mb-6">
+      <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div>
+          <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">Complete Payment</p>
+          <h3 class="text-xl font-bold">Balance Due</h3>
+        </div>
+        <div class="text-right">
+          <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">Amount</p>
+          <p class="text-3xl font-bold text-red-500">₹{{ order.balance_due }}</p>
+        </div>
+      </div>
+      <p class="text-xs text-gray-400 uppercase tracking-widest mb-3">Select Payment Method</p>
+      <div class="grid grid-cols-2 gap-3 mb-6" id="methodGrid">
+        {% for value, icon, label in payment_methods %}
+        <div class="method-btn cursor-pointer border-2 border-gray-200 rounded-xl p-4 text-center text-gray-400 hover:border-cyan-200 transition-all"
+          data-method="{{ value }}" onclick="selectMethod(this, '{{ value }}')">
+          <div class="text-2xl mb-1">{{ icon }}</div>
+          <div class="text-sm font-medium">{{ label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="text-red-500 text-xs mb-4 hidden" id="methodErr">Please select a payment method.</p>
+      {% if razorpay_order_id %}
+      <button id="payBtn" onclick="handlePayment()"
+        class="w-full py-3 rounded-xl bg-cyan-500 text-white font-semibold text-sm tracking-wide hover:bg-sky-700 active:scale-95 transition-all flex items-center justify-center gap-2">
+        Pay ₹{{ order.balance_due }} Now
+      </button>
+      <div id="rzOverlay" class="hidden mt-4 text-center text-sm text-gray-500">
+        <svg class="spinning w-5 h-5 mx-auto mb-2 text-sky-600" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+        </svg>
+        Opening payment gateway…
+      </div>
+      {% else %}
+      <div class="text-center text-sm text-gray-400 py-4 bg-gray-50 rounded-xl">
+        Online payment is currently unavailable. Please pay at the store or collection point.
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="bg-green-50 border border-green-200 rounded-2xl p-8 text-center">
+      <div class="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl text-green-600 font-bold">✓</div>
+      <h3 class="text-lg font-semibold text-green-700 mb-1">Payment Complete</h3>
+      <p class="text-sm text-green-600">Your order is fully paid. We'll notify you on any updates.</p>
+    </div>
+    {% endif %}
+
+  </main>
+
+  <footer>
+    <span>&copy; 2026 TAYVOR. All rights reserved.</span>
+    <div class="footer-links">
+      <a href="{% url 'terms_and_conditions' %}">Terms &amp; Conditions</a>
+      <a href="{% url 'privacy_policy' %}">Privacy Policy</a>
+      <a href="{% url 'shipping_policy' %}">Shipping Policy</a>
+      <a href="{% url 'return_refund_policy' %}">Refund Policy</a>
+    </div>
+    <span>Fresh Shoes. Every Time.</span>
+  </footer>
+
+  {% if razorpay_order_id %}<script src="https://checkout.razorpay.com/v1/checkout.js"></script>{% endif %}
+
+  <script>
+    const RZ_KEY_ID      = "{{ razorpay_key_id|default:'' }}";
+    const RZ_ORDER_ID    = "{{ razorpay_order_id|default:'' }}";
+    const RZ_AMOUNT      = {{ razorpay_amount|default:0 }};
+    const CUSTOMER_NAME  = "{{ customer.customer_name }}";
+    const CUSTOMER_PHONE = "{{ customer.phone }}";
+    const CUSTOMER_EMAIL = "{{ customer.email|default:'' }}";
+    const ORDER_ID       = "{{ order.order_id }}";
+    const VERIFY_URL     = "{% url 'razorpay_verify' %}";
+    const DETAIL_URL     = "{% url 'order_detail' order_id=order.order_id %}";
+    const CSRF_TOKEN     = "{{ csrf_token }}";
+    const REVIEW_URL     = "{% url 'submit_review' %}";
+
+    // ── PAYMENT ──────────────────────────────────────────────────────────
+    let selectedMethod = null;
+
+    function selectMethod(el, method) {
+      document.querySelectorAll('.method-btn').forEach(b => {
+        b.classList.remove('border-cyan-500', 'bg-cyan-50', 'text-cyan-700');
+        b.classList.add('border-gray-200', 'text-gray-400');
+      });
+      el.classList.add('border-cyan-500', 'bg-cyan-50', 'text-cyan-700');
+      el.classList.remove('border-gray-200', 'text-gray-400');
+      selectedMethod = method;
+      document.getElementById('methodErr').classList.add('hidden');
+    }
+
+    function handlePayment() {
+      if (!selectedMethod) { document.getElementById('methodErr').classList.remove('hidden'); return; }
+      if (!RZ_ORDER_ID) return;
+      document.getElementById('rzOverlay').classList.remove('hidden');
+      document.getElementById('payBtn').disabled = true;
+      const options = {
+        key: RZ_KEY_ID, amount: RZ_AMOUNT, currency: 'INR',
+        name: 'TAYVOR', description: `Balance payment for ${ORDER_ID}`,
+        order_id: RZ_ORDER_ID,
+        prefill: { name: CUSTOMER_NAME, contact: CUSTOMER_PHONE, email: CUSTOMER_EMAIL },
+        theme: { color: '#0ea5e9' },
+        handler: function(response) {
+          fetch(VERIFY_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_order_id:   response.razorpay_order_id,
+              razorpay_signature:  response.razorpay_signature,
+              payment_method:      selectedMethod,
+            }),
+          }).then(r => r.json()).then(data => {
+            if (data.success) { window.location.href = data.redirect || DETAIL_URL; }
+            else { showPaymentError(data.message || 'Verification failed.'); }
+          }).catch(() => showPaymentError('Network error. Contact support.'));
+        },
+        modal: { ondismiss: function() {
+          document.getElementById('rzOverlay').classList.add('hidden');
+          document.getElementById('payBtn').disabled = false;
+        }},
+      };
+      const rzp = new Razorpay(options);
+      rzp.on('payment.failed', r => showPaymentError('Payment failed: ' + r.error.description));
+      rzp.open();
+    }
+
+    function showPaymentError(msg) {
+      document.getElementById('rzOverlay').classList.add('hidden');
+      document.getElementById('payBtn').disabled = false;
+      let el = document.getElementById('rzError');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'rzError';
+        el.className = 'mt-4 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm text-center';
+        document.getElementById('payBtn').after(el);
+      }
+      el.textContent = msg;
+    }
+
+    // ── REVIEW ───────────────────────────────────────────────────────────
+    const ratings = {};
+    const ratingLabels = { 1: 'Poor', 2: 'Fair', 3: 'Good', 4: 'Very Good', 5: 'Excellent!' };
+
+    function setRating(btn, value, itemId) {
+      ratings[itemId] = value;
+      const group = btn.closest('.star-group');
+      group.querySelectorAll('.star-btn').forEach((s, i) => {
+        if (i < value) {
+          s.classList.add('text-yellow-400', 'active');
+          s.classList.remove('text-gray-200');
+        } else {
+          s.classList.remove('text-yellow-400', 'active');
+          s.classList.add('text-gray-200');
+        }
+      });
+      const label = document.getElementById(`ratingLabel_${itemId}`);
+      if (label) {
+        label.textContent = ratingLabels[value] || '';
+        label.className = 'text-xs mt-1 font-medium text-amber-500';
+      }
+    }
+
+    function submitReview(itemId, orderId) {
+      const rating     = ratings[itemId];
+      const reviewText = document.getElementById(`review_text_${itemId}`).value.trim();
+      const msgEl      = document.getElementById(`reviewMsg_${itemId}`);
+      const btnEl      = document.getElementById(`submitBtn_${itemId}`);
+
+      if (!rating) {
+        msgEl.textContent = 'Please select a star rating first.';
+        msgEl.className = 'mt-3 px-3 py-2 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-600';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      const originalHTML = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<svg class="spinning w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg> Saving...';
+
+      fetch(REVIEW_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ item_id: itemId, order_id: orderId, rating: rating, review_text: reviewText }),
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          msgEl.textContent = '✓ ' + data.message;
+          msgEl.className = 'mt-3 px-3 py-2 rounded-lg text-xs font-medium bg-green-50 border border-green-200 text-green-700';
+          msgEl.classList.remove('hidden');
+          btnEl.disabled = false;
+          btnEl.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Update Review';
+          btnEl.classList.remove('bg-cyan-500', 'hover:bg-cyan-600');
+          btnEl.classList.add('bg-gray-700', 'hover:bg-gray-900');
+
+          // Add "Reviewed" badge if not already there
+          const headerRow = document.querySelector(`#stars_${itemId}`)
+            ?.closest('.review-item')
+            ?.querySelector('.flex.items-center.justify-between');
+          if (headerRow && !headerRow.querySelector('.text-green-600')) {
+            const badge = document.createElement('span');
+            badge.className = 'text-xs px-2.5 py-1 rounded-full bg-green-50 text-green-600 border border-green-200 font-semibold flex items-center gap-1';
+            badge.innerHTML = '<svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Reviewed';
+            headerRow.appendChild(badge);
+          }
+
+          // Auto-hide message after 4s
+          setTimeout(() => { msgEl.classList.add('hidden'); }, 4000);
+
+        } else {
+          msgEl.textContent = data.message || 'Something went wrong. Please try again.';
+          msgEl.className = 'mt-3 px-3 py-2 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-600';
+          msgEl.classList.remove('hidden');
+          btnEl.disabled = false;
+          btnEl.innerHTML = originalHTML;
+        }
+      })
+      .catch(() => {
+        msgEl.textContent = 'Network error. Please try again.';
+        msgEl.className = 'mt-3 px-3 py-2 rounded-lg text-xs font-medium bg-red-50 border border-red-200 text-red-600';
+        msgEl.classList.remove('hidden');
+        btnEl.disabled = false;
+        btnEl.innerHTML = originalHTML;
+      });
+    }
+
+    // Pre-load existing ratings on page load
+    document.addEventListener('DOMContentLoaded', function () {
+      {% for item in items %}
+      {% if item.existing_review %}
+      (function () {
+        const itemId         = '{{ item.id }}';
+        const existingRating = {{ item.existing_review.rating }};
+        ratings[itemId]      = existingRating;
+        const group = document.querySelector(`.star-group[data-item="${itemId}"]`);
+        if (group) {
+          group.querySelectorAll('.star-btn').forEach((s, i) => {
+            s.classList.toggle('text-yellow-400', i < existingRating);
+            s.classList.toggle('active',          i < existingRating);
+            s.classList.toggle('text-gray-200',   i >= existingRating);
+          });
+        }
+      })();
+      {% endif %}
+      {% endfor %}
+    });
+  </script>
+
+</body>
+</html>

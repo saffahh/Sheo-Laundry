@@ -1,0 +1,131 @@
+{% extends 'base_public.html' %}
+{% block title %}About Us{% endblock %}
+{% block nav_about %}class="active"{% endblock %}
+{% block mob_about %}class="active"{% endblock %}
+
+{% block extra_styles %}
+.about-hero { padding: 64px 48px 48px; text-align: center; }
+.about-hero h1 { font-size: clamp(36px, 6vw, 64px); font-weight: 800; line-height: 1.0; letter-spacing: -0.03em; color: var(--dark); margin-bottom: 12px; }
+.about-hero h1 .accent { color: var(--primary); }
+.about-hero-sub { font-size: 14px; color: var(--text-muted); max-width: 520px; margin: 0 auto; line-height: 1.6; }
+.story-card { background: linear-gradient(135deg, rgba(14,165,233,0.05) 0%, #fff 60%, rgba(6,182,212,0.07) 100%); border: 1px solid var(--border); border-radius: 16px; padding: 40px; margin-bottom: 48px; }
+.story-card h2 { font-size: 24px; font-weight: 800; color: var(--dark); letter-spacing: -0.02em; margin-bottom: 16px; }
+.story-card h2 span { color: var(--primary); }
+.story-card p { font-size: 14px; line-height: 1.9; color: #555; margin-bottom: 14px; }
+.story-card p:last-child { margin-bottom: 0; }
+.values-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 48px; }
+.value-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 28px 24px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.04); transition: transform 0.2s, box-shadow 0.2s; }
+.value-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+.value-icon { width: 56px; height: 56px; background: rgba(14,165,233,0.05); border: 1px solid rgba(14,165,233,0.15); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--primary); margin: 0 auto 16px; }
+.value-card h4 { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 8px; }
+.value-card p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 48px; }
+.stat-box { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 24px 16px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+.stat-box-value { font-size: 32px; font-weight: 900; color: var(--dark); letter-spacing: -0.03em; line-height: 1; }
+.stat-box-value span { color: var(--primary); }
+.stat-box-label { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+.team-section { margin-bottom: 48px; }
+.team-section h2 { font-size: 20px; font-weight: 800; color: var(--dark); letter-spacing: -0.02em; margin-bottom: 20px; }
+.cta-card { background: var(--dark); border-radius: 16px; padding: 48px 40px; text-align: center; margin-bottom: 48px; }
+.cta-card h2 { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -0.02em; margin-bottom: 12px; }
+.cta-card p { font-size: 14px; color: #888; line-height: 1.6; margin-bottom: 24px; max-width: 400px; margin-left: auto; margin-right: auto; }
+.cta-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; padding: 14px 28px; border-radius: 8px; transition: background 0.2s, transform 0.15s; letter-spacing: 0.06em; text-transform: uppercase; }
+.cta-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+.content-wrap { max-width: 900px; }
+@media (max-width: 768px) { .about-hero { padding: 48px 20px 32px; } .values-grid { grid-template-columns: 1fr 1fr; } .stats-row { grid-template-columns: repeat(2, 1fr); } .story-card { padding: 28px 24px; } .cta-card { padding: 32px 24px; } }
+@media (max-width: 480px) { .values-grid { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+<section class="about-hero">
+  <h1>About <span class="accent">TAYVOR</span></h1>
+  <p class="about-hero-sub">We're a passionate team dedicated to restoring your shoes to their finest — with expert care, premium cleaning, and a love for what we do.</p>
+</section>
+
+<div class="content-wrap" style="padding-top: 0;">
+
+  <!-- Our Story -->
+  <div class="story-card">
+    <h2>Our <span>Story</span></h2>
+    <p>TAYVOR was born from a simple belief — that your shoes deserve the same care you give the rest of your look. Founded in Kozhikode, Kerala, we started as a small shoe laundry studio with big dreams and an uncompromising commitment to quality cleaning and restoration.</p>
+    <p>From our very first wash to every order we return today, we've stayed true to our roots: meticulous cleaning, honest service, and a genuine commitment to the people who trust us with their favourite pairs. We believe great shoes deserve great care — and that's exactly what we deliver.</p>
+    <p>Today, TAYVOR serves thousands of happy customers across Kerala and beyond, offering everything from deep-clean washes to premium restoration services — designed to make your shoes look and feel their absolute best.</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-box-value">5<span>K+</span></div><div class="stat-box-label">Happy Customers</div></div>
+    <div class="stat-box"><div class="stat-box-value">98<span>%</span></div><div class="stat-box-label">On-Time Delivery</div></div>
+    <div class="stat-box"><div class="stat-box-value">200<span>+</span></div><div class="stat-box-label">Products Available</div></div>
+    <div class="stat-box"><div class="stat-box-value">4<span>+</span></div><div class="stat-box-label">Years in Business</div></div>
+  </div>
+
+  <!-- Values -->
+  <div class="section">
+    <div class="section-header"><div class="section-num">1</div><h2>Our Values</h2></div>
+    <div class="values-grid">
+      <div class="value-card">
+        <div class="value-icon"><i class="bi bi-award-fill"></i></div>
+        <h4>Quality First</h4>
+        <p>Every product we carry is carefully selected and inspected to meet our high standards of quality and durability.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><i class="bi bi-heart-fill"></i></div>
+        <h4>Customer Love</h4>
+        <p>Our customers are at the center of everything we do. Your satisfaction isn't just a goal — it's our commitment.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><i class="bi bi-gem"></i></div>
+        <h4>Honest Pricing</h4>
+        <p>Great shoe care should not cost a fortune. We offer premium cleaning and restoration at prices that are fair and transparent.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><i class="bi bi-palette-fill"></i></div>
+        <h4>Creative Design</h4>
+        <p>We stay on top of trends while creating timeless pieces that let your unique personality shine through.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><i class="bi bi-shield-check-fill"></i></div>
+        <h4>Trust & Integrity</h4>
+        <p>From our products to our policies, we operate with full transparency and always do right by our customers.</p>
+      </div>
+      <div class="value-card">
+        <div class="value-icon"><i class="bi bi-truck"></i></div>
+        <h4>Reliable Delivery</h4>
+        <p>We know you're excited about your order. That's why we partner with trusted couriers to get it to you fast.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location -->
+  <div class="section">
+    <div class="section-header"><div class="section-num">2</div><h2>Visit Our Store</h2></div>
+    <div class="contact-card">
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Store Address</span><span class="contact-item-value">Opp. Govt. L.P. School Puthiyangadi, Kozhikode-5, Calicut, Kerala, India</span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-clock-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Store Hours</span><span class="contact-item-value">Monday – Saturday: 10:00 AM – 8:00 PM IST</span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-telephone-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Phone</span><span class="contact-item-value"><a href="tel:+918129202292">+91 812 920 2292</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-envelope-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Email</span><span class="contact-item-value"><a href="mailto:tayvor.in@gmail.com">tayvor.in@gmail.com</a></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-card">
+    <h2>Ready to Check Your Shoes?</h2>
+    <p>Use your Order ID and mobile number to get real-time updates on your shoe laundry order — no login required.</p>
+    <a href="{% url 'index' %}" class="cta-btn">Track Order <i class="bi bi-arrow-right"></i></a>
+  </div>
+
+</div>
+{% endblock %}

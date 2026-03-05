@@ -11,7 +11,14 @@ from django.http import HttpResponse
 from django.conf import settings
 from django.db.models import Sum, Count
 from decimal import Decimal
-
+from django.core.paginator import Paginator
+from django.db.models import Count, Q, Sum
+from django.shortcuts import render
+from django.utils import timezone
+from datetime import timedelta
+from decimal import Decimal
+from django.views.decorators.http import require_POST
+from django.http import JsonResponse
 
 def home(request):
     from django.db.models import Sum, Count
@@ -278,11 +285,12 @@ def update_service_centre(request, centre_id):
 
         if not all([operator_full_name, operator_email, operator_phone, service_centre_name, location]):
             messages.error(request, 'All required fields must be filled.')
-            return redirect('service_centres_list')
+            # ── Stay on detail page even on validation error ──
+            return redirect('admin_view_service_centre', centre_id=centre_id)
 
         if ServiceCentre_db.objects.filter(operator_email=operator_email).exclude(id=centre_id).exists():
             messages.error(request, 'Another service centre already uses this email.')
-            return redirect('service_centres_list')
+            return redirect('admin_view_service_centre', centre_id=centre_id)
 
         centre.operator_full_name  = operator_full_name
         centre.operator_email      = operator_email
@@ -294,9 +302,10 @@ def update_service_centre(request, centre_id):
         centre.save()
 
         messages.success(request, 'Service centre updated successfully.')
-        return redirect('service_centres_list')
+        # ── Redirect back to the DETAIL page, not the list ──
+        return redirect('admin_view_service_centre', centre_id=centre_id)
 
-    return redirect('service_centres_list')
+    return redirect('admin_view_service_centre', centre_id=centre_id)
 
 
 def delete_service_centre(request, centre_id):
@@ -319,22 +328,41 @@ def categories_list(request):
 def add_category(request):
     if request.method == 'POST':
         category_name = request.POST.get('category_name', '').strip()
-        category_code = request.POST.get('category_code', '').strip()
+        status        = request.POST.get('status', 'active').strip()
 
-        if not category_name or not category_code:
-            messages.error(request, 'All fields are required.')
+        if not category_name:
+            messages.error(request, 'Category name is required.')
             return redirect('categories_list')
 
         if Category_db.objects.filter(category_name__iexact=category_name).exists():
             messages.error(request, 'A category with this name already exists.')
             return redirect('categories_list')
 
-        if Category_db.objects.filter(category_code__iexact=category_code).exists():
-            messages.error(request, 'A category with this code already exists.')
-            return redirect('categories_list')
+        # ── Auto-generate category code from name ──────────────────────────
+        # e.g. "Dry Cleaning" → "DRY-CLN", then append number if clash
+        import re
+        words = re.sub(r'[^a-zA-Z0-9 ]', '', category_name).upper().split()
+        if len(words) == 1:
+            base_code = words[0][:6]           # "CLEANING" → "CLEANI"
+        else:
+            base_code = ''.join(w[:3] for w in words[:3])  # "DRY CLN" → "DRYCLН"
 
-        Category_db.objects.create(category_name=category_name, category_code=category_code)
-        messages.success(request, 'Category created successfully.')
+        base_code = base_code[:8]  # cap at 8 chars
+
+        # Ensure uniqueness by appending a counter if needed
+        category_code = base_code
+        counter = 1
+        while Category_db.objects.filter(category_code__iexact=category_code).exists():
+            category_code = f"{base_code}{counter}"
+            counter += 1
+
+        Category_db.objects.create(
+            category_name=category_name,
+            category_code=category_code,
+            status=status,
+        )
+
+        messages.success(request, f'Category "{category_name}" created. Code: {category_code}')
         return redirect('categories_list')
 
     return redirect('categories_list')
@@ -345,25 +373,18 @@ def update_category(request, category_id):
 
     if request.method == 'POST':
         category_name = request.POST.get('category_name', '').strip()
-        category_code = request.POST.get('category_code', '').strip()
         status        = request.POST.get('status', 'active')
 
-        if not category_name or not category_code:
-            messages.error(request, 'All fields are required.')
+        if not category_name:
+            messages.error(request, 'Category name is required.')
             return redirect('categories_list')
 
         if Category_db.objects.filter(category_name__iexact=category_name).exclude(id=category_id).exists():
             messages.error(request, 'Another category with this name already exists.')
             return redirect('categories_list')
 
-        if Category_db.objects.filter(category_code__iexact=category_code).exclude(id=category_id).exists():
-            messages.error(request, 'Another category with this code already exists.')
-            return redirect('categories_list')
-
         category.category_name = category_name
-        category.category_code = category_code
         category.status        = status
-        category.slug          = ''
         category.save()
 
         messages.success(request, 'Category updated successfully.')
@@ -1113,13 +1134,14 @@ def admin_customer_detail(request, customer_id):
         'pending':      pending,
     })
 
+
 def admin_invoices(request):
-    from django.db.models import Sum, Q
+    from django.db.models import Q, Sum
     from django.core.paginator import Paginator
 
     orders = (
         ServiceOrder_db.objects
-        .select_related('customer', 'store')
+        .select_related('customer', 'store', 'collection_point')
         .prefetch_related('transactions')
         .order_by('-created_at')
     )
@@ -1140,8 +1162,13 @@ def admin_invoices(request):
         )
     if payment_status:
         orders = orders.filter(payment_status=payment_status)
-    if order_type:
-        orders = orders.filter(order_type=order_type)
+
+    # FIX: filter by collection_point FK presence, not order_type string field
+    if order_type == 'store':
+        orders = orders.filter(collection_point__isnull=True)
+    elif order_type == 'collection_point':
+        orders = orders.filter(collection_point__isnull=False)
+
     if from_date:
         orders = orders.filter(created_at__date__gte=from_date)
     if to_date:
@@ -1166,7 +1193,6 @@ def admin_invoices(request):
         'due_count':      due_count,
         'total_revenue':  total_revenue,
     })
-
 
 from django.contrib.auth import update_session_auth_hash
 
@@ -1306,3 +1332,961 @@ def admin_store_detail(request, store_id):
         'pending_count':     pending_count,
         'delivered_count':   delivered_count,
     })
+
+@login_required
+def admin_cp_orders(request):
+    from django.db.models import Q, Sum
+    from django.core.paginator import Paginator
+
+    orders_qs = (
+        ServiceOrder_db.objects
+        .filter(collection_point__isnull=False)
+        .select_related('customer', 'store', 'service', 'collection_point')
+        .prefetch_related('items__service')
+        .order_by('-created_at')
+    )
+
+    # Filters
+    q              = request.GET.get('q', '').strip()
+    order_status   = request.GET.get('order_status', '')
+    payment_status = request.GET.get('payment_status', '')
+    from_date      = request.GET.get('from_date', '')
+    to_date        = request.GET.get('to_date', '')
+    store_filter   = request.GET.get('store', '')
+
+    if q:
+        orders_qs = orders_qs.filter(
+            Q(order_id__icontains=q) |
+            Q(customer__customer_name__icontains=q) |
+            Q(customer__phone__icontains=q) |
+            Q(collection_point__collection_point_name__icontains=q)
+        )
+    if order_status:
+        orders_qs = orders_qs.filter(order_status=order_status)
+    if payment_status:
+        orders_qs = orders_qs.filter(payment_status=payment_status)
+    if from_date:
+        orders_qs = orders_qs.filter(created_at__date__gte=from_date)
+    if to_date:
+        orders_qs = orders_qs.filter(created_at__date__lte=to_date)
+    if store_filter:
+        orders_qs = orders_qs.filter(store__id=store_filter)
+
+    base_qs         = ServiceOrder_db.objects.filter(collection_point__isnull=False)
+    total_orders    = base_qs.count()
+    pending_orders  = base_qs.filter(order_status='Pending').count()
+    delivered_orders = base_qs.filter(order_status='Delivered').count()
+    total_revenue   = base_qs.aggregate(t=Sum('total_amount'))['t'] or 0
+
+    stores = Store_db.objects.filter(is_active=True).order_by('store_name')
+
+    paginator   = Paginator(orders_qs, 15)
+    page_number = request.GET.get('page')
+    orders      = paginator.get_page(page_number)
+
+    return render(request, 'admin/admin_cp_orders.html', {
+        'orders':          orders,
+        'total_orders':    total_orders,
+        'pending_orders':  pending_orders,
+        'delivered_orders': delivered_orders,
+        'total_revenue':   total_revenue,
+        'stores':          stores,
+    })
+
+@login_required
+def admin_sales_report(request):
+    from django.db.models import Q, Sum, Count
+    from django.core.paginator import Paginator
+
+    # ── GET params ────────────────────────────────────────────────────────
+    q              = request.GET.get('q', '').strip()          # ← NEW
+    start_date     = request.GET.get('start_date', '').strip()
+    end_date       = request.GET.get('end_date', '').strip()
+    payment_status = request.GET.get('payment_status', 'all')
+    payment_method = request.GET.get('payment_method', 'all')
+    store_filter   = request.GET.get('store', '').strip()
+
+    orders_qs = ServiceOrder_db.objects.select_related(
+        'customer', 'store', 'collection_point', 'service'
+    ).prefetch_related('items__service', 'transactions').order_by('-created_at')
+
+    # ── Search filter ─────────────────────────────────────────────────────
+    if q:                                                      # ← NEW
+        orders_qs = orders_qs.filter(
+            Q(order_id__icontains=q) |
+            Q(customer__customer_name__icontains=q) |
+            Q(customer__phone__icontains=q) |
+            Q(store__store_name__icontains=q)
+        )
+
+    # ── Date filtering ────────────────────────────────────────────────────
+    if start_date:
+        orders_qs = orders_qs.filter(created_at__date__gte=start_date)
+    if end_date:
+        orders_qs = orders_qs.filter(created_at__date__lte=end_date)
+
+    # ── Other filters ─────────────────────────────────────────────────────
+    if payment_status and payment_status != 'all':
+        orders_qs = orders_qs.filter(payment_status=payment_status)
+    if payment_method and payment_method != 'all':
+        orders_qs = orders_qs.filter(transactions__payment_method=payment_method).distinct()
+    if store_filter:
+        orders_qs = orders_qs.filter(store__id=store_filter)
+
+    # ── KPIs ──────────────────────────────────────────────────────────────
+    total_orders  = orders_qs.count()
+    total_revenue = orders_qs.aggregate(t=Sum('total_amount'))['t'] or 0
+    store_orders  = orders_qs.filter(collection_point__isnull=True).count()
+    cp_orders     = orders_qs.filter(collection_point__isnull=False).count()
+
+    kpis = {
+        'total_orders':  total_orders,
+        'total_revenue': total_revenue,
+        'store_orders':  store_orders,
+        'cp_orders':     cp_orders,
+    }
+
+    # ── Build rows ────────────────────────────────────────────────────────
+    order_rows = []
+    for order in orders_qs:
+        total = float(order.total_amount or 0)
+        if order.payment_status == 'Paid':
+            amount_paid = total
+        elif order.payment_status == 'Advance':
+            amount_paid = float(order.advance_amount or 0)
+        else:
+            amount_paid = 0.0
+        balance_due = round(total - amount_paid, 2)
+
+        last_txn   = order.transactions.order_by('transaction_no').last()
+        pay_method = last_txn.payment_method if last_txn else 'cash'
+
+        order_rows.append({
+            'order_id':         order.order_id,
+            'date':             order.created_at,
+            'store':            order.store,
+            'collection_point': order.collection_point,
+            'customer':         order.customer,
+            'product_type':     order.product_type,
+            'payment_method':   pay_method,
+            'payment_status':   order.payment_status,
+            'order_status':     order.order_status,
+            'total':            total,
+            'amount_paid':      amount_paid,
+            'balance_due':      balance_due,
+        })
+
+    stores = Store_db.objects.filter(is_active=True).order_by('store_name')
+
+    # Resolve store name for export title
+    store_name = ''
+    if store_filter:
+        try:
+            store_name = Store_db.objects.get(id=store_filter).store_name
+        except Store_db.DoesNotExist:
+            store_name = ''
+
+    paginator   = Paginator(order_rows, 20)
+    page_number = request.GET.get('page')
+    orders      = paginator.get_page(page_number)
+
+    return render(request, 'admin/admin_sales_report.html', {
+        'orders':         orders,
+        'kpis':           kpis,
+        'q':              q,
+        'start_date':     start_date,
+        'end_date':       end_date,
+        'payment_status': payment_status,
+        'payment_method': payment_method,
+        'store_filter':   store_filter,
+        'store_name':     store_name,          # ← NEW
+        'stores':         stores,
+    })
+
+
+@login_required(login_url='admin_login')
+def admin_best_service_report(request):
+    from django.db.models import Sum, Count
+    from datetime import timedelta
+
+    today = timezone.now().date()
+
+    day_filter  = request.GET.get('day_filter', '').strip()
+    start_date  = request.GET.get('start_date', '').strip()
+    end_date    = request.GET.get('end_date', '').strip()
+
+    orders_qs = ServiceOrder_db.objects.all()
+
+    # ── Quick filter ──────────────────────────────────────────────────────
+    if day_filter == 'today':
+        orders_qs = orders_qs.filter(created_at__date=today)
+    elif day_filter == 'yesterday':
+        orders_qs = orders_qs.filter(created_at__date=today - timedelta(days=1))
+    elif day_filter == 'last_7_days':
+        orders_qs = orders_qs.filter(created_at__date__gte=today - timedelta(days=7))
+    elif day_filter == 'last_30_days':
+        orders_qs = orders_qs.filter(created_at__date__gte=today - timedelta(days=30))
+
+    # ── Custom date range ─────────────────────────────────────────────────
+    if start_date:
+        orders_qs = orders_qs.filter(created_at__date__gte=start_date)
+    if end_date:
+        orders_qs = orders_qs.filter(created_at__date__lte=end_date)
+
+    # ── Aggregate by service via ServiceOrderItem_db ──────────────────────
+    from app.models import ServiceOrderItem_db
+    items_qs = ServiceOrderItem_db.objects.filter(
+        order__in=orders_qs,
+        service__isnull=False
+    ).values(
+        'service__id',
+        'service__service_name',
+        'service__category__category_name',
+    ).annotate(
+        total_qty=Count('id'),
+        total_orders=Count('order', distinct=True),
+        total_revenue=Sum('price'),
+    ).order_by('-total_revenue')[:10]
+
+    services = list(items_qs)
+
+    kpis = {
+        'total_services': len(services),
+        'total_quantity':  sum(s['total_qty'] for s in services),
+        'total_revenue':   sum(s['total_revenue'] or 0 for s in services),
+        'total_orders':    sum(s['total_orders'] for s in services),
+    }
+
+    return render(request, 'admin/admin_best_service_report.html', {
+        'services':   services,
+        'kpis':       kpis,
+        'day_filter': day_filter,
+        'start_date': start_date,
+        'end_date':   end_date,
+    })
+
+@login_required(login_url='admin_login')
+def admin_invoice_report(request):
+    from django.db.models import Q, Sum
+    from django.core.paginator import Paginator
+    from datetime import datetime, timedelta
+    from decimal import Decimal
+
+    today = timezone.now().date()
+
+    # ── GET params ────────────────────────────────────────────────────────
+    day_filter     = request.GET.get('day_filter', '').strip()
+    start_date     = request.GET.get('start_date', '').strip()
+    end_date       = request.GET.get('end_date', '').strip()
+    payment_status = request.GET.get('payment_status', '').strip()
+    order_type     = request.GET.get('order_type', '').strip()
+    q              = request.GET.get('q', '').strip()
+
+    orders_qs = (
+        ServiceOrder_db.objects
+        .select_related('customer', 'store', 'collection_point')
+        .prefetch_related('transactions')
+        .order_by('-created_at')
+    )
+
+    # ── Quick date filter ─────────────────────────────────────────────────
+    if day_filter == 'today':
+        orders_qs = orders_qs.filter(created_at__date=today)
+    elif day_filter == 'yesterday':
+        orders_qs = orders_qs.filter(created_at__date=today - timedelta(days=1))
+    elif day_filter == 'last_7_days':
+        orders_qs = orders_qs.filter(created_at__date__gte=today - timedelta(days=7))
+    elif day_filter == 'last_30_days':
+        orders_qs = orders_qs.filter(created_at__date__gte=today - timedelta(days=30))
+
+    # ── Custom date range ─────────────────────────────────────────────────
+    if start_date:
+        orders_qs = orders_qs.filter(created_at__date__gte=start_date)
+    if end_date:
+        orders_qs = orders_qs.filter(created_at__date__lte=end_date)
+
+    # ── Other filters ─────────────────────────────────────────────────────
+    if payment_status:
+        orders_qs = orders_qs.filter(payment_status=payment_status)
+    if order_type:
+        orders_qs = orders_qs.filter(order_type=order_type)
+    if q:
+        orders_qs = orders_qs.filter(
+            Q(order_id__icontains=q) |
+            Q(customer__customer_name__icontains=q) |
+            Q(customer__phone__icontains=q)
+        )
+
+    # ── KPIs from the FILTERED queryset ───────────────────────────────────
+    total_amount = orders_qs.aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
+
+    total_paid = Decimal('0')
+    total_due  = Decimal('0')
+    for order in orders_qs:
+        paid = order.amount_paid   # uses model property
+        due  = order.balance_due   # uses model property
+        total_paid += Decimal(str(paid))
+        total_due  += Decimal(str(due))
+
+    kpis = {
+        'total_invoices': orders_qs.count(),
+        'total_amount':   total_amount,
+        'total_paid':     total_paid,
+        'total_due':      total_due,
+    }
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator = Paginator(orders_qs, 20)
+    invoices  = paginator.get_page(request.GET.get('page'))
+
+    # Build query string for pagination links (exclude 'page')
+    params = request.GET.copy()
+    params.pop('page', None)
+    query_string = params.urlencode()
+
+    return render(request, 'admin/admin_invoice_report.html', {
+        'invoices':        invoices,
+        'kpis':            kpis,
+        'day_filter':      day_filter,
+        'start_date':      start_date,
+        'end_date':        end_date,
+        'payment_status':  payment_status,
+        'order_type':      order_type,
+        'q':               q,
+        'query_string':    query_string,
+    })
+
+@login_required(login_url='admin_login')
+def admin_customer_report(request):
+    today = timezone.now().date()
+
+    # ── GET params ────────────────────────────────────────────────────────
+    day_filter   = request.GET.get('day_filter',  '').strip()
+    start_date   = request.GET.get('start_date',  '').strip()
+    end_date     = request.GET.get('end_date',    '').strip()
+    store_filter = request.GET.get('store',       '').strip()
+    search       = request.GET.get('search',      '').strip()
+
+    # ── Base queryset ─────────────────────────────────────────────────────
+    customers = (
+        Customer_db.objects
+        .select_related('store')
+        .annotate(
+            order_count = Count('orders', distinct=True),
+            total_spent = Sum('orders__total_amount'),
+            balance_due = Sum('orders__total_amount') - Sum('orders__advance_amount'),
+        )
+        .order_by('-created_at')
+    )
+
+    # ── Quick date filter ─────────────────────────────────────────────────
+    if day_filter == 'today':
+        customers = customers.filter(created_at__date=today)
+    elif day_filter == 'yesterday':
+        customers = customers.filter(created_at__date=today - timedelta(days=1))
+    elif day_filter == 'last_7_days':
+        customers = customers.filter(created_at__date__gte=today - timedelta(days=7))
+    elif day_filter == 'last_30_days':
+        customers = customers.filter(created_at__date__gte=today - timedelta(days=30))
+
+    # ── Custom date range ─────────────────────────────────────────────────
+    if start_date:
+        customers = customers.filter(created_at__date__gte=start_date)
+    if end_date:
+        customers = customers.filter(created_at__date__lte=end_date)
+
+    # ── Store filter ──────────────────────────────────────────────────────
+    if store_filter:
+        customers = customers.filter(store__id=store_filter)
+
+    # ── Search ────────────────────────────────────────────────────────────
+    if search:
+        customers = customers.filter(
+            Q(customer_name__icontains=search) |
+            Q(phone__icontains=search)         |
+            Q(email__icontains=search)
+        )
+
+    # ── KPIs (from the FILTERED queryset) ─────────────────────────────────
+    agg = customers.aggregate(
+        total_revenue = Sum('total_spent'),
+        total_orders  = Sum('order_count'),
+    )
+    total_customers = customers.count()
+    total_revenue   = agg['total_revenue'] or Decimal('0')
+    total_orders    = agg['total_orders']  or 0
+    avg_spent       = (total_revenue / total_customers) if total_customers else Decimal('0')
+
+    kpis = {
+        'total_customers': total_customers,
+        'total_orders':    total_orders,
+        'total_revenue':   total_revenue,
+        'avg_spent':       avg_spent,
+    }
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator = Paginator(customers, 20)
+    customers = paginator.get_page(request.GET.get('page'))
+
+    stores = Store_db.objects.filter(is_active=True).order_by('store_name')
+
+    return render(request, 'admin/admin_customer_report.html', {
+        'customers':    customers,
+        'kpis':         kpis,
+        'stores':       stores,
+        'day_filter':   day_filter,
+        'start_date':   start_date,
+        'end_date':     end_date,
+        'store_filter': store_filter,
+        'search':       search,
+    })
+
+@login_required(login_url='admin_login')
+def admin_customer_due_report(request):
+    today = timezone.now().date()
+
+    # ── GET params ────────────────────────────────────────────────────────
+    day_filter   = request.GET.get('day_filter',  '').strip()
+    start_date   = request.GET.get('start_date',  '').strip()
+    end_date     = request.GET.get('end_date',    '').strip()
+    store_filter = request.GET.get('store',       '').strip()
+    search       = request.GET.get('search',      '').strip()
+
+    # ── Orders with dues: payment_status Pending or Advance ───────────────
+    due_orders = ServiceOrder_db.objects.filter(
+        payment_status__in=['Pending', 'Advance']
+    )
+
+    # ── Date filtering on the order's created_at ──────────────────────────
+    if day_filter == 'today':
+        due_orders = due_orders.filter(created_at__date=today)
+    elif day_filter == 'yesterday':
+        due_orders = due_orders.filter(created_at__date=today - timedelta(days=1))
+    elif day_filter == 'last_7_days':
+        due_orders = due_orders.filter(created_at__date__gte=today - timedelta(days=7))
+    elif day_filter == 'last_30_days':
+        due_orders = due_orders.filter(created_at__date__gte=today - timedelta(days=30))
+
+    if start_date:
+        due_orders = due_orders.filter(created_at__date__gte=start_date)
+    if end_date:
+        due_orders = due_orders.filter(created_at__date__lte=end_date)
+
+    if store_filter:
+        due_orders = due_orders.filter(store__id=store_filter)
+
+    # ── Group by customer, annotate totals ────────────────────────────────
+    # total_due = sum(total_amount - advance_amount) per customer
+    # We also flag whether the customer has Pending and/or Advance orders.
+    customer_dues = (
+        due_orders
+        .values(
+            'customer',
+            'customer__customer_name',   # pulled as customer_name below
+            'customer__phone',
+            'customer__email',
+            'store__store_name',
+        )
+        .annotate(
+            due_order_count = Count('id'),
+            total_due       = Sum('total_amount') - Sum('advance_amount'),
+            has_pending     = Count('id', filter=Q(payment_status='Pending')),
+            has_advance     = Count('id', filter=Q(payment_status='Advance')),
+        )
+        .filter(total_due__gt=0)        # exclude edge cases where due rounds to 0
+        .order_by('-total_due')
+    )
+
+    # Rename annotated fields to friendly names for the template
+    # (values() uses __ notation; we remap with a list comprehension)
+    rows = []
+    for row in customer_dues:
+        rows.append({
+            'customer_name':   row['customer__customer_name'],
+            'phone':           row['customer__phone'],
+            'email':           row['customer__email'],
+            'store__store_name': row['store__store_name'],
+            'due_order_count': row['due_order_count'],
+            'total_due':       row['total_due'] or Decimal('0'),
+            'has_pending':     row['has_pending'] > 0,
+            'has_advance':     row['has_advance'] > 0,
+        })
+
+    # ── Search (post-annotation, in Python) ───────────────────────────────
+    if search:
+        s = search.lower()
+        rows = [
+            r for r in rows
+            if s in r['customer_name'].lower()
+            or s in (r['phone'] or '')
+        ]
+
+    # ── KPIs ──────────────────────────────────────────────────────────────
+    total_customers    = Customer_db.objects.count()
+    customers_with_dues = len(rows)
+    total_due_amount   = sum(r['total_due'] for r in rows)
+    pending_orders     = due_orders.filter(payment_status='Pending').count()
+
+    kpis = {
+        'total_customers':    total_customers,
+        'customers_with_dues': customers_with_dues,
+        'total_due_amount':   total_due_amount,
+        'pending_orders':     pending_orders,
+    }
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator = Paginator(rows, 20)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
+    stores = Store_db.objects.filter(is_active=True).order_by('store_name')
+
+    return render(request, 'admin/admin_customer_due_report.html', {
+        'page_obj':    page_obj,
+        'kpis':        kpis,
+        'stores':      stores,
+        'day_filter':  day_filter,
+        'start_date':  start_date,
+        'end_date':    end_date,
+        'store_filter': store_filter,
+        'search':      search,
+    })
+
+
+@login_required(login_url='admin_login')
+def admin_income_report(request):
+    today = timezone.now().date()
+
+    # ── GET params ────────────────────────────────────────────────────────
+    quick_filter   = request.GET.get('quick_filter', '').strip()
+    start_date_raw = request.GET.get('start_date', '').strip()
+    end_date_raw   = request.GET.get('end_date', '').strip()
+    payment_method = request.GET.get('payment_method', '').strip()
+    order_type     = request.GET.get('order_type', '').strip()   # 'store' | 'collection_point'
+    store_filter   = request.GET.get('store', '').strip()
+    search         = request.GET.get('search', '').strip()
+
+    # ── Base queryset: all actual payment transactions ────────────────────
+    txns = (
+        PaymentTransaction_db.objects
+        .select_related(
+            'order',
+            'order__customer',
+            'order__store',
+            'order__collection_point',
+        )
+        .order_by('-created_at')
+    )
+
+    # ── Quick filter → derive start/end dates ─────────────────────────────
+    derived_start = None
+    derived_end   = today
+
+    if quick_filter == 'today':
+        derived_start = today
+    elif quick_filter == 'this_week':
+        derived_start = today - timedelta(days=today.weekday())   # Monday
+    elif quick_filter == 'this_month':
+        derived_start = today.replace(day=1)
+    elif quick_filter == 'this_year':
+        derived_start = today.replace(month=1, day=1)
+
+    if derived_start:
+        txns = txns.filter(
+            created_at__date__gte=derived_start,
+            created_at__date__lte=derived_end,
+        )
+
+    # ── Manual date range (overrides quick filter) ────────────────────────
+    if start_date_raw:
+        txns = txns.filter(created_at__date__gte=start_date_raw)
+    if end_date_raw:
+        txns = txns.filter(created_at__date__lte=end_date_raw)
+
+    # ── Other filters ─────────────────────────────────────────────────────
+    if payment_method:
+        txns = txns.filter(payment_method=payment_method)
+
+    if order_type == 'store':
+        txns = txns.filter(order__collection_point__isnull=True)
+    elif order_type == 'collection_point':
+        txns = txns.filter(order__collection_point__isnull=False)
+
+    if store_filter:
+        txns = txns.filter(order__store__id=store_filter)
+
+    if search:
+        txns = txns.filter(
+            Q(order__order_id__icontains=search)             |
+            Q(order__customer__customer_name__icontains=search) |
+            Q(order__customer__phone__icontains=search)      |
+            Q(paid_by__icontains=search)
+        )
+
+    # ── KPIs ──────────────────────────────────────────────────────────────
+    total_income    = txns.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    total_records   = txns.count()
+
+    cash_income = txns.filter(payment_method='cash').aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    upi_income  = txns.filter(payment_method='upi').aggregate(t=Sum('amount'))['t']  or Decimal('0')
+
+    store_income = txns.filter(
+        order__collection_point__isnull=True
+    ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
+
+    cp_income = txns.filter(
+        order__collection_point__isnull=False
+    ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
+
+    kpis = {
+        'total_income':  total_income,
+        'total_records': total_records,
+        'cash_income':   cash_income,
+        'upi_income':    upi_income,
+        'store_income':  store_income,
+        'cp_income':     cp_income,
+    }
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator = Paginator(txns, 20)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
+    # Build query string without 'page' for pagination links
+    params = request.GET.copy()
+    params.pop('page', None)
+    query_string = params.urlencode()
+
+    stores = Store_db.objects.filter(is_active=True).order_by('store_name')
+
+    return render(request, 'admin/admin_income_report.html', {
+        'page_obj':      page_obj,
+        'kpis':          kpis,
+        'quick_filter':  quick_filter,
+        'start_date':    start_date_raw,
+        'end_date':      end_date_raw,
+        'payment_method': payment_method,
+        'order_type':    order_type,
+        'store_filter':  store_filter,
+        'search':        search,
+        'query_string':  query_string,
+        'stores':        stores,
+    })
+
+@login_required(login_url='admin_login')
+def admin_annual_report(request):
+    today        = timezone.now().date()
+    current_year = today.year
+
+    # ── Year selector ─────────────────────────────────────────────────────
+    # Build a list of years that actually have transactions + current year
+    txn_years = (
+        PaymentTransaction_db.objects
+        .dates('created_at', 'year')
+        .values_list('created_at__year', flat=True)
+        .distinct()
+    )
+    years = sorted(set(list(txn_years) + [current_year]), reverse=True)
+
+    # ── Quick filter ──────────────────────────────────────────────────────
+    quick_filter = request.GET.get('quick_filter', '').strip()
+    if quick_filter == 'last_year':
+        selected_year = current_year - 1
+    else:
+        # Explicit year param wins; default to current year
+        try:
+            selected_year = int(request.GET.get('year', current_year))
+        except (ValueError, TypeError):
+            selected_year = current_year
+
+    MONTH_NAMES = [
+        'January', 'February', 'March', 'April',
+        'May', 'June', 'July', 'August',
+        'September', 'October', 'November', 'December',
+    ]
+
+    # ── Build per-month rows ──────────────────────────────────────────────
+    # Aggregate all transactions grouped by month number for the selected year
+    monthly_raw = (
+        PaymentTransaction_db.objects
+        .filter(created_at__year=selected_year)
+        .values('created_at__month')
+        .annotate(income=Sum('amount'))
+        .order_by('created_at__month')
+    )
+
+    # Map month_number → income amount
+    monthly_map = {row['created_at__month']: row['income'] or Decimal('0')
+                   for row in monthly_raw}
+
+    months = []
+    for i, name in enumerate(MONTH_NAMES, start=1):
+        income = monthly_map.get(i, Decimal('0'))
+        months.append({
+            'name':   name,
+            'income': income,
+        })
+
+    total_income = sum(m['income'] for m in months)
+
+    # ── Month-over-month growth for best/worst labels ─────────────────────
+    best_month  = max(months, key=lambda m: m['income']) if months else None
+    worst_month = min(
+        [m for m in months if m['income'] > 0],
+        key=lambda m: m['income'],
+        default=None
+    )
+
+    return render(request, 'admin/admin_annual_report.html', {
+        'months':        months,
+        'total_income':  total_income,
+        'years':         years,
+        'selected_year': selected_year,
+        'quick_filter':  quick_filter,
+        'best_month':    best_month,
+        'worst_month':   worst_month,
+    })
+
+
+# ─────────────────────────────────────────────
+# LIST  — /admin/reviews/
+# ─────────────────────────────────────────────
+@login_required(login_url='admin_login')
+def customer_review(request):
+    status = request.GET.get('status', 'all')
+    search = request.GET.get('search', '').strip()
+    rating = request.GET.get('rating', '').strip()
+
+    qs = ServiceOrderReview_db.objects.select_related(
+        'customer', 'order', 'order_item__service'
+    ).order_by('-created_at')
+
+    # ── Tab filter ────────────────────────────────────────────────────────
+    if status == 'pending':
+        qs = qs.filter(status='pending')
+    elif status == 'active':
+        qs = qs.filter(status='active')
+    elif status == 'hidden':
+        qs = qs.filter(status='hidden')
+    elif status == 'top':
+        qs = qs.filter(rating__gte=4, status='active')
+    # else: 'all' — no filter
+
+    # ── Search ────────────────────────────────────────────────────────────
+    if search:
+        qs = qs.filter(
+            Q(customer__customer_name__icontains=search) |
+            Q(order__order_id__icontains=search)         |
+            Q(order__product_type__icontains=search)     |
+            Q(review_text__icontains=search)
+        )
+
+    # ── Rating filter ─────────────────────────────────────────────────────
+    if rating and rating.isdigit():
+        qs = qs.filter(rating=int(rating))
+
+    # ── Tab counts (always from full dataset) ─────────────────────────────
+    all_qs = ServiceOrderReview_db.objects.all()
+    total_count   = all_qs.count()
+    pending_count = all_qs.filter(status='pending').count()
+    active_count  = all_qs.filter(status='active').count()
+    hidden_count  = all_qs.filter(status='hidden').count()
+    top_count     = all_qs.filter(rating__gte=4, status='active').count()
+
+    return render(request, 'admin/admin_reviews.html', {
+        'reviews':       qs,
+        'status':        status,
+        'search':        search,
+        'rating':        rating,
+        'total_count':   total_count,
+        'pending_count': pending_count,
+        'active_count':  active_count,
+        'hidden_count':  hidden_count,
+        'top_count':     top_count,
+    })
+
+
+# ─────────────────────────────────────────────
+# DETAIL  — /admin/reviews/detail/?review_id=<id>
+# ─────────────────────────────────────────────
+@login_required(login_url='admin_login')
+def customer_review_view(request):
+    review_id = request.GET.get('review_id')
+    review    = get_object_or_404(
+        ServiceOrderReview_db.objects.select_related(
+            'customer', 'order', 'order_item__service'
+        ),
+        id=review_id
+    )
+    customer = review.customer
+
+    # All reviews by this customer
+    all_reviews = ServiceOrderReview_db.objects.filter(
+        customer=customer
+    ).select_related('order', 'order_item__service').order_by('-created_at')
+
+    # All orders by this customer
+    all_orders = ServiceOrder_db.objects.filter(
+        customer=customer
+    ).order_by('-created_at')
+
+    return render(request, 'admin/admin_review_detail.html', {
+        'review':      review,
+        'customer':    customer,
+        'all_reviews': all_reviews,
+        'all_orders':  all_orders,
+    })
+
+
+# ─────────────────────────────────────────────
+# APPROVE  — POST /admin/reviews/<id>/approve/
+# ─────────────────────────────────────────────
+@login_required(login_url='admin_login')
+@require_POST
+def approve_review(request, review_id):
+    review        = get_object_or_404(ServiceOrderReview_db, id=review_id)
+    review.status = 'active'
+    review.save()
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'success': True, 'status': 'active'})
+    return redirect('customer_review')
+
+
+# ─────────────────────────────────────────────
+# REJECT  — POST /admin/reviews/<id>/reject/
+# ─────────────────────────────────────────────
+@login_required(login_url='admin_login')
+@require_POST
+def reject_review(request, review_id):
+    review        = get_object_or_404(ServiceOrderReview_db, id=review_id)
+    review.status = 'hidden'
+    review.save()
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'success': True, 'status': 'hidden'})
+    return redirect('customer_review')
+
+
+# ─────────────────────────────────────────────
+# DELETE  — POST /admin/reviews/<id>/delete/
+# ─────────────────────────────────────────────
+@login_required(login_url='admin_login')
+@require_POST
+def delete_review(request, review_id):
+    review = get_object_or_404(ServiceOrderReview_db, id=review_id)
+    review.delete()
+    return redirect('customer_review')
+
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.contrib import messages as django_messages
+
+@login_required(login_url='admin_login')
+def admin_support_messages(request):
+    status_filter = request.GET.get('status', '').strip()
+
+    qs = SupportMessage_db.objects.all()
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+
+    # Counts (always from full dataset)
+    total_count       = SupportMessage_db.objects.count()
+    new_count         = SupportMessage_db.objects.filter(status='new').count()
+    in_progress_count = SupportMessage_db.objects.filter(status='in_progress').count()
+    resolved_count    = SupportMessage_db.objects.filter(status='resolved').count()
+
+    # Pass SweetAlert success message if redirected after an action
+    saved_message = request.session.pop('saved_message', None)
+
+    return render(request, 'admin/admin_support_messages.html', {
+        'messages':          qs,
+        'status_filter':     status_filter,
+        'total_count':       total_count,
+        'new_count':         new_count,
+        'in_progress_count': in_progress_count,
+        'resolved_count':    resolved_count,
+        'saved_message':     saved_message,
+    })
+
+
+@login_required(login_url='admin_login')
+@require_POST
+def support_update_status(request):
+    message_id = request.POST.get('message_id')
+    status     = request.POST.get('status')
+
+    valid_statuses = ['new', 'in_progress', 'resolved']
+    if status not in valid_statuses:
+        django_messages.error(request, 'Invalid status.')
+        return redirect('admin_support_messages')
+
+    msg = get_object_or_404(SupportMessage_db, id=message_id)
+    msg.status = status
+    msg.save()
+
+    label_map = {'new': 'New', 'in_progress': 'In Progress', 'resolved': 'Resolved'}
+    request.session['saved_message'] = f'Status updated to "{label_map[status]}" for {msg.name}.'
+    return redirect('admin_support_messages')
+
+
+@login_required(login_url='admin_login')
+@require_POST
+def support_delete_message(request):
+    message_id = request.POST.get('message_id')
+    msg = get_object_or_404(SupportMessage_db, id=message_id)
+    name = msg.name
+    msg.delete()
+    request.session['saved_message'] = f'Message from "{name}" deleted.'
+    return redirect('admin_support_messages')
+
+@login_required(login_url='admin_login')
+def admin_enquiries(request):
+    status_filter = request.GET.get('status', '').strip()
+
+    qs = ContactEnquiry_db.objects.all()
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+
+    total_count       = ContactEnquiry_db.objects.count()
+    new_count         = ContactEnquiry_db.objects.filter(status='new').count()
+    in_progress_count = ContactEnquiry_db.objects.filter(status='in_progress').count()
+    resolved_count    = ContactEnquiry_db.objects.filter(status='resolved').count()
+
+    saved_message = request.session.pop('saved_message', None)
+
+    return render(request, 'admin/admin_enquiries.html', {
+        'enquiries':         qs,
+        'status_filter':     status_filter,
+        'total_count':       total_count,
+        'new_count':         new_count,
+        'in_progress_count': in_progress_count,
+        'resolved_count':    resolved_count,
+        'saved_message':     saved_message,
+    })
+
+
+@login_required(login_url='admin_login')
+@require_POST
+def enquiry_update_status(request):
+    enquiry_id = request.POST.get('enquiry_id')
+    status     = request.POST.get('status')
+
+    valid = ['new', 'in_progress', 'resolved']
+    if status not in valid:
+        return redirect('admin_enquiries')
+
+    enq = get_object_or_404(ContactEnquiry_db, id=enquiry_id)
+    enq.status = status
+    enq.save()
+
+    label_map = {'new': 'New', 'in_progress': 'In Progress', 'resolved': 'Resolved'}
+    request.session['saved_message'] = f'Status updated to "{label_map[status]}" for {enq.name}.'
+    return redirect('admin_enquiries')
+
+
+@login_required(login_url='admin_login')
+@require_POST
+def enquiry_delete(request):
+    enq = get_object_or_404(ContactEnquiry_db, id=request.POST.get('enquiry_id'))
+    name = enq.name
+    enq.delete()
+    request.session['saved_message'] = f'Enquiry from "{name}" deleted.'
+    return redirect('admin_enquiries')
+

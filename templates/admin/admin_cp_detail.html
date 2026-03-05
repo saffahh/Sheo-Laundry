@@ -131,6 +131,10 @@
                 <p class="mb-0 text-body-secondary">{{ cp.created_at|date:"d M Y, h:i A" }}</p>
               </div>
               <div class="mt-4">
+                <button type="button" class="btn btn-sm btn-outline-primary w-100 mb-2"
+                  id="copyCPLoginUrlBtn">
+                  <span class="fas fa-link me-1"></span>Copy Login URL
+                </button>
                 <button type="button" class="btn btn-sm btn-outline-primary w-100"
                   onclick="copyCredentials('{{ cp.username }}', '{{ cp.password }}')">
                   <span class="uil uil-copy me-1"></span>Copy Login Credentials
@@ -259,7 +263,7 @@
                     {% for order in orders|slice:":7" %}
                     <tr class="hover-actions-trigger">
                       <td class="align-middle ps-3 py-3">
-                        <a class="fw-bold text-primary" href="{% url 'admin_order_details' order.id %}">#{{ order.order_id }}</a>
+                        <a class="fw-bold text-primary" href="{% url 'admin_order_detail' order.id %}">#{{ order.order_id }}</a>
                       </td>
                       <td class="align-middle white-space-nowrap text-body-tertiary">
                         {{ order.created_at|date:"d M Y" }}
@@ -294,7 +298,7 @@
                         {% endif %}
                       </td>
                       <td class="align-middle text-end pe-3">
-                        <a class="btn btn-sm btn-phoenix-primary" href="{% url 'admin_order_details' order.id %}">
+                        <a class="btn btn-sm btn-phoenix-primary" href="{% url 'admin_order_detail' order.id %}">
                           <span class="fas fa-eye"></span>
                         </a>
                       </td>
@@ -367,7 +371,7 @@
                         <span class="badge badge-phoenix badge-phoenix-primary">{{ customer.order_count }}</span>
                       </td>
                       <td class="align-middle text-end pe-3">
-                        <a class="btn btn-sm btn-phoenix-primary" href="{% url 'admin_customer_view' customer.id %}">
+                        <a class="btn btn-sm btn-phoenix-primary" href="{% url 'admin_customer_detail' customer.id %}">
                           <span class="fas fa-eye"></span>
                         </a>
                       </td>
@@ -486,6 +490,29 @@ function showCopiedToast() {
   Swal.fire({ toast: true, position: 'top-end', icon: 'success',
     title: 'Credentials copied!', showConfirmButton: false, timer: 2000, timerProgressBar: true });
 }
+document.addEventListener('DOMContentLoaded', function () {
+  var btn = document.getElementById('copyCPLoginUrlBtn');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      var loginUrl = window.location.origin + '/collection-point/';
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(loginUrl).then(showUrlToast).catch(function () { fbUrl(loginUrl); });
+      } else { fbUrl(loginUrl); }
+    });
+  }
+  function fbUrl(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); showUrlToast(); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+  function showUrlToast() {
+    Swal.fire({ toast: true, position: 'top-end', icon: 'success',
+      title: 'Login URL copied!', showConfirmButton: false, timer: 2000, timerProgressBar: true });
+  }
+});
+
 function confirmDeleteCP(url) {
   Swal.fire({
     title: 'Delete this collection point?',
@@ -494,6 +521,11 @@ function confirmDeleteCP(url) {
     confirmButtonColor: '#d33', confirmButtonText: 'Yes, Delete', cancelButtonText: 'Cancel',
   }).then(result => { if (result.isConfirmed) window.location.href = url; });
 }
+</script>
+
+<script>
+  var navLink = document.getElementById('nav19');
+  if (navLink) navLink.classList.add('active');
 </script>
 
 {% endblock %}

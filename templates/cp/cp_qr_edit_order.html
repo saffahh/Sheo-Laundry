@@ -8,17 +8,29 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; min-height: 100vh; padding-bottom: 40px; }
-        .top-bar { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f3ff; min-height: 100vh; padding-bottom: 40px; }
+
+        /* ── INDIGO / PURPLE THEME ── */
+        :root {
+            --brand:        #7c3aed;
+            --brand-dark:   #6d28d9;
+            --brand-light:  #ede9fe;
+            --brand-border: #c4b5fd;
+            --brand-text:   #4c1d95;
+            --brand-mid:    #5b21b6;
+        }
+
+        .top-bar { background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
         .top-bar .back { color: white; text-decoration: none; font-size: 18px; opacity: 0.9; }
         .top-bar h1 { font-size: 18px; font-weight: 700; flex: 1; }
         .top-bar .sub { font-size: 11px; opacity: 0.85; }
+
         .page-wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px; }
 
-        /* Order strip */
-        .order-strip { background: white; border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid #f59e0b; }
+        .order-strip { background: white; border-radius: 14px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-left: 4px solid var(--brand); }
         .order-strip .order-id { font-size: 18px; font-weight: 800; color: #1e293b; }
-        .order-strip .order-meta { font-size: 12px; color: #64748b; margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .order-strip .order-meta { font-size: 12px; color: #64748b; margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
         .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
         .badge-pending    { background: #fef9c3; color: #854d0e; }
         .badge-processing { background: #dbeafe; color: #1d4ed8; }
@@ -29,79 +41,122 @@
         .badge-advance    { background: #fef9c3; color: #854d0e; }
         .badge-unpaid     { background: #f1f5f9; color: #64748b; }
 
-        /* Finance boxes */
         .finance-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px; }
         .finance-box { background: white; border-radius: 12px; padding: 12px; text-align: center; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
         .finance-box .val { font-size: 16px; font-weight: 800; color: #1e293b; }
         .finance-box .lbl { font-size: 10px; color: #94a3b8; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.4px; }
 
-        /* Sections */
+        .info-note { background: var(--brand-light); border: 1.5px solid var(--brand-border); border-radius: 10px; padding: 10px 14px; font-size: 12px; color: var(--brand-text); margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start; }
+
         .section { background: white; border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-        .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #f59e0b; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+        .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--brand); margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
+
         .field { margin-bottom: 12px; }
         .field label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px; }
         .field input, .field select, .field textarea { width: 100%; padding: 10px 13px; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 14px; color: #1e293b; outline: none; transition: border-color 0.2s; background: #fafafa; }
-        .field input:focus, .field select:focus, .field textarea:focus { border-color: #f59e0b; background: white; }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--brand); background: white; }
         .field textarea { resize: vertical; min-height: 65px; }
         .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .required { color: #ef4444; }
 
+        /* Fixed delivery display */
+        .delivery-fixed { display: flex; align-items: center; gap: 10px; background: var(--brand-light); border: 2px solid var(--brand-border); border-radius: 10px; padding: 10px 13px; }
+        .delivery-fixed .amount { font-size: 16px; font-weight: 800; color: var(--brand-text); }
+        .delivery-fixed .note { font-size: 11px; color: #6b7280; }
+
+        /* Phone lookup */
+        .phone-wrap { position: relative; }
+        .phone-spin { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 15px; display: none; pointer-events: none; }
+        .customer-card { border-radius: 12px; padding: 13px 15px; margin-top: 10px; display: none; font-size: 13px; border: 1.5px solid; }
+        .customer-card.found { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+        .customer-card.new   { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+        .customer-card .cname { font-weight: 800; font-size: 15px; margin-bottom: 3px; }
+        .customer-card .cmeta { font-size: 12px; opacity: 0.8; }
+        .autofilled { border-color: var(--brand) !important; background: var(--brand-light) !important; }
+
         /* Services */
         .cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
         .cat-tab { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 2px solid #e5e7eb; cursor: pointer; background: white; color: #64748b; transition: all 0.15s; }
-        .cat-tab.active { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+        .cat-tab.active { border-color: var(--brand); background: var(--brand-light); color: var(--brand-text); }
         .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
         .service-item { display: none; }
         .service-label { display: flex; flex-direction: column; padding: 10px 12px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; transition: all 0.15s; background: #fafafa; }
-        .service-label:hover { border-color: #f59e0b; background: #fffbeb; }
-        .service-item:checked + .service-label { border-color: #f59e0b; background: #fffbeb; }
-        .service-label .svc-name { font-weight: 700; font-size: 13px; color: #1e293b; }
-        .service-label .svc-price { font-size: 11px; color: #64748b; margin-top: 2px; }
-        .service-item:checked + .service-label .svc-price { color: #d97706; font-weight: 700; }
+        .service-label:hover { border-color: var(--brand); background: var(--brand-light); }
+        .service-item:checked + .service-label { border-color: var(--brand); background: var(--brand-light); }
+        .svc-name { font-weight: 700; font-size: 13px; color: #1e293b; }
+        .svc-price { font-size: 11px; color: #64748b; margin-top: 2px; }
+        .service-item:checked + .service-label .svc-price { color: var(--brand); font-weight: 700; }
 
         /* Delivery */
         .delivery-tabs { display: flex; background: #f1f5f9; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
         .delivery-tab { flex: 1; text-align: center; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: #64748b; border: none; background: none; }
-        .delivery-tab.active { background: white; color: #f59e0b; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        .delivery-tab.active { background: white; color: var(--brand); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
 
         /* Media */
-        .media-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-        .media-thumb { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; border: 2px solid #e5e7eb; }
+        .existing-media-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .existing-thumb { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; border: 2px solid #e5e7eb; }
+        .existing-video-thumb { width: 72px; height: 72px; border-radius: 8px; border: 2px solid #e5e7eb; background: #1e293b; display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; }
+        .media-pick-btns { display: flex; gap: 8px; margin-bottom: 12px; }
+        .media-pick-btn { flex: 1; padding: 11px 8px; border: 2px solid #e5e7eb; border-radius: 10px; background: white; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.15s; }
+        .media-pick-btn:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-light); }
+        .dropzone { border: 2px dashed var(--brand-border); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; background: var(--brand-light); transition: all 0.15s; margin-bottom: 12px; }
+        .dropzone:hover, .dropzone.drag-over { border-color: var(--brand); background: #ddd6fe; }
+        .dropzone i { font-size: 24px; color: var(--brand); margin-bottom: 6px; display: block; }
+        .dropzone p { font-size: 13px; color: #374151; font-weight: 600; margin: 0 0 2px; }
+        .dropzone small { font-size: 11px; color: #94a3b8; }
+        .preview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+        .prev-item { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #f1f5f9; border: 1.5px solid #e2e8f0; }
+        .prev-item img, .prev-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .prev-item .type-tag { position: absolute; bottom: 3px; left: 3px; background: rgba(0,0,0,0.55); color: white; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: 700; }
+        .prev-item .rm-btn { position: absolute; top: 3px; right: 3px; background: rgba(220,38,38,0.85); color: white; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .media-hint { font-size: 11px; color: #94a3b8; margin-top: 6px; display: none; }
 
         /* Summary */
         .price-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; color: #374151; }
         .price-row.total { font-weight: 800; font-size: 15px; border-top: 2px dashed #e5e7eb; margin-top: 6px; padding-top: 10px; color: #1e293b; }
 
-        /* Info note */
-        .info-note { background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #92400e; margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start; }
-
-        /* ── PAYMENT ─────────────────────────────────────────── */
-        .pay-already-paid { background: #dcfce7; border: 1.5px solid #86efac; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #15803d; font-weight: 600; margin-bottom: 0; display: flex; gap: 10px; align-items: center; }
-        .online-notice { background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #92400e; margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start; }
+        /* Payment */
+        .pay-already-paid { background: #dcfce7; border: 1.5px solid #86efac; border-radius: 10px; padding: 12px 14px; font-size: 13px; color: #15803d; font-weight: 600; display: flex; gap: 10px; align-items: center; }
+        .online-notice { background: var(--brand-light); border: 1.5px solid var(--brand-border); border-radius: 10px; padding: 10px 14px; font-size: 12px; color: var(--brand-text); margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start; }
         .pay-type-row { display: flex; gap: 8px; margin-bottom: 14px; }
         .pay-type-btn { flex: 1; padding: 11px 8px; border: 2px solid #e5e7eb; border-radius: 12px; background: #fafafa; cursor: pointer; text-align: center; font-size: 13px; font-weight: 700; color: #64748b; transition: all 0.15s; }
         .pay-type-btn i { display: block; font-size: 18px; margin-bottom: 4px; }
-        .pay-type-btn.active { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+        .pay-type-btn.active { border-color: var(--brand); background: var(--brand-light); color: var(--brand-text); }
         .advance-wrap { display: none; margin-bottom: 14px; }
         .pay-summary { background: #f8fafc; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
         .pay-sum-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
-        .pay-sum-row.highlight { font-weight: 800; font-size: 15px; color: #f59e0b; margin-top: 6px; border-top: 1.5px dashed #e5e7eb; padding-top: 8px; }
+        .pay-sum-row.hl { font-weight: 800; font-size: 15px; color: var(--brand); margin-top: 6px; border-top: 1.5px dashed #e5e7eb; padding-top: 8px; }
         .pay-status-box { border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 600; margin-bottom: 12px; display: none; align-items: center; gap: 8px; }
-        .pay-status-box.loading { display: flex; background: #fffbeb; border: 1.5px solid #fde68a; color: #92400e; }
-        .pay-status-box.success { display: flex; background: #dcfce7; border: 1.5px solid #86efac; color: #15803d; }
+        .pay-status-box.loading { display: flex; background: var(--brand-light); border: 1.5px solid var(--brand-border); color: var(--brand-text); }
         .pay-status-box.error   { display: flex; background: #fee2e2; border: 1.5px solid #fca5a5; color: #b91c1c; }
-        .pay-done-badge { background: #dcfce7; border: 1.5px solid #86efac; border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 700; color: #15803d; display: none; align-items: center; gap: 8px; margin-bottom: 12px; }
-        .pay-done-badge.visible { display: flex; }
-        .pay-btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s; box-shadow: 0 4px 14px rgba(245,158,11,0.3); background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
-        .pay-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
-        .pay-btn.paid { background: linear-gradient(135deg, #15803d, #166534); box-shadow: none; }
         .rz-note { text-align: center; font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
+        .pay-btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: white; box-shadow: 0 4px 14px rgba(124,58,237,0.35); transition: all 0.2s; }
+        .pay-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+        .skip-link { display: block; text-align: center; margin-top: 10px; color: #94a3b8; font-size: 12px; cursor: pointer; background: none; border: none; text-decoration: underline; width: 100%; }
 
-        /* Submit */
-        .btn-save { width: 100%; padding: 15px; border: none; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 16px; font-weight: 800; border-radius: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 16px rgba(245,158,11,0.4); }
+        /* Save button (for changes without payment) */
+        .btn-save { width: 100%; padding: 15px; border: none; background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: white; font-size: 16px; font-weight: 800; border-radius: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 16px rgba(124,58,237,0.35); }
+
+        /* Processing overlay */
+        .processing-overlay { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.8); flex-direction: column; align-items: center; justify-content: center; }
+        .processing-overlay.show { display: flex; }
+        .processing-card { background: white; border-radius: 20px; padding: 36px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 280px; }
+        .processing-card .spin-icon { font-size: 44px; color: var(--brand); animation: spin 1s linear infinite; display: block; margin-bottom: 16px; }
+        .processing-card .title { font-size: 17px; font-weight: 800; color: #1e293b; margin-bottom: 6px; }
+        .processing-card .sub { font-size: 13px; color: #64748b; }
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
+
+<!-- Auto-submit overlay shown after payment succeeds -->
+<div class="processing-overlay" id="processing-overlay">
+    <div class="processing-card">
+        <i class="fa fa-circle-notch spin-icon"></i>
+        <div class="title">Payment Confirmed!</div>
+        <div class="sub">Saving your order, please wait…</div>
+    </div>
+</div>
 
 <div class="top-bar">
     <a href="/cp-scan/{{ cp_code }}/" class="back"><i class="fa fa-arrow-left"></i></a>
@@ -137,7 +192,7 @@
         </div>
     </div>
 
-    <!-- Finance boxes -->
+    <!-- Finance summary -->
     <div class="finance-row">
         <div class="finance-box">
             <div class="val">₹{{ order.grand_total|floatformat:0 }}</div>
@@ -148,7 +203,7 @@
             <div class="lbl">Paid</div>
         </div>
         <div class="finance-box">
-            <div class="val" style="color:{% if balance_due == 0 %}#16a34a{% else %}#dc2626{% endif %};">
+            <div class="val" style="color:{% if balance_due == 0 %}#16a34a{% else %}#7c3aed{% endif %};">
                 ₹{{ balance_due|floatformat:0 }}
             </div>
             <div class="lbl">Balance</div>
@@ -157,14 +212,12 @@
 
     <div class="info-note">
         <i class="fa fa-circle-info" style="margin-top:1px;"></i>
-        <span>You can update customer info, product details, services and delivery. Order/payment status is managed by the service centre.</span>
+        <span>Update customer info, item details, services and delivery below. Order/payment status is managed by the service centre.</span>
     </div>
 
     <form method="POST" enctype="multipart/form-data" id="editForm">
         {% csrf_token %}
-        <input type="hidden" name="action" value="update">
-
-        <!-- Payment hidden fields — populated by JS after Razorpay -->
+        <input type="hidden" name="action"              value="update">
         <input type="hidden" name="hid_payment_done"    id="hid_payment_done"   value="0">
         <input type="hidden" name="hid_payment_type"    id="hid_payment_type"   value="full">
         <input type="hidden" name="hid_advance_amount"  id="hid_advance_amount" value="0">
@@ -172,31 +225,47 @@
         <input type="hidden" name="razorpay_payment_id" id="rz_payment_id"      value="">
         <input type="hidden" name="razorpay_order_id"   id="rz_order_id"        value="">
         <input type="hidden" name="razorpay_signature"  id="rz_signature"       value="">
+        <!-- Fixed delivery charge: always 150 -->
+        <input type="hidden" name="delivery_charge" value="150">
+        <div id="hidden-file-inputs"></div>
 
-        <!-- 1. Customer -->
+        <!-- ── 1. CUSTOMER ─────────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-user"></i> Customer Info</div>
             <div class="field">
-                <label>Full Name <span class="required">*</span></label>
-                <input type="text" name="customer_name" value="{{ order.customer.customer_name }}" required>
+                <label>Phone Number <span class="required">*</span></label>
+                <div class="phone-wrap">
+                    <input type="tel" name="phone" id="field-phone"
+                           value="{{ order.customer.phone }}"
+                           maxlength="10" inputmode="numeric"
+                           oninput="onPhoneInput(this)" autocomplete="off" required>
+                    <i class="fa fa-spinner fa-spin phone-spin" id="phone-spin"></i>
+                </div>
+                <div class="customer-card" id="cust-card">
+                    <div class="cname" id="cust-name-display"></div>
+                    <div class="cmeta" id="cust-meta-display"></div>
+                </div>
             </div>
-            <div class="row2">
+            <div id="cust-fields">
                 <div class="field">
-                    <label>Phone <span class="required">*</span></label>
-                    <input type="tel" name="phone" id="field-phone" value="{{ order.customer.phone }}" required>
+                    <label>Full Name <span class="required">*</span></label>
+                    <input type="text" name="customer_name" id="field-name"
+                           value="{{ order.customer.customer_name }}" required>
                 </div>
                 <div class="field">
                     <label>Email</label>
-                    <input type="email" name="email" id="field-email" value="{{ order.customer.email|default:'' }}">
+                    <input type="email" name="email" id="field-email"
+                           value="{{ order.customer.email|default:'' }}">
                 </div>
-            </div>
-            <div class="field">
-                <label>Address</label>
-                <input type="text" name="address" value="{{ order.customer.address|default:'' }}">
+                <div class="field">
+                    <label>Address</label>
+                    <input type="text" name="address" id="field-address"
+                           value="{{ order.customer.address|default:'' }}">
+                </div>
             </div>
         </div>
 
-        <!-- 2. Item Details -->
+        <!-- ── 2. ITEM DETAILS ─────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-shoe-prints"></i> Item Details</div>
             <div class="field">
@@ -227,15 +296,15 @@
             </div>
         </div>
 
-        <!-- 3. Services -->
+        <!-- ── 3. SERVICES ─────────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-sparkles"></i> Services</div>
-            <div class="cat-tabs">
+            {% comment %} <div class="cat-tabs">
                 <div class="cat-tab active" onclick="filterCat('all', this)">All</div>
                 {% for cat in categories %}
                 <div class="cat-tab" onclick="filterCat('{{ cat.id }}', this)">{{ cat.category_name }}</div>
                 {% endfor %}
-            </div>
+            </div> {% endcomment %}
             <div class="service-grid">
                 {% for service in services %}
                 <div class="svc-wrap" data-cat="{{ service.category_id }}">
@@ -257,7 +326,7 @@
             </div>
         </div>
 
-        <!-- 4. Delivery -->
+        <!-- ── 4. DELIVERY ─────────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-truck"></i> Delivery</div>
             <div class="delivery-tabs">
@@ -266,7 +335,7 @@
                     <i class="fa fa-store"></i> Store Pickup
                 </button>
                 <button type="button" class="delivery-tab {% if order.delivery_type == 'home' %}active{% endif %}"
-                        id="etab-home"  onclick="setDelivery('home')">
+                        id="etab-home" onclick="setDelivery('home')">
                     <i class="fa fa-home"></i> Home Delivery
                 </button>
             </div>
@@ -280,97 +349,97 @@
                     <label>Delivery Address</label>
                     <textarea name="delivery_address">{{ order.delivery_address|default:'' }}</textarea>
                 </div>
-                <div class="field">
-                    <label>Delivery Charge (₹)</label>
-                    <input type="number" name="delivery_charge" id="edelivery-charge"
-                           min="0" step="1" value="{{ order.delivery_charge|floatformat:0 }}" oninput="calcTotal()">
-                </div>
             </div>
-            <div class="row2">
-                <div class="field">
-                    <label>Pickup Date</label>
-                    <input type="date" name="pickup_date" value="{{ order.pickup_date|date:'Y-m-d'|default:'' }}">
-                </div>
-                <div class="field">
-                    <label>Delivery Date</label>
-                    <input type="date" name="delivery_date" value="{{ order.delivery_date|date:'Y-m-d'|default:'' }}">
+            <!-- Fixed ₹150 — not editable -->
+            <div class="field">
+                <label>Delivery Charge</label>
+                <div class="delivery-fixed">
+                    <i class="fa fa-tag" style="color:var(--brand);"></i>
+                    <span class="amount">₹150.00</span>
+                    <span class="note">Standard charge — fixed</span>
                 </div>
             </div>
         </div>
 
-        <!-- 5. Photos -->
+        <!-- ── 5. PHOTOS & VIDEOS ──────────── -->
         <div class="section">
-            <div class="section-title"><i class="fa fa-camera"></i> Add More Photos</div>
+            <div class="section-title"><i class="fa fa-photo-film"></i> Photos &amp; Videos</div>
             {% with media_list=order.media.all %}
             {% if media_list %}
-            <div class="media-grid" style="margin-bottom:12px;">
-                {% for m in media_list %}{% if m.is_photo %}
-                <img src="{{ m.file.url }}" class="media-thumb" alt="photo">
-                {% endif %}{% endfor %}
-            </div>
-            <p style="font-size:11px;color:#94a3b8;margin-bottom:10px;">
-                {{ media_list.count }} existing file{{ media_list.count|pluralize }}. Upload more below:
+            <p style="font-size:12px;color:#64748b;font-weight:600;margin-bottom:8px;">
+                {{ media_list.count }} existing file{{ media_list.count|pluralize }}:
             </p>
+            <div class="existing-media-grid">
+                {% for m in media_list %}
+                    {% if m.is_photo %}<img src="{{ m.file.url }}" class="existing-thumb" alt="photo">
+                    {% else %}<div class="existing-video-thumb"><i class="fa fa-play-circle"></i></div>{% endif %}
+                {% endfor %}
+            </div>
+            <p style="font-size:11px;color:#94a3b8;margin-bottom:12px;">Upload more below — existing files are kept.</p>
             {% endif %}
             {% endwith %}
-            <div class="field">
-                <input type="file" name="photos" multiple accept="image/*" capture="environment" style="padding:8px;">
+            <div class="media-pick-btns">
+                <button type="button" class="media-pick-btn" onclick="document.getElementById('pick-photo').click()">
+                    <i class="fa fa-camera"></i> Photos
+                </button>
+                <button type="button" class="media-pick-btn" onclick="document.getElementById('pick-video').click()">
+                    <i class="fa fa-video"></i> Videos
+                </button>
             </div>
+            <input type="file" id="pick-photo" accept="image/*" multiple style="display:none;" onchange="handleFiles(this.files)">
+            <input type="file" id="pick-video" accept="video/*" multiple style="display:none;" onchange="handleFiles(this.files)">
+            <div class="dropzone" id="dropzone"
+                 ondragover="event.preventDefault();this.classList.add('drag-over')"
+                 ondragleave="this.classList.remove('drag-over')"
+                 ondrop="onDrop(event)">
+                <i class="fa fa-cloud-arrow-up"></i>
+                <p>Drag &amp; drop here</p>
+                <small>Photos up to 10 MB · Videos up to 100 MB</small>
+            </div>
+            <div class="preview-grid" id="preview-grid"></div>
+            <p class="media-hint" id="media-hint"></p>
         </div>
 
-        <!-- 6. Updated summary -->
+        <!-- ── 6. SUMMARY ──────────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-receipt"></i> Updated Summary</div>
             <div class="price-row"><span>Services</span><span id="esum-services">₹0.00</span></div>
-            <div class="price-row"><span>Delivery</span><span id="esum-delivery">₹0.00</span></div>
+            <div class="price-row"><span>Delivery</span><span>₹150.00</span></div>
             <div class="price-row total"><span>Updated Total</span><span id="esum-total">₹0.00</span></div>
         </div>
 
-        <!-- 7. PAYMENT -->
+        <!-- ── 7. PAYMENT ──────────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-credit-card"></i> Payment</div>
 
             {% if balance_due == 0 %}
-            <!-- Already fully paid -->
             <div class="pay-already-paid">
                 <i class="fa fa-check-circle fa-lg"></i>
                 <div>
                     <div style="font-weight:800;">Fully Paid</div>
-                    <div style="font-size:12px;font-weight:400;margin-top:2px;">₹{{ total_paid|floatformat:2 }} received. No payment due.</div>
+                    <div style="font-size:12px;font-weight:400;margin-top:2px;">₹{{ total_paid|floatformat:2 }} received. No payment needed.</div>
                 </div>
             </div>
-            <input type="hidden" name="hid_skip_payment" value="1">
-
             {% else %}
-            <!-- Balance due — allow online payment -->
             <div class="online-notice">
                 <i class="fa fa-shield-alt" style="margin-top:1px;flex-shrink:0;"></i>
-                <span>
-                    Balance due: <strong>₹{{ balance_due|floatformat:2 }}</strong>.
-                    You can pay all or part of the balance now via online payment. No cash / COD accepted.
-                </span>
+                <span>Balance due: <strong>₹{{ balance_due|floatformat:2 }}</strong>. Pay now and the order saves automatically, or save without payment.</span>
             </div>
-
-            <!-- Full / Advance toggle -->
             <div class="pay-type-row">
                 <div class="pay-type-btn active" id="ebtn-full" onclick="setPayType('full')">
-                    <i class="fa fa-circle-check"></i>Pay Full Balance
+                    <i class="fa fa-circle-check"></i>Full Balance
                 </div>
                 <div class="pay-type-btn" id="ebtn-partial" onclick="setPayType('advance')">
-                    <i class="fa fa-hand-holding-dollar"></i>Pay Partial
+                    <i class="fa fa-hand-holding-dollar"></i>Partial
                 </div>
             </div>
-
             <div class="advance-wrap" id="eadvance-wrap">
                 <div class="field">
                     <label>Amount to Pay Now (₹) <span class="required">*</span></label>
                     <input type="number" id="eadvance-input" min="1" step="1"
-                           placeholder="Max ₹{{ balance_due|floatformat:0 }}"
-                           oninput="updatePaySummary()">
+                           placeholder="Max ₹{{ balance_due|floatformat:0 }}" oninput="updatePaySummary()">
                 </div>
             </div>
-
-            <!-- Pay summary -->
             <div class="pay-summary">
                 <div class="pay-sum-row">
                     <span>Already Paid</span>
@@ -378,74 +447,126 @@
                 </div>
                 <div class="pay-sum-row">
                     <span>Balance Due</span>
-                    <span style="color:#dc2626;font-weight:700;">₹{{ balance_due|floatformat:2 }}</span>
+                    <span style="color:#7c3aed;font-weight:700;">₹{{ balance_due|floatformat:2 }}</span>
                 </div>
                 <div class="pay-sum-row" id="eps-remaining-row" style="display:none;">
-                    <span>Remaining After Payment</span>
-                    <span id="eps-remaining" style="color:#dc2626;font-weight:700;">₹0.00</span>
+                    <span>Remaining After</span>
+                    <span id="eps-remaining" style="color:#7c3aed;font-weight:700;">₹0.00</span>
                 </div>
-                <div class="pay-sum-row highlight">
-                    <span>Paying Now</span>
-                    <span id="eps-paying-now">₹{{ balance_due|floatformat:2 }}</span>
-                </div>
-            </div>
-
-            <!-- Status feedback -->
-            <div class="pay-done-badge" id="epay-done-badge">
-                <i class="fa fa-check-circle"></i>
-                <span id="epay-done-text">Payment successful — save changes to confirm.</span>
+                <div class="pay-sum-row hl"><span>Paying Now</span><span id="eps-paying-now">₹{{ balance_due|floatformat:2 }}</span></div>
             </div>
             <div class="pay-status-box" id="epay-status-box"></div>
-
             <p class="rz-note"><i class="fa fa-lock" style="margin-right:4px;"></i>Secured by Razorpay · UPI · Cards · Net Banking · Wallets</p>
-
+            <!-- Pay button: auto-submits form after payment, no separate save step -->
             <button type="button" class="pay-btn" id="epay-btn" onclick="initiatePayment()">
-                <i class="fa fa-bolt"></i> Pay Now
+                <i class="fa fa-bolt"></i> Pay &amp; Save Order
             </button>
-
-            <div style="margin-top:10px;text-align:center;">
-                <button type="button" style="background:none;border:none;color:#94a3b8;font-size:12px;cursor:pointer;text-decoration:underline;"
-                        onclick="skipPayment()">
-                    Save changes without payment
-                </button>
-            </div>
+            <button type="button" class="skip-link" onclick="skipPayment()">
+                Save changes without payment
+            </button>
             {% endif %}
         </div>
 
-        <button type="submit" class="btn-save" id="submit-btn">
+        <!-- Save button shown only when fully paid (no payment section shown) -->
+        {% if balance_due == 0 %}
+        <button type="submit" class="btn-save">
             <i class="fa fa-save"></i> Save Changes
         </button>
+        {% endif %}
     </form>
 </div>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
-const RAZORPAY_KEY   = "{{ razorpay_key }}";
-const PAY_URL        = '/cp-scan/payment/create/';
-const BALANCE_DUE    = {{ balance_due|floatformat:2 }};
+const RAZORPAY_KEY    = "{{ razorpay_key }}";
+const PAY_URL         = '/cp-scan/payment/create/';
+const LOOKUP_URL      = '/cp-scan/customer-lookup/';
+const BALANCE_DUE     = {{ balance_due|floatformat:2 }};
+const DELIVERY_CHARGE = 150;
 
-let payType       = 'full';
-let paymentDone   = false;
-let grandTotal    = 0;
+let payType = 'full', grandTotal = 0;
+let mediaFiles = [];
 
-/* ── Totals ── */
-function calcTotal() {
-    let s = 0;
-    document.querySelectorAll('input[name="service_id"]:checked').forEach(cb => {
-        s += parseFloat(cb.dataset.price || 0);
+/* ── PHONE LOOKUP ─────────────────────────────────── */
+let lookupTimer = null;
+function onPhoneInput(el) {
+    el.value = el.value.replace(/\D/g, '').slice(0, 10);
+    const phone = el.value;
+    clearTimeout(lookupTimer);
+    const card = document.getElementById('cust-card');
+    if (phone.length < 10) { card.style.display = 'none'; return; }
+    document.getElementById('phone-spin').style.display = 'block';
+    lookupTimer = setTimeout(async () => {
+        try {
+            const data = await fetch(`${LOOKUP_URL}?phone=${phone}`).then(r => r.json());
+            document.getElementById('phone-spin').style.display = 'none';
+            if (data.found) {
+                autoFill('field-name', data.customer_name || '');
+                autoFill('field-email', data.email || '');
+                autoFill('field-address', data.address || '');
+                card.className = 'customer-card found';
+                document.getElementById('cust-name-display').textContent = '👋 Welcome back, ' + data.customer_name + '!';
+                document.getElementById('cust-meta-display').textContent =
+                    [data.email, data.address, data.order_count + ' previous order' + (data.order_count !== 1 ? 's' : '')].filter(Boolean).join(' · ');
+            } else {
+                clearFill('field-name'); clearFill('field-email'); clearFill('field-address');
+                card.className = 'customer-card new';
+                document.getElementById('cust-name-display').textContent = '✨ New customer';
+                document.getElementById('cust-meta-display').textContent = 'Please fill in their details below.';
+            }
+            card.style.display = 'block';
+        } catch(e) { document.getElementById('phone-spin').style.display = 'none'; }
+    }, 500);
+}
+function autoFill(id, val) { const el = document.getElementById(id); if (!el) return; el.value = val; el.classList.toggle('autofilled', !!val); }
+function clearFill(id)     { const el = document.getElementById(id); if (!el) return; el.value = ''; el.classList.remove('autofilled'); }
+
+/* ── MEDIA ────────────────────────────────────────── */
+function handleFiles(fileList) {
+    Array.from(fileList).forEach(file => {
+        const isImg = file.type.startsWith('image/'), isVid = file.type.startsWith('video/');
+        if (!isImg && !isVid) { alert('"' + file.name + '" not supported.'); return; }
+        if (isImg && file.size > 10*1024*1024)  { alert('"' + file.name + '" exceeds 10 MB.'); return; }
+        if (isVid && file.size > 100*1024*1024) { alert('"' + file.name + '" exceeds 100 MB.'); return; }
+        const id = Date.now() + Math.random(), url = URL.createObjectURL(file);
+        const dt = new DataTransfer(); dt.items.add(file);
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.name = isImg ? 'photos' : 'videos'; inp.style.display = 'none'; inp.files = dt.files;
+        document.getElementById('hidden-file-inputs').appendChild(inp);
+        mediaFiles.push({ id, type: isImg ? 'photo' : 'video', url, inputEl: inp });
+        const item = document.createElement('div');
+        item.className = 'prev-item'; item.id = 'prev-' + id;
+        item.innerHTML = isImg ? `<img src="${url}"><span class="type-tag">Photo</span>` : `<video src="${url}" muted preload="metadata"></video><span class="type-tag">Video</span>`;
+        const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm-btn'; rm.textContent = '×'; rm.onclick = () => removeMedia(id); item.appendChild(rm);
+        document.getElementById('preview-grid').appendChild(item);
+        updateMediaHint();
     });
-    const dc = parseFloat(document.getElementById('edelivery-charge')?.value || 0);
-    grandTotal = s + dc;
-    document.getElementById('esum-services').textContent = '₹' + s.toFixed(2);
-    document.getElementById('esum-delivery').textContent = '₹' + dc.toFixed(2);
-    document.getElementById('esum-total').textContent    = '₹' + grandTotal.toFixed(2);
-    updatePaySummary();
+}
+function onDrop(e) { e.preventDefault(); document.getElementById('dropzone').classList.remove('drag-over'); handleFiles(e.dataTransfer.files); }
+function removeMedia(id) {
+    const m = mediaFiles.find(x => x.id === id); if (m) { m.inputEl.remove(); URL.revokeObjectURL(m.url); }
+    mediaFiles = mediaFiles.filter(x => x.id !== id);
+    const el = document.getElementById('prev-' + id); if (el) el.remove();
+    updateMediaHint();
+}
+function updateMediaHint() {
+    const hint = document.getElementById('media-hint');
+    if (!mediaFiles.length) { hint.style.display = 'none'; return; }
+    const p = mediaFiles.filter(m => m.type === 'photo').length, v = mediaFiles.filter(m => m.type === 'video').length;
+    hint.textContent = [p > 0 ? p + ' photo' + (p > 1 ? 's' : '') : '', v > 0 ? v + ' video' + (v > 1 ? 's' : '') : ''].filter(Boolean).join(', ') + ' to add';
+    hint.style.display = 'block';
 }
 
+/* ── TOTALS (delivery always 150) ─────────────────── */
+function calcTotal() {
+    let s = 0;
+    document.querySelectorAll('input[name="service_id"]:checked').forEach(cb => { s += parseFloat(cb.dataset.price || 0); });
+    grandTotal = s + DELIVERY_CHARGE;
+    document.getElementById('esum-services').textContent = '₹' + s.toFixed(2);
+    document.getElementById('esum-total').textContent    = '₹' + grandTotal.toFixed(2);
+}
 function updatePaySummary() {
-    const payNowEl = document.getElementById('eps-paying-now');
-    if (!payNowEl) return;   // fully paid — payment section hidden
-
+    const el = document.getElementById('eps-paying-now'); if (!el) return;
     let payNow = BALANCE_DUE;
     if (payType === 'advance') {
         payNow = parseFloat(document.getElementById('eadvance-input').value || 0);
@@ -455,10 +576,10 @@ function updatePaySummary() {
     } else {
         document.getElementById('eps-remaining-row').style.display = 'none';
     }
-    payNowEl.textContent = '₹' + payNow.toFixed(2);
+    el.textContent = '₹' + payNow.toFixed(2);
 }
 
-/* ── Pay type ── */
+/* ── UI HELPERS ───────────────────────────────────── */
 function setPayType(type) {
     payType = type;
     document.getElementById('ebtn-full').classList.toggle('active',    type === 'full');
@@ -466,121 +587,68 @@ function setPayType(type) {
     document.getElementById('eadvance-wrap').style.display = type === 'advance' ? 'block' : 'none';
     updatePaySummary();
 }
-
-/* ── Delivery ── */
 function setDelivery(type) {
     document.getElementById('edelivery-type').value = type;
     document.getElementById('etab-store').classList.toggle('active', type === 'store');
     document.getElementById('etab-home').classList.toggle('active',  type === 'home');
     document.getElementById('ehome-fields').style.display = type === 'home' ? 'block' : 'none';
-    calcTotal();
 }
-
-/* ── Service filter ── */
 function filterCat(catId, el) {
     document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
     el.classList.add('active');
-    document.querySelectorAll('.svc-wrap').forEach(w => {
-        w.style.display = (catId === 'all' || w.dataset.cat === catId) ? '' : 'none';
-    });
+    document.querySelectorAll('.svc-wrap').forEach(w => { w.style.display = (catId === 'all' || w.dataset.cat === catId) ? '' : 'none'; });
 }
-
-/* ── Status UI ── */
 function showStatus(type, msg) {
-    const box = document.getElementById('epay-status-box');
-    if (!box) return;
-    const icon = {loading:'fa-spinner fa-spin', success:'fa-check-circle', error:'fa-times-circle'}[type] || '';
+    const box = document.getElementById('epay-status-box'); if (!box) return;
+    const icon = { loading: 'fa-spinner fa-spin', error: 'fa-times-circle' }[type] || '';
     box.className = 'pay-status-box ' + type;
     box.innerHTML = `<i class="fa ${icon}"></i>${msg}`;
 }
-function clearStatus() {
-    const box = document.getElementById('epay-status-box');
-    if (!box) return;
-    box.className = 'pay-status-box'; box.innerHTML = '';
-}
-
-/* ── Skip payment (save only) ── */
 function skipPayment() {
     document.getElementById('hid_skip_payment').value = '1';
     document.getElementById('editForm').submit();
 }
 
-/* ── Razorpay ── */
+/* ── RAZORPAY — auto-submit after payment success ─── */
 async function initiatePayment() {
-    let amountToPay = BALANCE_DUE;
+    let amt = BALANCE_DUE;
     if (payType === 'advance') {
-        amountToPay = parseFloat(document.getElementById('eadvance-input').value || 0);
-        if (amountToPay <= 0)           { alert('Please enter a valid amount.'); return; }
-        if (amountToPay > BALANCE_DUE)  { alert('Amount cannot exceed balance due (₹' + BALANCE_DUE.toFixed(2) + ').'); return; }
+        amt = parseFloat(document.getElementById('eadvance-input').value || 0);
+        if (amt <= 0)          { alert('Please enter a valid amount.'); return; }
+        if (amt > BALANCE_DUE) { alert('Cannot exceed balance ₹' + BALANCE_DUE.toFixed(2) + '.'); return; }
     }
-
     showStatus('loading', 'Creating payment…');
     document.getElementById('epay-btn').disabled = true;
-
     try {
-        const resp = await fetch(PAY_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
-            body: JSON.stringify({ amount: Math.round(amountToPay * 100), receipt: 'cp_edit_order' })
-        });
+        const resp    = await fetch(PAY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() }, body: JSON.stringify({ amount: Math.round(amt * 100), receipt: 'cp_edit_order' }) });
         const rzOrder = await resp.json();
-
-        if (rzOrder.error) {
-            showStatus('error', rzOrder.error);
-            document.getElementById('epay-btn').disabled = false;
-            return;
-        }
-        clearStatus();
-
+        if (rzOrder.error) { showStatus('error', rzOrder.error); document.getElementById('epay-btn').disabled = false; return; }
+        document.getElementById('epay-status-box').className = 'pay-status-box';
+        document.getElementById('epay-status-box').innerHTML = '';
         new Razorpay({
-            key:         RAZORPAY_KEY,
-            amount:      rzOrder.amount,
-            currency:    rzOrder.currency,
-            name:        'Shoe Laundry Pro',
+            key: RAZORPAY_KEY, amount: rzOrder.amount, currency: rzOrder.currency,
+            name: 'Shoe Laundry Pro',
             description: payType === 'full' ? 'Full Balance Payment' : 'Partial Payment',
-            order_id:    rzOrder.id,
-            prefill: {
-                name:    document.querySelector('[name="customer_name"]').value,
-                contact: document.getElementById('field-phone').value,
-                email:   document.getElementById('field-email').value || '',
-            },
-            theme: { color: '#f59e0b' },
-            handler: function(response) {
+            order_id: rzOrder.id,
+            prefill: { name: document.getElementById('field-name')?.value || '', contact: document.getElementById('field-phone').value, email: document.getElementById('field-email')?.value || '' },
+            theme: { color: '#7c3aed' },
+            handler: function(r) {
                 document.getElementById('hid_payment_done').value   = '1';
                 document.getElementById('hid_payment_type').value   = payType;
-                document.getElementById('hid_advance_amount').value = amountToPay;
-                document.getElementById('rz_payment_id').value      = response.razorpay_payment_id;
-                document.getElementById('rz_order_id').value        = response.razorpay_order_id;
-                document.getElementById('rz_signature').value       = response.razorpay_signature;
-                paymentDone = true;
-
-                const badge = document.getElementById('epay-done-badge');
-                document.getElementById('epay-done-text').textContent =
-                    `₹${amountToPay.toFixed(2)} paid via Razorpay — save changes to confirm.`;
-                badge.classList.add('visible');
-                showStatus('success', 'Payment successful!');
-
-                const btn = document.getElementById('epay-btn');
-                btn.classList.add('paid');
-                btn.innerHTML = '<i class="fa fa-check"></i> Payment Successful';
-                btn.disabled  = true;
+                document.getElementById('hid_advance_amount').value = amt;
+                document.getElementById('rz_payment_id').value      = r.razorpay_payment_id;
+                document.getElementById('rz_order_id').value        = r.razorpay_order_id;
+                document.getElementById('rz_signature').value       = r.razorpay_signature;
+                // Show overlay and auto-submit — no separate "Save" step
+                document.getElementById('processing-overlay').classList.add('show');
+                setTimeout(() => document.getElementById('editForm').submit(), 300);
             },
-            modal: {
-                ondismiss: function() {
-                    showStatus('error', 'Payment cancelled. Tap "Pay Now" to try again.');
-                    document.getElementById('epay-btn').disabled = false;
-                }
-            }
+            modal: { ondismiss: () => { showStatus('error', 'Payment cancelled. Try again.'); document.getElementById('epay-btn').disabled = false; } }
         }).open();
-
-    } catch(err) {
-        showStatus('error', 'Payment error: ' + err.message);
-        document.getElementById('epay-btn').disabled = false;
-    }
+    } catch(e) { showStatus('error', 'Error: ' + e.message); document.getElementById('epay-btn').disabled = false; }
 }
 
 function getCsrf() { return document.querySelector('[name=csrfmiddlewaretoken]').value; }
-
 document.addEventListener('DOMContentLoaded', calcTotal);
 </script>
 </body>

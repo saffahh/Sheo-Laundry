@@ -32,7 +32,7 @@
                 {% if order.order_status == 'Delivered' %}bg-success
                 {% elif order.order_status == 'Processing' %}bg-warning text-dark
                 {% elif order.order_status == 'Cancelled' %}bg-danger
-                {% elif order.order_status == 'Ready' %}bg-info
+                {% elif order.order_status == 'Shipped' %}bg-info
                 {% else %}bg-secondary{% endif %}">
                 <i class="fa fa-box me-1"></i>{{ order.order_status }}
             </span>
@@ -323,7 +323,7 @@
                                             {% if log.order_status == 'Delivered' %}bg-success
                                             {% elif log.order_status == 'Processing' %}bg-warning text-dark
                                             {% elif log.order_status == 'Cancelled' %}bg-danger
-                                            {% elif log.order_status == 'Ready' %}bg-info
+                                            {% elif log.order_status == 'Shipped' %}bg-info
                                             {% else %}bg-secondary{% endif %}">
                                             {{ log.order_status }}
                                         </span>

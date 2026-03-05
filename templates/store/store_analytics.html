@@ -77,8 +77,8 @@
                         <div class="fw-700 text-primary">{{ processing_count }}</div>
                     </div>
                     <div class="d-flex align-items-center mb-2 fs-11px">
-                        <div class="flex-fill text-dark">Ready</div>
-                        <div class="fw-700 text-info">{{ ready_count }}</div>
+                        <div class="flex-fill text-dark">Shipped</div>
+                        <div class="fw-700 text-info">{{ shipped_count }}</div>
                     </div>
                     <div class="d-flex align-items-center mb-2 fs-11px">
                         <div class="flex-fill text-dark">Delivered</div>
@@ -149,7 +149,7 @@
                     </div>
                     <div class="d-flex align-items-center fs-11px">
                         <div class="flex-fill text-dark">Collection Point Orders</div>
-                        <div class="fw-700 text-info">{{ kiosk_orders_count }}</div>
+                        <div class="fw-700 text-info">{{ cp_orders_count }}</div>
                     </div>
                 </div>
             </div>
@@ -157,7 +157,7 @@
     </div>
 </div>
 
-<!-- Row 3: New Customers Over Time (full width) -->
+<!-- Row 3: New Customers Over Time -->
 <div class="row">
     <div class="col-xl-12 mb-4">
         <div class="card border-0 shadow-sm h-100" style="border-radius: 8px;">
@@ -264,12 +264,10 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ── Line charts ──────────────────────────────────────────────────────
-    renderLine('salesChart',    {{ chart_dates_json|safe }}, {{ chart_totals_json|safe }},   studioTeal);
-    renderLine('ordersChart',   {{ chart_dates_json|safe }}, {{ order_data_json|safe }},     studioBlue);
-    renderLine('customersChart',{{ chart_dates_json|safe }}, {{ customer_data_json|safe }},  studioTeal);
+    renderLine('salesChart',     {{ chart_dates_json|safe }}, {{ chart_totals_json|safe }},  studioTeal);
+    renderLine('ordersChart',    {{ chart_dates_json|safe }}, {{ order_data_json|safe }},     studioBlue);
+    renderLine('customersChart', {{ chart_dates_json|safe }}, {{ customer_data_json|safe }},  studioTeal);
 
-    // ── Bar charts ───────────────────────────────────────────────────────
     renderBar('statusBarChart',
         {{ status_labels_json|safe }},
         {{ status_values_json|safe }},
@@ -281,7 +279,6 @@ document.addEventListener("DOMContentLoaded", function () {
         studioBlue
     );
 
-    // ── Donut charts ─────────────────────────────────────────────────────
     renderDonut('customerDonutChart',
         {{ top_customer_labels_json|safe }},
         {{ top_customer_values_json|safe }},
@@ -289,7 +286,7 @@ document.addEventListener("DOMContentLoaded", function () {
     );
     renderDonut('orderTypeDonutChart',
         ['Store', 'Collection Point'],
-        [{{ store_orders_count }}, {{ kiosk_orders_count }}],
+        [{{ store_orders_count }}, {{ cp_orders_count }}],
         ['#3b82f6', '#22c5e2']
     );
 });

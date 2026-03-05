@@ -36,54 +36,42 @@
 <!-- KPI Cards -->
 <div class="row g-3 mb-4">
   <div class="col-xl-3 col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body d-flex align-items-center gap-3">
-        <div class="avatar avatar-l bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
-          <span class="fas fa-store fs-5"></span>
-        </div>
-        <div>
-          <div class="fs-9 fw-bold text-body-tertiary text-uppercase mb-1">Total Store Orders</div>
-          <div class="fs-6 fw-bold text-body-emphasis">{{ total_orders }}</div>
-        </div>
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Total Store Orders</div>
+        <h3 class="text-primary fw-bold mb-0">{{ total_orders }}</h3>
+        <i class="fas fa-store display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#0a58ca; opacity:0.5;"></i>
       </div>
     </div>
   </div>
   <div class="col-xl-3 col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body d-flex align-items-center gap-3">
-        <div class="avatar avatar-l bg-warning-subtle text-warning rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
-          <span class="fas fa-clock fs-5"></span>
-        </div>
-        <div>
-          <div class="fs-9 fw-bold text-body-tertiary text-uppercase mb-1">Pending</div>
-          <div class="fs-6 fw-bold text-body-emphasis">{{ pending_orders }}</div>
-        </div>
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Pending</div>
+        <h3 class="text-warning fw-bold mb-0">{{ pending_orders }}</h3>
+        <i class="fas fa-clock display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#cc9a06; opacity:0.5;"></i>
       </div>
     </div>
   </div>
   <div class="col-xl-3 col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body d-flex align-items-center gap-3">
-        <div class="avatar avatar-l bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
-          <span class="fas fa-check-circle fs-5"></span>
-        </div>
-        <div>
-          <div class="fs-9 fw-bold text-body-tertiary text-uppercase mb-1">Delivered</div>
-          <div class="fs-6 fw-bold text-body-emphasis">{{ delivered_orders }}</div>
-        </div>
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Delivered</div>
+        <h3 class="text-success fw-bold mb-0">{{ delivered_orders }}</h3>
+        <i class="fas fa-check-circle display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#146c43; opacity:0.5;"></i>
       </div>
     </div>
   </div>
   <div class="col-xl-3 col-md-6">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body d-flex align-items-center gap-3">
-        <div class="avatar avatar-l bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center" style="width:48px;height:48px;">
-          <span class="fas fa-chart-line fs-5"></span>
-        </div>
-        <div>
-          <div class="fs-9 fw-bold text-body-tertiary text-uppercase mb-1">Total Revenue</div>
-          <div class="fs-6 fw-bold text-body-emphasis">₹{{ total_revenue|floatformat:2 }}</div>
-        </div>
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Total Revenue</div>
+        <h3 class="fw-bold mb-0" style="color:#0dcaf0;">₹{{ total_revenue|floatformat:2 }}</h3>
+        <i class="fas fa-chart-line display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#087990; opacity:0.5;"></i>
       </div>
     </div>
   </div>
@@ -109,7 +97,7 @@
           <option value="">All Status</option>
           <option value="Pending"    {% if request.GET.order_status == 'Pending' %}selected{% endif %}>Pending</option>
           <option value="Processing" {% if request.GET.order_status == 'Processing' %}selected{% endif %}>Processing</option>
-          <option value="Ready"      {% if request.GET.order_status == 'Ready' %}selected{% endif %}>Ready</option>
+          <option value="Shipped"      {% if request.GET.order_status == 'Shipped' %}selected{% endif %}>Shipped</option>
           <option value="Delivered"  {% if request.GET.order_status == 'Delivered' %}selected{% endif %}>Delivered</option>
           <option value="Cancelled"  {% if request.GET.order_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
         </select>
@@ -214,8 +202,8 @@
                 <span class="badge badge-phoenix badge-phoenix-success">Delivered</span>
               {% elif order.order_status == 'Processing' %}
                 <span class="badge badge-phoenix badge-phoenix-warning">Processing</span>
-              {% elif order.order_status == 'Ready' %}
-                <span class="badge badge-phoenix badge-phoenix-info">Ready</span>
+              {% elif order.order_status == 'Shipped' %}
+                <span class="badge badge-phoenix badge-phoenix-info">Shipped</span>
               {% elif order.order_status == 'Cancelled' %}
                 <span class="badge badge-phoenix badge-phoenix-danger">Cancelled</span>
               {% else %}
@@ -302,5 +290,10 @@
     transition: background-color 0.15s ease;
   }
 </style>
+
+<script>
+  var navLink = document.getElementById('nav8');
+  if (navLink) navLink.classList.add('active');
+</script>
 
 {% endblock %}

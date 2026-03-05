@@ -1,0 +1,160 @@
+{% extends 'base_public.html' %}
+{% block title %}Returns &amp; Refunds Policy{% endblock %}
+{% block foot_refund %}class="active"{% endblock %}
+
+{% block extra_styles %}
+.timeline { margin-top: 14px; display: flex; flex-direction: column; gap: 0; }
+.timeline-item { display: flex; gap: 16px; position: relative; }
+.timeline-item:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 32px; width: 2px; height: calc(100%); background: var(--border); }
+.timeline-dot { width: 32px; height: 32px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; flex-shrink: 0; margin-top: 2px; position: relative; z-index: 1; }
+.timeline-body { padding-bottom: 24px; flex: 1; }
+.timeline-body h4 { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 4px; }
+.timeline-body p { font-size: 13px; color: #666; line-height: 1.6; margin: 0; }
+.conditions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.condition-card { border-radius: 10px; padding: 16px; border: 1px solid var(--border); }
+.condition-card.eligible { background: #f0fdf4; border-color: #bbf7d0; }
+.condition-card.ineligible { background: rgba(14,165,233,0.05); border-color: #fecaca; }
+.condition-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.condition-card.eligible h4 { color: #166534; }
+.condition-card.ineligible h4 { color: #991b1b; }
+.condition-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.condition-list li { font-size: 13px; color: #444; line-height: 1.5; padding-left: 18px; position: relative; }
+.condition-card.eligible .condition-list li::before { content: '✓'; position: absolute; left: 0; color: #16a34a; font-weight: 700; font-size: 11px; }
+.condition-card.ineligible .condition-list li::before { content: '✕'; position: absolute; left: 0; color: #dc2626; font-weight: 700; font-size: 11px; }
+.info-banner { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 18px; margin-top: 14px; font-size: 13px; color: #92400e; line-height: 1.6; }
+.address-card { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-top: 12px; display: flex; align-items: flex-start; gap: 12px; }
+.address-icon { width: 36px; height: 36px; background: var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; color: #fff; }
+.address-text { font-size: 14px; color: var(--dark); font-weight: 500; line-height: 1.6; }
+.address-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.gift-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.gift-card { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.gift-card h4 { font-size: 13px; font-weight: 700; color: var(--dark); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.gift-card p { font-size: 13px; color: #666; line-height: 1.6; margin: 0; }
+@media (max-width: 768px) { .conditions-grid, .gift-grid { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <h1>Returns &amp; <span class="accent">Refunds</span></h1>
+  <p class="page-hero-sub">Thank you for shopping at TAYVOR. If you're not completely satisfied, here's everything you need to know about our returns and refunds process.</p>
+</section>
+
+<div class="content-wrap">
+  <div class="section">
+    <p>If, for any reason, You are not completely satisfied with a purchase, We invite You to review our policy on refunds and returns. The following terms are applicable for any products that You purchased with Us.</p>
+  </div>
+
+  <div class="section" id="definitions">
+    <div class="section-header"><div class="section-num">1</div><h2>Interpretation and Definitions</h2></div>
+    <ul class="def-list">
+      <li><strong>Company</strong> refers to TAYVOR.</li>
+      <li><strong>Goods</strong> refer to the items offered for sale on the Service.</li>
+      <li><strong>Orders</strong> mean a request by You to purchase Goods from Us.</li>
+      <li><strong>Website</strong> refers to TAYVOR, accessible from <a href="https://tayvor.in" style="color:var(--primary);">tayvor.in</a>.</li>
+      <li><strong>You</strong> means the individual accessing or using the Service.</li>
+    </ul>
+  </div>
+
+  <div class="section" id="cancellation">
+    <div class="section-header"><div class="section-num">2</div><h2>Your Order Cancellation Rights</h2></div>
+    <p>You are entitled to cancel Your Order within <strong>7 days</strong> without giving any reason for doing so. The deadline for cancelling an Order is 7 days from the date on which You received the Goods.</p>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-dot"><i class="bi bi-box-seam-fill"></i></div>
+        <div class="timeline-body">
+          <h4>Receive Your Order</h4>
+          <p>The 7-day cancellation window begins from the date you received the Goods or a third party you appointed takes possession of the product.</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"><i class="bi bi-envelope-fill"></i></div>
+        <div class="timeline-body">
+          <h4>Notify Us of Cancellation</h4>
+          <p>Inform us of your decision via email at <a href="mailto:tayvor.in@gmail.com" style="color:var(--primary);">tayvor.in@gmail.com</a> or by phone at <a href="tel:+918129202292" style="color:var(--primary);">+91 812 920 2292</a>.</p>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot"><i class="bi bi-credit-card-fill"></i></div>
+        <div class="timeline-body">
+          <h4>Receive Your Refund</h4>
+          <p>We will reimburse You no later than <strong>14 days</strong> from the day on which We receive the returned Goods, using the same payment method. You will not incur any fees for such reimbursement.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="conditions">
+    <div class="section-header"><div class="section-num">3</div><h2>Conditions for Returns</h2></div>
+    <p>In order for the Goods to be eligible for a return, please make sure that:</p>
+    <div class="conditions-grid">
+      <div class="condition-card eligible">
+        <h4><i class="bi bi-check-circle-fill"></i> Eligible for Return</h4>
+        <ul class="condition-list">
+          <li>Purchased in the last 7 days</li>
+          <li>In the original packaging</li>
+          <li>Regular priced goods only</li>
+        </ul>
+      </div>
+      <div class="condition-card ineligible">
+        <h4><i class="bi bi-x-circle-fill"></i> Not Eligible for Return</h4>
+        <ul class="condition-list">
+          <li>Made to Your specifications or personalised</li>
+          <li>Perishable goods or past expiry date</li>
+          <li>Unsealed for health or hygiene reasons</li>
+          <li>Inseparably mixed with other items after delivery</li>
+          <li>Sale or discounted goods</li>
+        </ul>
+      </div>
+    </div>
+    <div class="info-banner">
+      <strong><i class="bi bi-clock-fill"></i> Processing Time:</strong> After receiving the returned package, we will process the refund within <strong>10 to 15 business days</strong>. We reserve the right to refuse returns of any merchandise that does not meet the above conditions.
+    </div>
+  </div>
+
+  <div class="section" id="returning">
+    <div class="section-header"><div class="section-num">4</div><h2>Returning Goods</h2></div>
+    <p>You are responsible for the cost and risk of returning the Goods to Us. Please send the Goods to the following address:</p>
+    <div class="address-card">
+      <div class="address-icon"><i class="bi bi-geo-alt-fill"></i></div>
+      <div>
+        <div class="address-text">Opp. Govt. L.P. School, Puthiyangadi,<br>Kozhikode-5, Calicut, India</div>
+        <div class="address-note">Please use an insured and trackable mail service.</div>
+      </div>
+    </div>
+    <p style="margin-top:16px;">We cannot be held responsible for Goods damaged or lost in return shipment. We are unable to issue a refund without actual receipt of the Goods or proof of received return delivery.</p>
+  </div>
+
+  <div class="section" id="gifts">
+    <div class="section-header"><div class="section-num">5</div><h2>Gifts</h2></div>
+    <div class="gift-grid">
+      <div class="gift-card">
+        <h4><i class="bi bi-gift-fill" style="color:var(--primary);"></i> Marked as Gift</h4>
+        <p>If the Goods were marked as a gift when purchased and shipped directly to you, you'll receive a <strong>gift credit</strong> for the value of your return. A gift certificate will be mailed to You once the returned product is received.</p>
+      </div>
+      <div class="gift-card">
+        <h4><i class="bi bi-box2-fill" style="color:var(--primary);"></i> Not Marked as Gift</h4>
+        <p>If the Goods weren't marked as a gift, or the gift giver had the Order shipped to themselves first, We will send the refund to the <strong>original gift giver</strong>.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="contact">
+    <div class="section-header"><div class="section-num">6</div><h2>Contact Us</h2></div>
+    <p>If you have any questions about our Returns and Refunds Policy, please contact us:</p>
+    <div class="contact-card">
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-envelope-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Email</span><span class="contact-item-value"><a href="mailto:tayvor.in@gmail.com">tayvor.in@gmail.com</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-telephone-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Phone</span><span class="contact-item-value"><a href="tel:+918129202292">+91 812 920 2292</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Address</span><span class="contact-item-value">Opp. Govt. L.P. School Puthiyangadi, Kozhikode-5, Calicut, India</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

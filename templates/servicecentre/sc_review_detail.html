@@ -1,0 +1,377 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <ul class="breadcrumb">
+            <li class="breadcrumb-item"><a href="#">SALES</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'sc_reviews' %}">REVIEWS</a></li>
+            <li class="breadcrumb-item active">DETAIL</li>
+        </ul>
+        <h1 class="page-header mb-0">Review Detail</h1>
+    </div>
+    <a href="{% url 'sc_reviews' %}" class="btn btn-default">
+        <i class="fa fa-arrow-left me-2"></i>Back to Reviews
+    </a>
+</div>
+
+<div class="row g-4">
+
+    <!-- ── LEFT COLUMN ──────────────────────────────────────────────────── -->
+    <div class="col-12 col-lg-8">
+
+        <!-- Customer + Review Card -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+
+                <!-- Customer header -->
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold
+                                d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width:52px;height:52px;font-size:18px;">
+                        {{ review.customer.customer_name|slice:":2"|upper }}
+                    </div>
+                    <div class="flex-grow-1">
+                        <h4 class="mb-0 fw-bold">{{ review.customer.customer_name }}</h4>
+                        <p class="text-muted small mb-0">
+                            {% if review.customer.email %}{{ review.customer.email }} &nbsp;·&nbsp;{% endif %}
+                            {{ review.customer.phone|default:"No phone" }}
+                        </p>
+                    </div>
+                    <div class="d-flex gap-1 flex-wrap justify-content-end">
+                        <!-- Store badge -->
+                        <span class="badge bg-light text-dark border fw-semibold">
+                            <i class="fa fa-store me-1 text-muted"></i>
+                            {{ review.order.store.store_name }}
+                        </span>
+                        <!-- Status badge -->
+                        {% if review.status == 'active' %}
+                            <span class="badge bg-success">
+                                <i class="fa fa-check me-1"></i>Published
+                            </span>
+                        {% elif review.status == 'pending' %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="fa fa-clock me-1"></i>Pending
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary">
+                                <i class="fa fa-eye-slash me-1"></i>Hidden
+                            </span>
+                        {% endif %}
+                        {% if review.is_verified %}
+                            <span class="badge bg-info">
+                                <i class="fa fa-check-circle me-1"></i>Verified
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Star rating -->
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="text-warning fs-4">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= review.rating %}
+                                <i class="fa fa-star"></i>
+                            {% else %}
+                                <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <span class="fw-bold text-muted">{{ review.rating }} / 5</span>
+                </div>
+
+                <!-- Review text bubble -->
+                <div class="rounded-3 p-3 mb-4"
+                     style="background:#f8f9fa; border-left:4px solid #ffc107;">
+                    {% if review.review_text %}
+                        <p class="mb-0 text-dark" style="line-height:1.8;font-size:0.95rem;">
+                            "{{ review.review_text }}"
+                        </p>
+                    {% else %}
+                        <p class="mb-0 text-muted fst-italic small">
+                            No written review — star rating only.
+                        </p>
+                    {% endif %}
+                </div>
+
+                <!-- Timestamps -->
+                <div class="row g-3 pt-3 border-top">
+                    <div class="col-6">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">
+                            Submitted
+                        </div>
+                        <div class="fw-semibold small">{{ review.created_at|date:"d M Y, h:i A" }}</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">
+                            Last Updated
+                        </div>
+                        <div class="fw-semibold small">{{ review.updated_at|date:"d M Y, h:i A" }}</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Order Info Card -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4">
+                    <i class="fa fa-shopping-bag me-2 text-muted"></i>Order Information
+                </h5>
+                <div class="row g-3">
+
+                    <div class="col-6 col-md-4">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Order ID</div>
+                        {% if review.order %}
+                            <span class="fw-bold text-primary">#{{ review.order.order_id }}</span>
+                        {% else %}
+                            <span class="fw-semibold text-muted">—</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-6 col-md-4">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Store</div>
+                        <div class="fw-semibold small">{{ review.order.store.store_name|default:"—" }}</div>
+                    </div>
+
+                    <div class="col-6 col-md-4">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Order Date</div>
+                        <div class="fw-semibold small">{{ review.order.created_at|date:"d M Y"|default:"—" }}</div>
+                    </div>
+
+                    <div class="col-6 col-md-4">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Order Total</div>
+                        <div class="fw-bold">₹{{ review.order.total_amount|default:"—" }}</div>
+                    </div>
+
+                    <div class="col-6 col-md-4">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Order Status</div>
+                        {% with s=review.order.order_status %}
+                            {% if s == 'Delivered' %}<span class="badge bg-success">{{ s }}</span>
+                            {% elif s == 'Cancelled' %}<span class="badge bg-danger">{{ s }}</span>
+                            {% elif s == 'Processing' %}<span class="badge bg-warning text-dark">{{ s }}</span>
+                            {% elif s == 'Pending' %}<span class="badge bg-secondary">{{ s }}</span>
+                            {% elif s == 'Shipped' %}<span class="badge bg-info">{{ s }}</span>
+                            {% else %}<span class="badge bg-secondary">{{ s|default:"—" }}</span>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+
+                    <div class="col-6 col-md-4">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Payment</div>
+                        {% with p=review.order.payment_status %}
+                            {% if p == 'Paid' %}<span class="badge bg-success">Paid</span>
+                            {% elif p == 'Advance' %}<span class="badge bg-warning text-dark">Advance</span>
+                            {% elif p == 'Pending' %}<span class="badge bg-secondary">Pending</span>
+                            {% else %}<span class="badge bg-secondary">{{ p|default:"—" }}</span>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+
+                    <div class="col-12">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Service</div>
+                        <div class="fw-semibold small">
+                            {% if review.order_item and review.order_item.service %}
+                                {{ review.order_item.service.get_service_name_display }}
+                                <span class="text-muted fw-normal">
+                                    — {{ review.order_item.service.category.category_name }}
+                                </span>
+                            {% elif review.order %}
+                                {{ review.order.product_type }}
+                            {% else %}—{% endif %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Other Reviews by same customer -->
+        {% if other_reviews %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-0">
+                <div class="px-4 pt-4 pb-3 border-bottom d-flex align-items-center justify-content-between">
+                    <h5 class="fw-bold mb-0">
+                        Other Reviews by {{ review.customer.customer_name }}
+                    </h5>
+                    <span class="badge bg-primary rounded-pill">{{ other_reviews|length }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4 py-3 fw-semibold text-muted border-0" style="width:22%;">SERVICE</th>
+                                <th class="py-3 fw-semibold text-muted border-0" style="width:16%;">STORE</th>
+                                <th class="py-3 fw-semibold text-muted border-0" style="width:18%;">RATING</th>
+                                <th class="py-3 fw-semibold text-muted border-0">REVIEW</th>
+                                <th class="py-3 fw-semibold text-muted border-0 text-center" style="width:11%;">STATUS</th>
+                                <th class="pe-4 py-3 fw-semibold text-muted border-0 text-end" style="width:11%;">DATE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in other_reviews %}
+                            <tr style="cursor:pointer;"
+                                onclick="window.location='{% url 'sc_review_detail' r.id %}'">
+                                <td class="ps-4 py-3">
+                                    {% if r.order_item and r.order_item.service %}
+                                        <div class="fw-semibold text-truncate" style="max-width:130px;">
+                                            {{ r.order_item.service.get_service_name_display|truncatechars:24 }}
+                                        </div>
+                                    {% elif r.order %}
+                                        <div class="fw-semibold text-truncate" style="max-width:130px;">
+                                            {{ r.order.product_type|truncatechars:24 }}
+                                        </div>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                    {% if r.order %}
+                                    <div class="text-primary small">#{{ r.order.order_id }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3">
+                                    <span class="text-muted small">
+                                        {{ r.order.store.store_name|truncatechars:16 }}
+                                    </span>
+                                </td>
+                                <td class="py-3" style="white-space:nowrap;">
+                                    <span class="text-warning">
+                                        {% for i in "12345" %}
+                                            {% if forloop.counter <= r.rating %}
+                                                <i class="fa fa-star" style="font-size:12px;"></i>
+                                            {% else %}
+                                                <i class="far fa-star" style="font-size:12px;"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </span>
+                                    <span class="text-muted small ms-1">{{ r.rating }}/5</span>
+                                </td>
+                                <td class="py-3">
+                                    {% if r.review_text %}
+                                        <span class="text-muted text-truncate d-block" style="max-width:200px;"
+                                              title="{{ r.review_text }}">{{ r.review_text }}</span>
+                                    {% else %}
+                                        <span class="text-muted fst-italic small">No text</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 text-center">
+                                    {% if r.status == 'active' %}
+                                        <span class="badge bg-success-subtle text-success px-2 py-1">Published</span>
+                                    {% elif r.status == 'pending' %}
+                                        <span class="badge bg-warning-subtle text-warning px-2 py-1">Pending</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary px-2 py-1">Hidden</span>
+                                    {% endif %}
+                                </td>
+                                <td class="pe-4 py-3 text-end text-muted small" style="white-space:nowrap;">
+                                    {{ r.created_at|date:"d M Y" }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ── RIGHT COLUMN ──────────────────────────────────────────────────── -->
+    <div class="col-12 col-lg-4">
+
+        <!-- Service Card -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-4">
+                    <i class="fa fa-tag me-2 text-muted"></i>Reviewed Service
+                </h5>
+                {% if review.order_item and review.order_item.service %}
+                    {% with svc=review.order_item.service %}
+                    <div class="mb-3">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Service Name</div>
+                        <div class="fw-bold">{{ svc.get_service_name_display }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Category</div>
+                        <div class="fw-semibold small">{{ svc.category.category_name }}</div>
+                    </div>
+                    <div class="row g-2 pt-3 border-top">
+                        <div class="col-6">
+                            <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Price</div>
+                            <div class="fw-bold text-success">₹{{ svc.service_price }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Est. Time</div>
+                            <div class="fw-semibold small">{{ svc.estimated_time }}</div>
+                        </div>
+                    </div>
+                    {% endwith %}
+                {% elif review.order %}
+                    <div class="mb-0">
+                        <div class="text-uppercase text-muted fw-semibold mb-1" style="font-size:10px;letter-spacing:.5px;">Product Type</div>
+                        <div class="fw-bold">{{ review.order.product_type }}</div>
+                    </div>
+                {% else %}
+                    <p class="text-muted fst-italic small mb-0">No service information available.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Order History Card -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-0">
+                <div class="px-4 pt-4 pb-3 border-bottom d-flex align-items-center justify-content-between">
+                    <h5 class="fw-bold mb-0">Order History</h5>
+                    <span class="badge bg-primary rounded-pill">{{ all_orders|length }}</span>
+                </div>
+                <div style="max-height:380px;overflow-y:auto;">
+                    {% for o in all_orders %}
+                    <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom
+                                {% if review.order and o.pk == review.order.pk %}bg-warning bg-opacity-10{% endif %}">
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="fw-bold text-primary small">#{{ o.order_id }}</span>
+                                <span class="text-muted small">{{ o.store.store_name|truncatechars:14 }}</span>
+                                {% if review.order and o.pk == review.order.pk %}
+                                    <span class="badge bg-warning text-dark" style="font-size:9px;">Reviewed</span>
+                                {% endif %}
+                            </div>
+                            <div class="text-muted small text-truncate">{{ o.product_type }}</div>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <div class="fw-bold text-dark small">₹{{ o.total_amount }}</div>
+                            <div class="mt-1">
+                                {% if o.order_status == 'Delivered' %}
+                                    <span class="badge bg-success-subtle text-success" style="font-size:9px;">Delivered</span>
+                                {% elif o.order_status == 'Cancelled' %}
+                                    <span class="badge bg-danger-subtle text-danger" style="font-size:9px;">Cancelled</span>
+                                {% elif o.order_status == 'Processing' %}
+                                    <span class="badge bg-warning-subtle text-warning" style="font-size:9px;">Processing</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary" style="font-size:9px;">{{ o.order_status }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-4 text-muted small">
+                        <i class="fa fa-box-open fa-lg d-block mb-2 opacity-50"></i>
+                        No orders found.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    var navLink = document.getElementById('nav-reviews');
+    if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

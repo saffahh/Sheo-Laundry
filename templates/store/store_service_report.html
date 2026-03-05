@@ -1,0 +1,497 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Service Performance Report{% endblock %}
+
+{% block content %}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/2.3.7/css/dataTables.dataTables.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" rel="stylesheet">
+
+<style>
+    /* ── Export buttons ── */
+    #exportButtons .btn-outline-primary {
+        background-color: #ffffff !important;
+        border: 1px solid #007bff !important;
+        color: #007bff !important;
+        font-weight: 600; font-size: 12px;
+        padding: 6px 16px; border-radius: 6px;
+        letter-spacing: 0.5px; text-transform: uppercase;
+        transition: all 0.2s ease-in-out;
+    }
+    #exportButtons .btn-outline-primary:hover {
+        background-color: #007bff !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 6px rgba(0,123,255,0.15);
+    }
+    #exportButtons .dt-buttons { display: flex !important; gap: 8px; }
+
+    /* ── Search button ── */
+    .btn-search-custom {
+        background-color: transparent;
+        border: 1px solid #007bff; color: #007bff;
+        font-weight: 600; font-size: 13px;
+        padding: 8px 35px; border-radius: 8px;
+        letter-spacing: 0.5px; transition: all 0.2s ease-in-out;
+    }
+    .btn-search-custom:hover { background-color: #007bff; color: #fff; }
+
+    .custom-search-group .form-control {
+        border-radius: 0 8px 8px 0; height: 45px; box-shadow: none;
+    }
+    .custom-search-group .input-group-text { border-radius: 8px 0 0 8px; }
+    .border-light-gray { border-color: #e2e8f0 !important; }
+
+    /* ── Table ── */
+    #serviceTable thead th {
+        font-size: 11px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.6px;
+        color: #94a3b8; background: #f8fafc;
+        border-bottom: 2px solid #f1f5f9;
+        white-space: nowrap;
+    }
+    #serviceTable tbody tr { cursor: default; }
+    #serviceTable tbody tr:hover { background: #f8faff; }
+    #serviceTable tbody td { font-size: 13px; vertical-align: middle; border-bottom: 1px solid #f8fafc; }
+    #serviceTable tbody tr:last-child td { border-bottom: none; }
+
+    /* ── KPI cards ── */
+    .kpi-card { border-radius: 12px; }
+    .kpi-icon {
+        font-size: 38px; position: absolute;
+        right: 16px; top: 16px; line-height: 1;
+    }
+
+    /* ── Active filter badge ── */
+    .active-filter {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #eff6ff; color: #2563eb;
+        font-size: 11px; font-weight: 600;
+        padding: 3px 10px; border-radius: 20px;
+    }
+
+    /* ── Rank badge ── */
+    .rank-badge {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 26px; height: 26px; border-radius: 50%;
+        font-size: 11px; font-weight: 800; flex-shrink: 0;
+    }
+    .rank-1 { background: #fef9c3; color: #854d0e; }
+    .rank-2 { background: #f1f5f9; color: #475569; }
+    .rank-3 { background: #fef3c7; color: #92400e; }
+    .rank-other { background: #f1f5f9; color: #94a3b8; }
+
+    /* ── Progress bar ── */
+    .revenue-bar-wrap { width: 100px; background: #f1f5f9; border-radius: 20px; height: 6px; display:inline-block; vertical-align: middle; }
+    .revenue-bar      { background: #3b82f6; border-radius: 20px; height: 6px; }
+
+    /* ── Nav tabs ── */
+    .nav-tabs-v2 .nav-link { color: #6c757d; border: none; font-size: 13px; font-weight: 500; }
+    .nav-tabs-v2 .nav-link.active { border-bottom: 2px solid #007bff; color: #007bff; font-weight: 700; }
+</style>
+
+<!-- ── Page Header ── -->
+<div class="d-flex align-items-center mb-4 flex-wrap gap-3">
+    <div class="flex-grow-1">
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'store_home' %}">Store</a></li>
+            <li class="breadcrumb-item active fw-bold">SERVICE REPORT</li>
+        </ul>
+        <h1 class="page-header mb-0">Service Performance Report</h1>
+        <p class="text-muted mb-0" style="font-size:13px;">Breakdown of services by revenue, orders, and usage frequency.</p>
+    </div>
+    <div id="exportButtons" class="d-flex gap-2"></div>
+</div>
+
+<!-- ── KPI Cards ── -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm kpi-card">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="mb-2 fw-semibold d-flex align-items-center">
+                    <div class="flex-fill text-muted text-uppercase" style="font-size:11px;">Total Revenue</div>
+                </div>
+                <h3 class="mb-0 text-primary">₹{{ kpis.total_revenue|floatformat:0|intcomma }}</h3>
+                <div style="font-size:13px;" class="mt-1">
+                    <span class="badge bg-primary bg-opacity-10 text-primary me-1" style="padding:4px 8px;">Services</span>
+                    all-time earnings
+                </div>
+                <i class="fas fa-hand-sparkles kpi-icon text-primary text-opacity-10"></i>
+                <div class="mt-3" style="font-size:11px;">
+                    <div class="text-muted">scope</div>
+                    <div class="fw-600 text-muted">From order items</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm kpi-card">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="mb-2 fw-semibold d-flex align-items-center">
+                    <div class="flex-fill text-muted text-uppercase" style="font-size:11px;">Total Orders</div>
+                </div>
+                <h3 class="mb-0 text-success">{{ kpis.total_orders|intcomma }}</h3>
+                <div style="font-size:13px;" class="mt-1">
+                    <span class="badge bg-success bg-opacity-10 text-success me-1" style="padding:4px 8px;">Jobs</span>
+                    service jobs placed
+                </div>
+                <i class="fas fa-shopping-bag kpi-icon text-success text-opacity-10"></i>
+                <div class="mt-3" style="font-size:11px;">
+                    <div class="text-muted">count</div>
+                    <div class="fw-600 text-muted">Unique order items</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm kpi-card">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="mb-2 fw-semibold d-flex align-items-center">
+                    <div class="flex-fill text-muted text-uppercase" style="font-size:11px;">Avg. Revenue / Service</div>
+                </div>
+                <h3 class="mb-0 text-dark">₹{{ kpis.avg_revenue_per_service|floatformat:0|intcomma }}</h3>
+                <div style="font-size:13px;" class="mt-1">
+                    <span class="badge bg-dark bg-opacity-10 text-dark me-1" style="padding:4px 8px;">Avg</span>
+                    per service type
+                </div>
+                <i class="fas fa-chart-pie kpi-icon text-dark text-opacity-10"></i>
+                <div class="mt-3" style="font-size:11px;">
+                    <div class="text-muted">basis</div>
+                    <div class="fw-600 text-muted">Across all categories</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm kpi-card">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="mb-2 fw-semibold d-flex align-items-center">
+                    <div class="flex-fill text-muted text-uppercase" style="font-size:11px;">Top Service</div>
+                </div>
+                <h3 class="mb-0 text-warning" style="font-size:18px; font-weight:800;">
+                    {{ kpis.top_service_name|default:"—" }}
+                </h3>
+                <div style="font-size:13px;" class="mt-1">
+                    <span class="badge bg-warning bg-opacity-10 text-warning me-1" style="padding:4px 8px;">Leader</span>
+                    by revenue
+                </div>
+                <i class="fas fa-trophy kpi-icon text-warning text-opacity-10"></i>
+                <div class="mt-3" style="font-size:11px;">
+                    <div class="text-muted">earned</div>
+                    <div class="fw-600 text-muted">₹{{ kpis.top_service_revenue|floatformat:0|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Filters + Table Card ── -->
+<div class="card border-0 shadow-sm">
+
+    <!-- Tabs -->
+    <div class="card-header bg-white p-0">
+        <div class="border-bottom px-3">
+            <ul class="nav nav-tabs nav-tabs-v2 border-bottom-0">
+                {% with f=sort_by %}
+                <li class="nav-item">
+                    <a href="?sort_by=revenue{% if search %}&search={{ search }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}"
+                       class="nav-link px-3 py-3 {% if f == 'revenue' or not f %}active{% endif %}">
+                       <i class="fa fa-trophy me-1"></i> By Revenue
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="?sort_by=orders{% if search %}&search={{ search }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}"
+                       class="nav-link px-3 py-3 {% if f == 'orders' %}active{% endif %}">
+                       <i class="fa fa-list-ol me-1"></i> By Orders
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="?sort_by=avg_price{% if search %}&search={{ search }}{% endif %}{% if start_date %}&start_date={{ start_date }}{% endif %}{% if end_date %}&end_date={{ end_date }}{% endif %}{% if category_filter %}&category={{ category_filter }}{% endif %}"
+                       class="nav-link px-3 py-3 {% if f == 'avg_price' %}active{% endif %}">
+                       <i class="fa fa-tag me-1"></i> By Avg Price
+                    </a>
+                </li>
+                {% endwith %}
+            </ul>
+        </div>
+
+        <!-- Filters -->
+        <div class="card-header bg-white p-4">
+            <form method="GET" action="{% url 'store_service_report' %}">
+                <input type="hidden" name="sort_by" value="{{ sort_by|default:'revenue' }}">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-3">
+                        <label class="fw-700 text-uppercase text-muted mb-1" style="font-size:10px;">Category</label>
+                        <select name="category" class="form-select form-select-sm bg-light border-0">
+                            <option value="">All Categories</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"s" %}selected{% endif %}>
+                                {{ cat.category_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="fw-700 text-uppercase text-muted mb-1" style="font-size:10px;">From Date</label>
+                        <input type="date" name="start_date" class="form-select form-select-sm bg-light border-0"
+                               value="{{ start_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="fw-700 text-uppercase text-muted mb-1" style="font-size:10px;">To Date</label>
+                        <input type="date" name="end_date" class="form-select form-select-sm bg-light border-0"
+                               value="{{ end_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="fw-700 text-uppercase text-muted mb-1" style="font-size:10px;">&nbsp;</label>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-search-custom w-100">SEARCH</button>
+                            {% if search or category_filter or start_date or end_date %}
+                            <a href="?sort_by={{ sort_by|default:'revenue' }}"
+                               class="btn btn-outline-secondary" style="border-radius:8px; font-size:13px; padding:8px 16px;">
+                                <i class="fa fa-times"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center">
+                    <div class="flex-grow-1 me-3">
+                        <div class="input-group custom-search-group">
+                            <span class="input-group-text bg-light border-light-gray ps-3">
+                                <i class="fa fa-search text-muted opacity-50"></i>
+                            </span>
+                            <input type="text" name="search"
+                                   class="form-control form-control-lg bg-white border-light-gray border-start-0 ps-1"
+                                   style="font-size:14px;"
+                                   placeholder="Search by service name or category..."
+                                   value="{{ search }}">
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Active filter pills -->
+            {% if search or category_filter or start_date or end_date %}
+            <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+                <span class="text-muted" style="font-size:12px;">Active filters:</span>
+                {% if start_date %}<span class="active-filter">From: {{ start_date }}</span>{% endif %}
+                {% if end_date %}<span class="active-filter">To: {{ end_date }}</span>{% endif %}
+                {% if category_filter %}<span class="active-filter">Category filter applied</span>{% endif %}
+                {% if search %}<span class="active-filter">"{{ search }}"</span>{% endif %}
+                <span class="text-muted" style="font-size:12px;">— {{ services|length }} result{{ services|length|pluralize }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive">
+        <table id="serviceTable" class="table table-hover mb-0 text-nowrap">
+            <thead>
+                <tr>
+                    <th class="ps-4 py-3" style="width:5%;">#</th>
+                    <th class="py-3" style="width:22%;">Service</th>
+                    <th class="py-3" style="width:16%;">Category</th>
+                    <th class="py-3 text-center" style="width:12%;">Orders</th>
+                    <th class="py-3 text-center" style="width:12%;">Qty Sold</th>
+                    <th class="py-3 text-center" style="width:13%;">Avg Price</th>
+                    <th class="py-3 pe-4" style="width:20%;">Revenue</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for svc in services %}
+                <tr>
+                    <!-- Rank -->
+                    <td class="ps-4">
+                        <span class="rank-badge
+                            {% if forloop.counter == 1 %}rank-1
+                            {% elif forloop.counter == 2 %}rank-2
+                            {% elif forloop.counter == 3 %}rank-3
+                            {% else %}rank-other{% endif %}">
+                            {{ forloop.counter }}
+                        </span>
+                    </td>
+
+                    <!-- Service Name -->
+                    <td>
+                        <div class="fw-bold text-dark">{{ svc.service__service_name|capfirst }}</div>
+                        <div class="text-muted" style="font-size:11px;">ID #{{ svc.service__id }}</div>
+                    </td>
+
+                    <!-- Category -->
+                    <td>
+                        <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-1" style="font-size:11px;">
+                            {{ svc.service__category__category_name }}
+                        </span>
+                    </td>
+
+                    <!-- Orders -->
+                    <td class="text-center">
+                        <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1">
+                            {{ svc.total_orders }}
+                        </span>
+                    </td>
+
+                    <!-- Qty Sold -->
+                    <td class="text-center fw-bold text-dark">
+                        {{ svc.total_qty }}
+                    </td>
+
+                    <!-- Avg Price -->
+                    <td class="text-center text-muted" style="font-size:13px;">
+                        ₹{{ svc.avg_price|floatformat:0|intcomma }}
+                    </td>
+
+                    <!-- Revenue + bar -->
+                    <td class="pe-4">
+                        <div class="fw-bold text-dark mb-1">₹{{ svc.total_revenue|floatformat:0|intcomma }}</div>
+                        <div class="revenue-bar-wrap">
+                            <div class="revenue-bar" style="width:{{ svc.revenue_pct|floatformat:0 }}%;"></div>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">
+                        <i class="fa fa-inbox fa-2x d-block mb-2 opacity-25"></i>
+                        No services found matching these filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Footer summary -->
+    {% if services %}
+    <div class="px-4 py-3 border-top d-flex flex-wrap gap-4" style="background:#f8fafc; border-radius:0 0 12px 12px;">
+        <div style="font-size:12px;">
+            <span class="text-muted">Showing</span>
+            <strong>{{ services|length }}</strong>
+            <span class="text-muted">service{{ services|length|pluralize }}</span>
+        </div>
+        <div style="font-size:12px;">
+            <span class="text-muted">Total Revenue:</span>
+            <strong class="text-primary">₹{{ kpis.total_revenue|floatformat:2|intcomma }}</strong>
+        </div>
+        <div style="font-size:12px;">
+            <span class="text-muted">Total Jobs:</span>
+            <strong class="text-success">{{ kpis.total_orders|intcomma }}</strong>
+        </div>
+        <div style="font-size:12px;">
+            <span class="text-muted">Top Earner:</span>
+            <strong class="text-warning">{{ kpis.top_service_name|default:"—" }}</strong>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ── Scripts ── -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/2.2.1/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.0/js/dataTables.buttons.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.0/js/buttons.dataTables.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.0/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.0/js/buttons.print.min.js"></script>
+
+<script>
+$(document).ready(function () {
+
+    function getFullReportHeading() {
+        const sort  = '{{ sort_by|default:"revenue" }}';
+        const start = $('input[name="start_date"]').val();
+        const end   = $('input[name="end_date"]').val();
+        const cat   = $('select[name="category"] option:selected').text().trim();
+
+        let heading = 'Service Performance Report';
+        let filters = [];
+        if (sort === 'revenue')   filters.push('By Revenue');
+        if (sort === 'orders')    filters.push('By Orders');
+        if (sort === 'avg_price') filters.push('By Avg Price');
+        if (cat && cat !== 'All Categories') filters.push(cat);
+        if (filters.length) heading += ' (' + filters.join(' | ') + ')';
+        if (start || end) heading += ` | Period: ${start || 'Beginning'} to ${end || 'Today'}`;
+        return heading;
+    }
+
+    function getExportFilename() {
+        const sort  = '{{ sort_by|default:"revenue" }}';
+        const start = $('input[name="start_date"]').val();
+        const end   = $('input[name="end_date"]').val();
+        let name = 'service_report_' + sort;
+        if (start) name += '_from_' + start;
+        if (end)   name += '_to_'   + end;
+        return name;
+    }
+
+    const exportFormatter = {
+        body: function (data, row, column, node) {
+            const $node = $(node);
+            if (column === 0) return $node.text().trim();   // rank number
+            if (column === 1) {
+                const name = $node.find('.fw-bold').text().trim();
+                const id   = $node.find('.text-muted').text().trim();
+                return name + ' (' + id + ')';
+            }
+            if (column === 5 || column === 6) return data.replace(/[₹,]/g, '').trim();
+            if (typeof data === 'string') return data.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+            return data;
+        }
+    };
+
+    var table = $('#serviceTable').DataTable({
+        searching: false, paging: false, lengthChange: false,
+        info: false, ordering: false, autoWidth: false, dom: 't'
+    });
+
+    if ($.fn.dataTable.Buttons) {
+        new $.fn.dataTable.Buttons(table, {
+            buttons: [
+                {
+                    extend: 'csv', text: '<i class="bi bi-filetype-csv me-1"></i> CSV',
+                    className: 'btn btn-sm btn-outline-primary',
+                    filename: getExportFilename,
+                    exportOptions: { columns: ':visible', format: exportFormatter }
+                },
+                {
+                    extend: 'excel', text: '<i class="bi bi-file-earmark-excel me-1"></i> Excel',
+                    className: 'btn btn-sm btn-outline-primary',
+                    filename: getExportFilename, title: getFullReportHeading,
+                    exportOptions: { columns: ':visible', format: exportFormatter }
+                },
+                {
+                    extend: 'pdf', text: '<i class="bi bi-file-earmark-pdf me-1"></i> PDF',
+                    className: 'btn btn-sm btn-outline-primary',
+                    filename: getExportFilename, title: getFullReportHeading,
+                    orientation: 'landscape', pageSize: 'A4',
+                    exportOptions: { columns: ':visible', format: exportFormatter },
+                    customize: function (doc) {
+                        doc.content[1].table.widths = ['6%','24%','18%','12%','12%','13%','15%'];
+                        doc.content[1].table.body.forEach(function(row) {
+                            row[0].alignment = 'center';
+                            row[3].alignment = 'center';
+                            row[4].alignment = 'center';
+                            row[5].alignment = 'center';
+                            row[6].alignment = 'right';
+                        });
+                    }
+                },
+                {
+                    extend: 'print', text: '<i class="bi bi-printer me-1"></i> Print',
+                    className: 'btn btn-sm btn-outline-primary',
+                    title: getFullReportHeading,
+                    exportOptions: { columns: ':visible', format: exportFormatter }
+                }
+            ]
+        }).container().appendTo($('#exportButtons'));
+    }
+});
+</script>
+
+{% endblock %}

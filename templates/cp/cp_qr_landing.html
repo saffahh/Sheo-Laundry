@@ -30,6 +30,8 @@
         .card-header h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
         .card-header p  { font-size: 13px; opacity: 0.85; }
         .card-body { padding: 28px; }
+
+        /* Steps */
         .steps { display: flex; align-items: center; justify-content: center; margin-bottom: 28px; }
         .step  { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
         .step-circle {
@@ -38,11 +40,13 @@
             font-weight: 700; font-size: 14px;
             background: #e2e8f0; color: #94a3b8;
         }
-        .step.active   .step-circle { background: #10b981; color: white; }
-        .step.done     .step-circle { background: #dcfce7; color: #16a34a; }
+        .step.active .step-circle { background: #10b981; color: white; }
+        .step.done   .step-circle { background: #dcfce7; color: #16a34a; }
         .step-label { font-size: 10px; font-weight: 600; color: #94a3b8; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
         .step.active .step-label { color: #10b981; }
         .step-line { flex: 0 0 40px; height: 2px; background: #e2e8f0; margin-bottom: 24px; }
+
+        /* Camera */
         .camera-wrap {
             position: relative; background: #0f172a; border-radius: 16px;
             overflow: hidden; aspect-ratio: 1; margin-bottom: 16px;
@@ -73,6 +77,8 @@
         }
         .cam-placeholder i { font-size: 48px; opacity: 0.4; margin-bottom: 12px; }
         .cam-placeholder p { font-size: 13px; opacity: 0.6; }
+
+        /* Status */
         .status-badge {
             text-align: center; padding: 10px 16px; border-radius: 10px;
             font-size: 13px; font-weight: 600; margin-bottom: 16px;
@@ -82,17 +88,24 @@
         .status-badge.scanning { background: #fef9c3; color: #854d0e; }
         .status-badge.success  { background: #dcfce7; color: #15803d; }
         .status-badge.error    { background: #fee2e2; color: #b91c1c; }
+        .status-badge.warning  { background: #fff7ed; color: #c2410c; }
+
+        /* Buttons */
         .btn {
             width: 100%; padding: 14px; border-radius: 12px; border: none;
             font-size: 15px; font-weight: 700; cursor: pointer;
             display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s;
         }
-        .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-primary   { background: linear-gradient(135deg, #10b981, #059669); color: white; }
         .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(16,185,129,0.4); }
         .btn-secondary { background: #f1f5f9; color: #475569; margin-top: 10px; }
+
+        /* Divider */
         .divider { text-align: center; color: #94a3b8; font-size: 12px; margin: 16px 0; position: relative; }
         .divider::before, .divider::after { content: ''; position: absolute; top: 50%; width: 42%; height: 1px; background: #e2e8f0; }
         .divider::before { left: 0; } .divider::after { right: 0; }
+
+        /* Manual entry */
         .manual-row { display: flex; gap: 8px; }
         .manual-row input {
             flex: 1; padding: 12px 14px; border: 2px solid #e2e8f0; border-radius: 10px;
@@ -104,6 +117,8 @@
             padding: 12px 18px; background: #10b981; color: white;
             border: none; border-radius: 10px; cursor: pointer; font-size: 16px;
         }
+
+        /* CP strip */
         .cp-strip {
             background: #f0fdf4; border-radius: 10px; padding: 12px 14px;
             margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 13px;
@@ -111,7 +126,8 @@
         .cp-strip i { color: #10b981; font-size: 18px; }
         .cp-strip .name { font-weight: 700; color: #1e293b; }
         .cp-strip .loc  { color: #64748b; font-size: 11px; }
-        /* Debug box — shown only on error */
+
+        /* Debug box */
         #debug-box {
             display: none; background: #1e293b; color: #94a3b8;
             border-radius: 10px; padding: 12px; font-size: 11px;
@@ -156,7 +172,7 @@
             </div>
         </div>
 
-        <!-- Camera -->
+        <!-- Camera view -->
         <div class="camera-wrap" id="camera-wrap">
             <video id="camera-video" autoplay playsinline muted></video>
             <div class="cam-placeholder" id="cam-placeholder">
@@ -191,7 +207,6 @@
             </button>
         </div>
 
-        <!-- Debug box: shows actual URL + server response on error -->
         <div id="debug-box"></div>
 
     </div>
@@ -201,18 +216,20 @@
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
-// ── Build lookup URL from current page URL — no Django url tag needed ────────
-// Current page is: /cp-scan/CP001/
-// Lookup URL is:   /cp-scan/CP001/lookup/
-const CURRENT_PATH = window.location.pathname.replace(/\/$/, ''); // strip trailing slash
-const LOOKUP_URL   = CURRENT_PATH + '/lookup/';
+// ── Build the lookup URL from the current page path ───────────────────────────
+// Page URL:   /cp-scan/CP001/          → strip trailing slash → /cp-scan/CP001
+// Lookup URL: /cp-scan/CP001/lookup/
+const CP_CODE    = "{{ cp.collection_point_code }}";
+const BASE_PATH  = window.location.pathname.replace(/\/$/, '');
+const LOOKUP_URL = BASE_PATH + '/lookup/';
 
-let videoStream = null;
-let scanning    = false;
-let rafId       = null;
-let lastScanned = null;
+let videoStream  = null;
+let scanning     = false;
+let rafId        = null;
+let lastScanned  = null;
 let scanCooldown = false;
 
+// ── Status helper ─────────────────────────────────────────────────────────────
 function setStatus(type, msg) {
     const badge = document.getElementById('status-badge');
     badge.className = 'status-badge ' + type;
@@ -222,7 +239,7 @@ function setStatus(type, msg) {
 function showDebug(msg) {
     const box = document.getElementById('debug-box');
     box.style.display = 'block';
-    box.textContent = msg;
+    box.textContent   = msg;
 }
 
 // ── Camera ────────────────────────────────────────────────────────────────────
@@ -259,7 +276,7 @@ function scanLoop() {
     if (video.readyState === video.HAVE_ENOUGH_DATA) {
         canvas.width  = video.videoWidth;
         canvas.height = video.videoHeight;
-        const ctx = canvas.getContext('2d');
+        const ctx  = canvas.getContext('2d');
         ctx.drawImage(video, 0, 0);
         const img  = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
@@ -276,26 +293,58 @@ function scanLoop() {
 
 function stopCamera() {
     scanning = false;
+    cancelAnimationFrame(rafId);
     if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
 }
 
-// ── Lookup ────────────────────────────────────────────────────────────────────
+// ── Extract barcode from raw QR data (handles URL-encoded QRs) ───────────────
+function extractBarcode(raw) {
+    raw = (raw || '').trim();
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+        try {
+            const url   = new URL(raw);
+            const param = url.searchParams.get('barcode');
+            if (param) return param.trim();
+            // fall back to last path segment
+            const parts = url.pathname.split('/').filter(Boolean);
+            if (parts.length) return parts[parts.length - 1].trim();
+        } catch (_) {}
+    }
+    return raw;
+}
+
+// ── Main lookup ───────────────────────────────────────────────────────────────
 async function submitTag(raw) {
     raw = (raw || '').trim();
     if (!raw) { setStatus('error', '<i class="fa fa-exclamation-circle"></i> No tag code entered'); return; }
 
-    const display = raw.length > 30 ? raw.slice(-20) : raw;
+    // Extract the real barcode value
+    const barcode = extractBarcode(raw);
+
+    // Guard: did they scan the CP's own QR?
+    if (barcode === CP_CODE) {
+        setStatus('warning',
+            '<i class="fa fa-exclamation-triangle"></i> ' +
+            'You scanned the <strong>Collection Point QR</strong>. ' +
+            'Please scan the tag on the customer\'s item.'
+        );
+        resumeScan();
+        return;
+    }
+
+    const display = barcode.length > 30 ? '…' + barcode.slice(-20) : barcode;
     setStatus('scanning', `<i class="fa fa-spinner fa-spin"></i> Checking tag <strong>${display}</strong>…`);
     document.getElementById('debug-box').style.display = 'none';
 
-    const fullUrl = LOOKUP_URL + '?tag=' + encodeURIComponent(raw);
+    const fullUrl = LOOKUP_URL + '?tag=' + encodeURIComponent(barcode);
 
+    // ── Fetch ─────────────────────────────────────────────────────────────────
     let res, text;
     try {
         res  = await fetch(fullUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         text = await res.text();
     } catch (netErr) {
-        setStatus('error', `<i class="fa fa-wifi"></i> Cannot reach server — is Django running?`);
+        setStatus('error', '<i class="fa fa-wifi"></i> Cannot reach server — is Django running?');
         showDebug('Fetch failed\nURL: ' + fullUrl + '\nError: ' + netErr.message);
         resumeScan();
         return;
@@ -303,7 +352,7 @@ async function submitTag(raw) {
 
     if (!res.ok) {
         setStatus('error', `<i class="fa fa-exclamation-circle"></i> Server returned ${res.status} — see details below`);
-        showDebug('URL: ' + fullUrl + '\nStatus: ' + res.status + '\nResponse:\n' + text.slice(0, 400));
+        showDebug('URL: ' + fullUrl + '\nStatus: ' + res.status + '\nResponse:\n' + text.slice(0, 600));
         resumeScan();
         return;
     }
@@ -312,34 +361,73 @@ async function submitTag(raw) {
     try {
         data = JSON.parse(text);
     } catch (e) {
-        setStatus('error', `<i class="fa fa-exclamation-circle"></i> Server returned non-JSON — see details below`);
-        showDebug('URL: ' + fullUrl + '\nResponse (not JSON):\n' + text.slice(0, 400));
+        setStatus('error', '<i class="fa fa-exclamation-circle"></i> Server returned non-JSON — see details below');
+        showDebug('URL: ' + fullUrl + '\nResponse (not JSON):\n' + text.slice(0, 600));
         resumeScan();
         return;
     }
 
-    if (data.status === 'has_order') {
-        setStatus('success', `<i class="fa fa-check-circle"></i> Found order <strong>${data.order_id}</strong> — opening…`);
-        setTimeout(() => { stopCamera(); window.location.href = data.redirect_url; }, 600);
+    // ── Handle all statuses from cp_qr_tag_lookup ─────────────────────────────
+    handleResponse(data, barcode);
+}
 
-    } else if (data.status === 'available') {
-        setStatus('success', `<i class="fa fa-check-circle"></i> Tag ready — opening order form…`);
-        setTimeout(() => { stopCamera(); window.location.href = data.redirect_url; }, 600);
+function handleResponse(data, barcode) {
+    switch (data.status) {
 
-    } else {
-        const msg = data.message || 'Tag not found.';
-        setStatus('error', `<i class="fa fa-exclamation-triangle"></i> ${msg}`);
-        showDebug('URL: ' + fullUrl + '\nResponse: ' + JSON.stringify(data));
-        resumeScan();
+        // Tag is in DB and has an active order → edit existing order
+        case 'has_order':
+            setStatus('success',
+                `<i class="fa fa-check-circle"></i> Found order <strong>${data.order_id}</strong> for <strong>${data.customer}</strong> — opening…`
+            );
+            setTimeout(() => { stopCamera(); window.location.href = data.redirect_url; }, 700);
+            break;
+
+        // Tag is in DB, no current order → create new order
+        case 'available':
+            setStatus('success',
+                `<i class="fa fa-check-circle"></i> Tag <strong>${barcode}</strong> is ready — opening order form…`
+            );
+            setTimeout(() => { stopCamera(); window.location.href = data.redirect_url; }, 700);
+            break;
+
+        // Tag NOT in DB — independent CP, tag never pre-registered in admin
+        // The new-order view will auto-create the scanner on form submission
+        case 'not_found':
+            setStatus('success',
+                `<i class="fa fa-plus-circle"></i> New tag <strong>${barcode}</strong> — opening order form…`
+            );
+            // Build URL directly — view already returns redirect_url too
+            const url = data.redirect_url || ('/cp-scan/' + CP_CODE + '/order/new/?tag=' + encodeURIComponent(barcode));
+            setTimeout(() => { stopCamera(); window.location.href = url; }, 700);
+            break;
+
+        // CP's own QR was scanned (caught server-side too)
+        case 'error':
+            setStatus('error',
+                `<i class="fa fa-exclamation-triangle"></i> ${data.message || 'Something went wrong.'}`
+            );
+            showDebug('Response: ' + JSON.stringify(data));
+            resumeScan();
+            break;
+
+        default:
+            setStatus('error', '<i class="fa fa-question-circle"></i> Unexpected response — try again.');
+            showDebug('Response: ' + JSON.stringify(data));
+            resumeScan();
     }
 }
 
+// ── Resume scanning after an error ───────────────────────────────────────────
 function resumeScan() {
     scanCooldown = true;
-    setTimeout(() => { scanCooldown = false; lastScanned = null; if (videoStream) { scanning = true; scanLoop(); } }, 2000);
+    setTimeout(() => {
+        scanCooldown = false;
+        lastScanned  = null;
+        if (videoStream) { scanning = true; scanLoop(); }
+    }, 2500);
 }
 
-// Auto-start on mobile
+// Auto-start camera on mobile
 if ('ontouchstart' in window) { setTimeout(startCamera, 400); }
 </script>
 </body>

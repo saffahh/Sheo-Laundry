@@ -1,0 +1,419 @@
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+{% if saved_message %}
+<script>
+    Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: "{{ saved_message|escapejs }}",
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true
+    });
+</script>
+{% endif %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Contact</a></li>
+    <li class="breadcrumb-item active">Enquiries</li>
+  </ol>
+</nav>
+
+<div class="mb-9">
+
+  <!-- Header -->
+  <div class="row g-3 mb-4 justify-content-between align-items-end">
+    <div class="col-auto">
+      <h2 class="mb-1">Enquiries</h2>
+      <h5 class="text-body-tertiary fw-semibold mb-0">Messages received from the Contact Us page</h5>
+    </div>
+    <div class="col-auto">
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-primary fs-10">{{ new_count }} New</span>
+        <span class="badge bg-primary fs-10">{{ in_progress_count }} In Progress</span>
+        <span class="badge bg-primary fs-10">{{ resolved_count }} Resolved</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+      <div class="card h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="bg-primary-subtle rounded-3 p-3 d-flex align-items-center justify-content-center" style="width:52px;height:52px;">
+            <span class="fas fa-inbox text-primary fs-5"></span>
+          </div>
+          <div>
+            <h6 class="mb-1 text-body-tertiary fs-10 text-uppercase fw-bold">Total</h6>
+            <h4 class="mb-0 fw-bold">{{ total_count }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="bg-primary-subtle rounded-3 p-3 d-flex align-items-center justify-content-center" style="width:52px;height:52px;">
+            <span class="fas fa-envelope text-primary fs-5"></span>
+          </div>
+          <div>
+            <h6 class="mb-1 text-body-tertiary fs-10 text-uppercase fw-bold">New</h6>
+            <h4 class="mb-0 fw-bold">{{ new_count }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="bg-primary-subtle rounded-3 p-3 d-flex align-items-center justify-content-center" style="width:52px;height:52px;">
+            <span class="fas fa-spinner text-primary fs-5"></span>
+          </div>
+          <div>
+            <h6 class="mb-1 text-body-tertiary fs-10 text-uppercase fw-bold">In Progress</h6>
+            <h4 class="mb-0 fw-bold">{{ in_progress_count }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="card h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+          <div class="bg-primary-subtle rounded-3 p-3 d-flex align-items-center justify-content-center" style="width:52px;height:52px;">
+            <span class="fas fa-check-circle text-primary fs-5"></span>
+          </div>
+          <div>
+            <h6 class="mb-1 text-body-tertiary fs-10 text-uppercase fw-bold">Resolved</h6>
+            <h4 class="mb-0 fw-bold">{{ resolved_count }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div id="EnquiryTable" data-list='{"valueNames":["name","phone","email","subject","message","status","date"],"page":15,"pagination":true}'>
+
+    <div class="row justify-content-between align-items-center g-3 mb-3">
+      <div class="col-auto">
+        <div class="search-box" style="width:300px;">
+          <form class="position-relative">
+            <input class="form-control search-input search" type="search"
+                   placeholder="Search by name, phone or email" aria-label="Search">
+            <span class="fas fa-search search-box-icon"></span>
+          </form>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="?status=" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-phoenix-secondary{% endif %}">
+            All <span class="badge bg-primary ms-1">{{ total_count }}</span>
+          </a>
+          <a href="?status=new" class="btn btn-sm {% if status_filter == 'new' %}btn-primary{% else %}btn-phoenix-secondary{% endif %}">
+            New <span class="badge bg-primary ms-1">{{ new_count }}</span>
+          </a>
+          <a href="?status=in_progress" class="btn btn-sm {% if status_filter == 'in_progress' %}btn-primary{% else %}btn-phoenix-secondary{% endif %}">
+            In Progress <span class="badge bg-primary ms-1">{{ in_progress_count }}</span>
+          </a>
+          <a href="?status=resolved" class="btn btn-sm {% if status_filter == 'resolved' %}btn-primary{% else %}btn-phoenix-secondary{% endif %}">
+            Resolved <span class="badge bg-primary ms-1">{{ resolved_count }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="mx-n4 px-4 mx-lg-n6 px-lg-6 bg-body-emphasis border-top border-bottom border-translucent">
+    <div class="py-3 border-bottom border-translucent">
+      <div class="table-responsive scrollbar">
+        <table class="table fs-9 mb-0">
+          <thead>
+            <tr>
+              <th class="sort white-space-nowrap align-middle ps-0" scope="col" data-sort="name"    style="width:14%;">NAME</th>
+              <th class="sort align-middle" scope="col" data-sort="phone"   style="width:13%;">PHONE</th>
+              <th class="sort align-middle" scope="col" data-sort="email"   style="width:17%;">EMAIL</th>
+              <th class="sort align-middle" scope="col" data-sort="subject" style="width:16%;">SUBJECT</th>
+              <th class="sort align-middle" scope="col" data-sort="message" style="width:18%;">MESSAGE</th>
+              <th class="sort align-middle" scope="col" data-sort="status"  style="width:9%;">STATUS</th>
+              <th class="sort align-middle" scope="col" data-sort="date"    style="width:9%;">DATE</th>
+              <th class="text-end align-middle pe-0" scope="col">ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody class="list" id="enquiry-table-body">
+            {% for enq in enquiries %}
+            <tr class="hover-actions-trigger btn-reveal-trigger">
+
+              <td class="name align-middle ps-0">
+                <h6 class="mb-0 fw-bold text-body-highlight">{{ enq.name }}</h6>
+              </td>
+
+              <td class="phone align-middle white-space-nowrap fw-semibold text-body-tertiary">
+                <a href="tel:{{ enq.phone }}" class="text-body-tertiary text-decoration-none">
+                  <span class="fas fa-phone me-1 opacity-50" style="font-size:10px;"></span>{{ enq.phone }}
+                </a>
+              </td>
+
+              <td class="email align-middle white-space-nowrap text-body-tertiary">
+                <a href="mailto:{{ enq.email }}" class="text-body-tertiary text-decoration-none">
+                  {{ enq.email }}
+                </a>
+              </td>
+
+              <td class="subject align-middle text-body-tertiary">
+                <span class="fw-semibold" title="{{ enq.subject }}">{{ enq.subject|truncatechars:30 }}</span>
+              </td>
+
+              <td class="message align-middle text-body-tertiary">
+                <span title="{{ enq.message }}">{{ enq.message|truncatechars:45 }}</span>
+              </td>
+
+              <td class="status align-middle white-space-nowrap">
+                {% if enq.status == 'new' %}
+                  <span class="badge badge-phoenix badge-phoenix-danger">New</span>
+                {% elif enq.status == 'in_progress' %}
+                  <span class="badge badge-phoenix badge-phoenix-warning">In Progress</span>
+                {% else %}
+                  <span class="badge badge-phoenix badge-phoenix-success">Resolved</span>
+                {% endif %}
+              </td>
+
+              <td class="date align-middle white-space-nowrap text-body-tertiary">
+                {{ enq.created_at|date:"d M Y" }}<br>
+                <small>{{ enq.created_at|date:"h:i A" }}</small>
+              </td>
+
+              <td class="align-middle text-end white-space-nowrap pe-0">
+                <div class="d-flex gap-1 justify-content-end">
+                  <button
+                    class="btn btn-sm btn-phoenix-primary"
+                    data-bs-toggle="modal"
+                    data-bs-target="#viewEnquiryModal"
+                    data-id="{{ enq.id }}"
+                    data-name="{{ enq.name }}"
+                    data-phone="{{ enq.phone }}"
+                    data-email="{{ enq.email }}"
+                    data-subject="{{ enq.subject }}"
+                    data-message="{{ enq.message }}"
+                    data-status="{{ enq.status }}"
+                    data-date="{{ enq.created_at|date:'d M Y, h:i A' }}"
+                    title="View Enquiry"
+                  >
+                    <span class="fas fa-eye me-1"></span>View
+                  </button>
+
+                  {% if enq.status != 'resolved' %}
+                  <form method="POST" action="{% url 'enquiry_update_status' %}" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="enquiry_id" value="{{ enq.id }}">
+                    <input type="hidden" name="status" value="resolved">
+                    <button type="submit" class="btn btn-sm btn-phoenix-primary" title="Mark Resolved">
+                      <span class="fas fa-check"></span>
+                    </button>
+                  </form>
+                  {% endif %}
+
+                  <form method="POST" action="{% url 'enquiry_delete' %}" class="d-inline delete-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="enquiry_id" value="{{ enq.id }}">
+                    <button type="button" class="btn btn-sm btn-phoenix-danger btn-delete" title="Delete">
+                      <span class="fas fa-trash"></span>
+                    </button>
+                  </form>
+                </div>
+              </td>
+
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="8" class="text-center py-5 text-body-tertiary">
+                <div class="mb-2"><span class="fas fa-inbox fa-2x opacity-50"></span></div>
+                <p class="mb-0">No enquiries found.</p>
+                {% if status_filter %}
+                <a href="?status=" class="btn btn-sm btn-phoenix-primary mt-2">View all enquiries</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="row align-items-center justify-content-between py-2 pe-0 fs-9">
+        <div class="col-auto d-flex">
+          <p class="mb-0 d-none d-sm-block me-3 fw-semi-bold text-body" data-list-info="data-list-info"></p>
+          <a class="fw-semi-bold" href="#!" data-list-view="*">
+            View all <span class="fas fa-angle-right ms-1"></span>
+          </a>
+        </div>
+        <div class="col-auto d-flex">
+          <button class="page-link" data-list-pagination="prev">
+            <span class="fas fa-chevron-left"></span>
+          </button>
+          <ul class="mb-0 pagination"></ul>
+          <button class="page-link pe-0" data-list-pagination="next">
+            <span class="fas fa-chevron-right"></span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ─── VIEW ENQUIRY MODAL ─── -->
+<div class="modal fade" id="viewEnquiryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border border-translucent">
+
+      <div class="modal-header border-translucent p-4">
+        <div>
+          <h5 class="modal-title text-body-highlight fs-6 mb-1">Enquiry Details</h5>
+          <p class="mb-0 fs-10 text-body-tertiary" id="modal-date">—</p>
+        </div>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4">
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label class="form-label fw-bold text-body-tertiary fs-10 text-uppercase">Name</label>
+            <p class="fw-semibold mb-0 d-flex align-items-center gap-2">
+              <span class="fas fa-user-circle text-primary opacity-75"></span>
+              <span id="modal-name">—</span>
+            </p>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold text-body-tertiary fs-10 text-uppercase">Phone</label>
+            <p class="fw-semibold mb-0 d-flex align-items-center gap-2">
+              <span class="fas fa-phone text-primary opacity-75"></span>
+              <a id="modal-phone" href="#" class="text-body">—</a>
+            </p>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold text-body-tertiary fs-10 text-uppercase">Email</label>
+            <p class="fw-semibold mb-0 d-flex align-items-center gap-2">
+              <span class="fas fa-envelope text-primary opacity-75"></span>
+              <a id="modal-email" href="#" class="text-body text-truncate">—</a>
+            </p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold text-body-tertiary fs-10 text-uppercase">Subject</label>
+            <p class="fw-semibold mb-0" id="modal-subject">—</p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold text-body-tertiary fs-10 text-uppercase">Current Status</label>
+            <p class="mb-0" id="modal-status-badge">—</p>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold text-body-tertiary fs-10 text-uppercase">Message</label>
+            <div class="bg-body-secondary rounded p-3" id="modal-message"
+                 style="white-space:pre-wrap;font-size:14px;line-height:1.7;min-height:80px;">—</div>
+          </div>
+        </div>
+
+        <!-- Update Status -->
+        <form method="POST" action="{% url 'enquiry_update_status' %}" class="border-top pt-3">
+          {% csrf_token %}
+          <input type="hidden" name="enquiry_id" id="modal-id" value="">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-8">
+              <label class="form-label fw-bold">Update Status</label>
+              <select class="form-select" name="status" id="modal-status-select">
+                <option value="new">🔴 New</option>
+                <option value="in_progress">🟡 In Progress</option>
+                <option value="resolved">🟢 Resolved</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <button type="submit" class="btn btn-primary w-100">
+                <span class="fas fa-save me-1"></span>Update Status
+              </button>
+            </div>
+          </div>
+        </form>
+
+      </div>
+
+      <div class="modal-footer border-translucent">
+        <a id="modal-reply-btn" href="#" class="btn btn-phoenix-primary">
+          <span class="fas fa-envelope me-2"></span>Reply via Email
+        </a>
+        <a id="modal-call-btn" href="#" class="btn btn-phoenix-primary">
+          <span class="fas fa-phone me-2"></span>Call
+        </a>
+        <button class="btn btn-link text-body-tertiary px-3" type="button" data-bs-dismiss="modal">Close</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<script>
+  // ── Populate modal ────────────────────────────────────────────────────
+  document.getElementById('viewEnquiryModal').addEventListener('show.bs.modal', function (e) {
+    var btn = e.relatedTarget;
+
+    document.getElementById('modal-id').value             = btn.dataset.id;
+    document.getElementById('modal-name').textContent     = btn.dataset.name;
+    document.getElementById('modal-date').textContent     = btn.dataset.date;
+    document.getElementById('modal-subject').textContent  = btn.dataset.subject;
+    document.getElementById('modal-message').textContent  = btn.dataset.message;
+
+    var phoneEl = document.getElementById('modal-phone');
+    phoneEl.textContent = btn.dataset.phone;
+    phoneEl.href = 'tel:' + btn.dataset.phone;
+
+    var emailEl = document.getElementById('modal-email');
+    emailEl.textContent = btn.dataset.email;
+    emailEl.href = 'mailto:' + btn.dataset.email;
+
+    document.getElementById('modal-reply-btn').href = 'mailto:' + btn.dataset.email;
+    document.getElementById('modal-call-btn').href  = 'tel:'    + btn.dataset.phone;
+
+    document.getElementById('modal-status-select').value = btn.dataset.status;
+
+    var badgeMap = {
+      'new':         '<span class="badge badge-phoenix badge-phoenix-danger">New</span>',
+      'in_progress': '<span class="badge badge-phoenix badge-phoenix-warning">In Progress</span>',
+      'resolved':    '<span class="badge badge-phoenix badge-phoenix-success">Resolved</span>',
+    };
+    document.getElementById('modal-status-badge').innerHTML = badgeMap[btn.dataset.status] || '—';
+  });
+
+  // ── Delete with SweetAlert ────────────────────────────────────────────
+  document.querySelectorAll('.btn-delete').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var form = btn.closest('.delete-form');
+      Swal.fire({
+        title: 'Delete Enquiry?',
+        text: 'This enquiry will be permanently deleted.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#0d6efd',
+        cancelButtonColor:  '#6c757d',
+        confirmButtonText:  'Yes, delete it',
+        cancelButtonText:   'Cancel',
+      }).then(function (result) {
+        if (result.isConfirmed) form.submit();
+      });
+    });
+  });
+
+  // ── Active nav ────────────────────────────────────────────────────────
+  var navLink = document.getElementById('nav24');
+  if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

@@ -1,0 +1,382 @@
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+{% block content %}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/2.3.7/css/dataTables.dataTables.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" rel="stylesheet">
+
+<!-- Breadcrumb -->
+<ul class="breadcrumb mb-3">
+    <li class="breadcrumb-item">Reports</li>
+    <li class="breadcrumb-item active">Sales Report</li>
+</ul>
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="mb-1">Sales Report</h2>
+        <p class="text-body-tertiary">View and export sales across all stores and collection points.</p>
+    </div>
+    <div id="exportButtons"></div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Total Orders</div>
+                <h3 class="text-primary fw-bold mb-0">{{ kpis.total_orders }}</h3>
+                <i class="bi bi-bag-check display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#0a58ca; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Total Revenue</div>
+                <h3 class="text-success fw-bold mb-0">₹{{ kpis.total_revenue|floatformat:0 }}</h3>
+                <i class="bi bi-cash-stack display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#146c43; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Store Orders</div>
+                <h3 class="fw-bold mb-0" style="color:#0dcaf0;">{{ kpis.store_orders }}</h3>
+                <i class="bi bi-shop display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#087990; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Collection Point Orders</div>
+                <h3 class="text-warning fw-bold mb-0">{{ kpis.cp_orders }}</h3>
+                <i class="bi bi-geo-alt display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#cc9a06; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<form method="get" class="row g-3 mb-4 align-items-end">
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <label class="form-label fw-semibold small mb-1">Search</label>
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white border-end-0">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="text" name="q" class="form-control border-start-0 ps-0"
+                   placeholder="Order ID, customer name or phone…"
+                   value="{{ q }}">
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">From Date</label>
+        <input type="date" name="start_date" class="form-control form-control-sm"
+               value="{{ start_date }}">
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">To Date</label>
+        <input type="date" name="end_date" class="form-control form-control-sm"
+               value="{{ end_date }}">
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">Store</label>
+        <select name="store" class="form-select form-select-sm">
+            <option value="">All Stores</option>
+            {% for s in stores %}
+            <option value="{{ s.id }}" {% if store_filter == s.id|stringformat:"s" %}selected{% endif %}>
+                {{ s.store_name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">Payment Status</label>
+        <select name="payment_status" class="form-select form-select-sm">
+            <option value="all">All Status</option>
+            <option value="Paid"    {% if payment_status == "Paid" %}selected{% endif %}>Paid</option>
+            <option value="Advance" {% if payment_status == "Advance" %}selected{% endif %}>Advance</option>
+            <option value="Pending" {% if payment_status == "Pending" %}selected{% endif %}>Pending</option>
+        </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">Payment Method</label>
+        <select name="payment_method" class="form-select form-select-sm">
+            <option value="all">All Methods</option>
+            <option value="cash" {% if payment_method == "cash" %}selected{% endif %}>Cash</option>
+            <option value="upi"  {% if payment_method == "upi"  %}selected{% endif %}>UPI</option>
+            <option value="card" {% if payment_method == "card" %}selected{% endif %}>Card</option>
+        </select>
+    </div>
+
+    <div class="col-auto d-flex gap-2 align-items-end">
+        <button class="btn btn-sm btn-primary px-4">
+            <i class="bi bi-funnel me-1"></i>Filter
+        </button>
+        {% if q or start_date or end_date or payment_status != 'all' or payment_method != 'all' or store_filter %}
+        <a href="{% url 'admin_sales_report' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Clear
+        </a>
+        {% endif %}
+    </div>
+
+</form>
+
+<!-- Table -->
+<div class="mx-n4 px-4 mx-lg-n6 px-lg-6 bg-body-emphasis border-top border-bottom border-translucent">
+    <div class="table-responsive">
+        <table id="salesTable" class="table fs-9 mb-0">
+            <thead>
+                <tr>
+                    <th class="text-nowrap">Order ID</th>
+                    <th>Date</th>
+                    <th>Store</th>
+                    <th>Source</th>
+                    <th>Customer</th>
+                    <th>Order Status</th>
+                    <th>Payment Status</th>
+                    <th>Method</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white">
+                {% for order in orders %}
+                <tr>
+                    <td class="text-nowrap fw-bold text-primary">{{ order.order_id }}</td>
+                    <td class="text-nowrap">{{ order.date|date:"d M Y" }}</td>
+                    <td class="text-nowrap">{{ order.store.store_name }}</td>
+                    <td class="text-nowrap">
+                        {% if order.collection_point %}
+                            <span class="badge bg-primary-subtle text-primary border border-primary" style="font-size:10px;">
+                                <i class="bi bi-geo-alt me-1"></i>{{ order.collection_point.collection_point_name }}
+                            </span>
+                        {% else %}
+                            <span class="badge bg-primary-subtle text-primary border border-primary" style="font-size:10px;">
+                                <i class="bi bi-shop me-1"></i>Store
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ order.customer.customer_name }}</div>
+                        <div class="text-muted" style="font-size:11px;">{{ order.customer.phone }}</div>
+                    </td>
+                    <td>
+                        <span class="badge
+                            {% if order.order_status == 'Delivered' %}bg-success
+                            {% elif order.order_status == 'Processing' %}bg-primary
+                            {% elif order.order_status == 'Shipped' %}bg-primary
+                            {% elif order.order_status == 'Cancelled' %}bg-danger
+                            {% else %}bg-secondary{% endif %}">
+                            {{ order.order_status }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge
+                            {% if order.payment_status == 'Paid' %}bg-success
+                            {% elif order.payment_status == 'Advance' %}bg-primary
+                            {% else %}bg-danger{% endif %}">
+                            {{ order.payment_status }}
+                        </span>
+                    </td>
+                    <td class="text-uppercase fw-semibold" style="font-size:11px;">{{ order.payment_method }}</td>
+                    <td class="fw-bold">₹{{ order.total|floatformat:2 }}</td>
+                    <td class="text-success fw-semibold">₹{{ order.amount_paid|floatformat:2 }}</td>
+                    <td>
+                        {% if order.balance_due > 0 %}
+                            <span class="fw-bold text-danger">₹{{ order.balance_due|floatformat:2 }}</span>
+                        {% else %}
+                            <span class="text-muted">₹0.00</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="11" class="text-center text-muted py-4">No sales found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if orders.has_other_pages %}
+<nav class="mt-4">
+    <ul class="pagination pagination-sm justify-content-center flex-wrap">
+        {% if orders.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ orders.previous_page_number }}&q={{ q }}&start_date={{ start_date }}&end_date={{ end_date }}&payment_status={{ payment_status }}&payment_method={{ payment_method }}&store={{ store_filter }}">Previous</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        {% endif %}
+
+        {% for num in orders.paginator.page_range %}
+            {% if orders.number == num %}
+            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% else %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ num }}&q={{ q }}&start_date={{ start_date }}&end_date={{ end_date }}&payment_status={{ payment_status }}&payment_method={{ payment_method }}&store={{ store_filter }}">{{ num }}</a>
+            </li>
+            {% endif %}
+        {% endfor %}
+
+        {% if orders.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ orders.next_page_number }}&q={{ q }}&start_date={{ start_date }}&end_date={{ end_date }}&payment_status={{ payment_status }}&payment_method={{ payment_method }}&store={{ store_filter }}">Next</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Next</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+<style>
+#exportButtons { display: flex; gap: 8px; }
+#exportButtons .dt-button {
+    background: transparent;
+    color: #0d6efd !important;
+    border: 1.5px solid #0d6efd;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease-in-out;
+}
+#exportButtons .dt-button:hover {
+    background-color: #0d6efd;
+    color: #fff !important;
+}
+</style>
+
+<script>
+$(document).ready(function () {
+
+    // ── Collect all active filter values from Django context ──────────────
+    var filters = {
+        search:        "{{ q|default:'' }}",
+        startDate:     "{{ start_date|default:'' }}",
+        endDate:       "{{ end_date|default:'' }}",
+        store:         "{{ store_name|default:'' }}",   // passed from view
+        paymentStatus: "{{ payment_status|default:'' }}",
+        paymentMethod: "{{ payment_method|default:'' }}",
+    };
+
+    // ── Build human-readable filter parts ─────────────────────────────────
+    var parts = [];
+
+    if (filters.search)
+        parts.push('Search: ' + filters.search);
+    if (filters.startDate && filters.endDate)
+        parts.push('Date: ' + filters.startDate + ' to ' + filters.endDate);
+    else if (filters.startDate)
+        parts.push('From: ' + filters.startDate);
+    else if (filters.endDate)
+        parts.push('To: ' + filters.endDate);
+    if (filters.store)
+        parts.push('Store: ' + filters.store);
+    if (filters.paymentStatus && filters.paymentStatus !== 'all')
+        parts.push('Payment: ' + filters.paymentStatus);
+    if (filters.paymentMethod && filters.paymentMethod !== 'all')
+        parts.push('Method: ' + filters.paymentMethod.toUpperCase());
+
+    // ── Compose titles ────────────────────────────────────────────────────
+    // Human-readable heading shown inside the file / print
+    var filterSummary = parts.length ? parts.join(' | ') : 'All Records';
+    var docTitle      = 'Sales Report — ' + filterSummary;
+
+    // Safe filename: replace characters not allowed in filenames
+    var fileTitle = docTitle.replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '_');
+
+    // ── DataTable (no built-in search/paging — we handle those server-side)
+    var table = $('#salesTable').DataTable({
+        searching:    false,
+        paging:       false,
+        lengthChange: false,
+        info:         false,
+        ordering:     false,
+        autoWidth:    false,
+        dom:          't'
+    });
+
+    // ── Export buttons ────────────────────────────────────────────────────
+    new $.fn.dataTable.Buttons(table, {
+        buttons: [
+            {
+                extend:    'csv',
+                title:     fileTitle,
+                filename:  fileTitle,
+                text:      '<span class="fw-bold">CSV</span>',
+                titleAttr: 'Export CSV'
+            },
+            {
+                extend:    'excel',
+                title:     docTitle,
+                filename:  fileTitle,
+                text:      '<span class="fw-bold">EXCEL</span>',
+                titleAttr: 'Export Excel'
+            },
+            {
+                extend:    'pdf',
+                title:     docTitle,
+                filename:  fileTitle,
+                text:      '<span class="fw-bold">PDF</span>',
+                titleAttr: 'Export PDF',
+                orientation: 'landscape',
+                pageSize:  'A4',
+                customize: function (doc) {
+                    // Make the title bold and slightly larger in the PDF
+                    doc.styles.title = {
+                        fontSize: 13,
+                        bold: true,
+                        alignment: 'center',
+                        margin: [0, 0, 0, 8]
+                    };
+                }
+            },
+            {
+                extend:    'print',
+                title:     docTitle,
+                text:      '<span class="fw-bold">PRINT</span>',
+                titleAttr: 'Print'
+            }
+        ]
+    });
+
+    table.buttons().container().appendTo('#exportButtons');
+});
+</script>
+
+<script>
+  var navLink = document.getElementById('nav10');
+  if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

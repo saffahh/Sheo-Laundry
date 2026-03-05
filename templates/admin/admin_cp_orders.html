@@ -1,0 +1,320 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#!">Main</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'admin_all_orders' %}">All Orders</a></li>
+    <li class="breadcrumb-item active">Collection Point Orders</li>
+  </ol>
+</nav>
+
+<div class="mb-5">
+  <h2 class="text-bold text-body-emphasis">Collection Point Orders</h2>
+  <p class="text-body-tertiary">Orders placed via QR code at collection points.</p>
+</div>
+
+{% if messages %}
+{% for message in messages %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+      title: "{{ message }}",
+      showConfirmButton: false,
+      timer: 3000,
+      timerProgressBar: true
+    });
+  });
+</script>
+{% endfor %}
+{% endif %}
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Total CP Orders</div>
+        <h3 class="text-primary fw-bold mb-0">{{ total_orders }}</h3>
+        <i class="fas fa-map-marker-alt display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#0a58ca; opacity:0.5;"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Pending</div>
+        <h3 class="text-warning fw-bold mb-0">{{ pending_orders }}</h3>
+        <i class="fas fa-clock display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#cc9a06; opacity:0.5;"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Delivered</div>
+        <h3 class="text-success fw-bold mb-0">{{ delivered_orders }}</h3>
+        <i class="fas fa-check-circle display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#146c43; opacity:0.5;"></i>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="card shadow-sm h-100 border-0">
+      <div class="card-body position-relative overflow-hidden">
+        <div class="fw-semibold text-body-secondary small mb-1">Total Revenue</div>
+        <h3 class="fw-bold mb-0" style="color:#0dcaf0;">₹{{ total_revenue|floatformat:2 }}</h3>
+        <i class="fas fa-chart-line display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+           style="color:#087990; opacity:0.5;"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="ordersTable" data-list='{"valueNames":["order_id","customer","store","collection_point","service","status","payment","amount","date"],"page":15,"pagination":true}'>
+
+  <!-- Filters -->
+  <div class="mb-4">
+    <form method="GET">
+      <div class="d-flex align-items-center gap-2" style="flex-wrap:nowrap; overflow-x:auto;">
+
+        <!-- Search -->
+        <div class="position-relative" style="min-width:200px; flex:1;">
+          <input class="form-control form-control-sm pe-4 search-input search" type="search"
+                 name="q" value="{{ request.GET.q }}"
+                 placeholder="Order ID, customer, collection point…" aria-label="Search" />
+          <span class="fas fa-search position-absolute top-50 translate-middle-y" style="right:10px; pointer-events:none; color:#adb5bd;"></span>
+        </div>
+
+        <!-- Store Filter -->
+        <select name="store" class="form-select form-select-sm" style="min-width:140px; width:140px;">
+          <option value="">All Stores</option>
+          {% for s in stores %}
+          <option value="{{ s.id }}" {% if request.GET.store == s.id|stringformat:"s" %}selected{% endif %}>
+            {{ s.store_name }}
+          </option>
+          {% endfor %}
+        </select>
+
+        <!-- Order Status -->
+        <select name="order_status" class="form-select form-select-sm" style="min-width:120px; width:120px;">
+          <option value="">All Status</option>
+          <option value="Pending"    {% if request.GET.order_status == 'Pending' %}selected{% endif %}>Pending</option>
+          <option value="Processing" {% if request.GET.order_status == 'Processing' %}selected{% endif %}>Processing</option>
+          <option value="Shipped"      {% if request.GET.order_status == 'Shipped' %}selected{% endif %}>Shipped</option>
+          <option value="Delivered"  {% if request.GET.order_status == 'Delivered' %}selected{% endif %}>Delivered</option>
+          <option value="Cancelled"  {% if request.GET.order_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+        </select>
+
+        <!-- Payment Status -->
+        <select name="payment_status" class="form-select form-select-sm" style="min-width:125px; width:125px;">
+          <option value="">All Payments</option>
+          <option value="Paid"    {% if request.GET.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
+          <option value="Advance" {% if request.GET.payment_status == 'Advance' %}selected{% endif %}>Advance</option>
+          <option value="Pending" {% if request.GET.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
+        </select>
+
+        <!-- Date Range -->
+        <input type="date" name="from_date" class="form-control form-control-sm" style="min-width:130px; width:130px;"
+               value="{{ request.GET.from_date }}">
+        <input type="date" name="to_date" class="form-control form-control-sm" style="min-width:130px; width:130px;"
+               value="{{ request.GET.to_date }}">
+
+        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Filter</button>
+
+        {% if request.GET.order_status or request.GET.payment_status or request.GET.from_date or request.GET.to_date or request.GET.q or request.GET.store %}
+        <a href="{% url 'admin_cp_orders' %}" class="btn btn-sm btn-outline-secondary text-nowrap">Clear</a>
+        {% endif %}
+
+      </div>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="mx-n4 mx-lg-n6 px-4 px-lg-6 mb-9 bg-body-emphasis border-y mt-2 position-relative top-1">
+    <div class="table-responsive scrollbar ms-n1 ps-1">
+      <table class="table table-sm fs-9 mb-0 align-middle">
+        <thead>
+          <tr>
+            <th class="sort align-middle ps-3" data-sort="order_id" style="min-width:120px;">ORDER ID</th>
+            <th class="sort align-middle" data-sort="customer" style="min-width:180px;">CUSTOMER</th>
+            <th class="sort align-middle" data-sort="store" style="min-width:160px;">STORE</th>
+            <th class="sort align-middle" data-sort="collection_point" style="min-width:180px;">COLLECTION POINT</th>
+            <th class="sort align-middle" data-sort="service" style="min-width:160px;">SERVICE</th>
+            <th class="sort align-middle" data-sort="status" style="min-width:120px;">ORDER STATUS</th>
+            <th class="sort align-middle" data-sort="payment" style="min-width:120px;">PAYMENT</th>
+            <th class="sort align-middle" data-sort="amount" style="min-width:120px;">AMOUNT</th>
+            <th class="sort align-middle" style="min-width:120px;">BALANCE DUE</th>
+            <th class="sort align-middle" data-sort="date" style="min-width:130px;">DATE</th>
+          </tr>
+        </thead>
+        <tbody class="list">
+          {% for order in orders %}
+          <tr class="hover-actions-trigger position-static clickable-row"
+              style="cursor:pointer;"
+              onclick="window.location='{% url 'admin_order_detail' order.pk %}'">
+
+            <!-- Order ID -->
+            <td class="order_id align-middle ps-3 py-3 white-space-nowrap">
+              <span class="fw-bold text-primary">{{ order.order_id }}</span>
+              <div class="fs-10 text-body-tertiary">CP Order</div>
+            </td>
+
+            <!-- Customer -->
+            <td class="customer align-middle py-3 white-space-nowrap">
+              <div class="d-flex align-items-center">
+                <div class="avatar avatar-m">
+                  <div class="avatar-name rounded-circle bg-primary-subtle text-primary">
+                    <span>{{ order.customer.customer_name|slice:":1" }}</span>
+                  </div>
+                </div>
+                <div class="ms-3">
+                  <p class="mb-0 fw-bold text-body-emphasis">{{ order.customer.customer_name }}</p>
+                  <span class="fs-10 text-body-tertiary">{{ order.customer.phone }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Store -->
+            <td class="store align-middle py-3 white-space-nowrap">
+              <span class="fw-semibold text-body-highlight">{{ order.store.store_name }}</span>
+              <div class="fs-10 text-body-tertiary">{{ order.store.location }}</div>
+            </td>
+
+            <!-- Collection Point -->
+            <td class="collection_point align-middle py-3 white-space-nowrap">
+              {% if order.collection_point %}
+              <span class="fw-semibold text-body-highlight">{{ order.collection_point.collection_point_name }}</span>
+              <div class="fs-10 text-body-tertiary">
+                <span class="fas fa-map-marker-alt me-1 text-danger" style="font-size:9px;"></span>
+                {{ order.collection_point.location }}
+                <span class="badge badge-phoenix badge-phoenix-primary ms-1">CP</span>
+              </div>
+              {% else %}
+              <span class="text-body-tertiary">—</span>
+              {% endif %}
+            </td>
+
+            <!-- Service -->
+            <td class="service align-middle py-3 white-space-nowrap">
+              {% if order.items.all %}
+                <span class="fw-semibold text-body-highlight">
+                  {{ order.items.first.service.get_service_name_display }}
+                  {% if order.items.count > 1 %}
+                    <span class="badge badge-phoenix badge-phoenix-primary ms-1">+{{ order.items.count|add:"-1" }}</span>
+                  {% endif %}
+                </span>
+              {% elif order.service %}
+                <span class="fw-semibold text-body-highlight">{{ order.service.get_service_name_display }}</span>
+              {% else %}
+                <span class="text-body-tertiary">—</span>
+              {% endif %}
+              <div class="fs-10 text-body-tertiary">{{ order.product_type }}</div>
+            </td>
+
+            <!-- Order Status -->
+            <td class="status align-middle py-3 white-space-nowrap">
+              {% if order.order_status == 'Delivered' %}
+                <span class="badge badge-phoenix badge-phoenix-success">Delivered</span>
+              {% elif order.order_status == 'Processing' %}
+                <span class="badge badge-phoenix badge-phoenix-warning">Processing</span>
+              
+              {% elif order.order_status == 'Cancelled' %}
+                <span class="badge badge-phoenix badge-phoenix-danger">Cancelled</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-secondary">Pending</span>
+              {% endif %}
+            </td>
+
+            <!-- Payment -->
+            <td class="payment align-middle py-3 white-space-nowrap">
+              {% if order.payment_status == 'Paid' %}
+                <span class="badge badge-phoenix badge-phoenix-success">Paid</span>
+              {% elif order.payment_status == 'Advance' %}
+                <span class="badge badge-phoenix badge-phoenix-primary">Advance</span>
+              {% else %}
+                <span class="badge badge-phoenix badge-phoenix-danger">Unpaid</span>
+              {% endif %}
+            </td>
+
+            <!-- Amount -->
+            <td class="amount align-middle py-3 white-space-nowrap">
+              <span class="fw-bold text-body-emphasis">₹{{ order.total_amount|floatformat:2 }}</span>
+            </td>
+
+            <!-- Balance Due -->
+            <td class="align-middle py-3 white-space-nowrap">
+              {% if order.balance_due > 0 %}
+                <span class="fw-bold text-danger">₹{{ order.balance_due|floatformat:2 }}</span>
+              {% else %}
+                <span class="text-body-tertiary fw-semibold">₹0.00</span>
+              {% endif %}
+            </td>
+
+            <!-- Date -->
+            <td class="date align-middle py-3 white-space-nowrap">
+              <span class="text-body-tertiary fw-semibold">{{ order.created_at|date:"d M Y" }}</span>
+              <div class="fs-10 text-body-tertiary">{{ order.created_at|date:"h:i A" }}</div>
+            </td>
+
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="10" class="text-center py-5 text-body-tertiary">No collection point orders found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  {% if orders.has_other_pages %}
+  <div class="d-flex justify-content-end mt-3">
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if orders.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ orders.previous_page_number }}&store={{ request.GET.store }}&order_status={{ request.GET.order_status }}&payment_status={{ request.GET.payment_status }}&from_date={{ request.GET.from_date }}&to_date={{ request.GET.to_date }}&q={{ request.GET.q }}">
+            <span class="fas fa-chevron-left"></span>
+          </a>
+        </li>
+        {% endif %}
+        {% for num in orders.paginator.page_range %}
+        <li class="page-item {% if orders.number == num %}active{% endif %}">
+          <a class="page-link" href="?page={{ num }}&store={{ request.GET.store }}&order_status={{ request.GET.order_status }}&payment_status={{ request.GET.payment_status }}&from_date={{ request.GET.from_date }}&to_date={{ request.GET.to_date }}&q={{ request.GET.q }}">{{ num }}</a>
+        </li>
+        {% endfor %}
+        {% if orders.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ orders.next_page_number }}&store={{ request.GET.store }}&order_status={{ request.GET.order_status }}&payment_status={{ request.GET.payment_status }}&from_date={{ request.GET.from_date }}&to_date={{ request.GET.to_date }}&q={{ request.GET.q }}">
+            <span class="fas fa-chevron-right"></span>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+
+</div>
+
+<style>
+  .clickable-row:hover {
+    background-color: var(--phoenix-emphasis-bg, rgba(0,0,0,0.04)) !important;
+    transition: background-color 0.15s ease;
+  }
+</style>
+
+<script>
+  var navLink = document.getElementById('nav7');
+  if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

@@ -240,12 +240,12 @@
                         </a>
                     </div>
 
-                    {% comment %} <div class="menu-item {% if request.resolver_match.url_name == 'sc_product_report' %}active{% endif %}">
-                        <a href="{% url 'sc_product_report' %}" class="menu-link">
-                            <span class="menu-icon"><i class="fa fa-clipboard-list"></i></span>
-                            <span class="menu-text">Product Report</span>
+                    <div class="menu-item {% if request.resolver_match.url_name == 'sc_service_report' %}active{% endif %}">
+                        <a href="{% url 'sc_service_report' %}" class="menu-link">
+                            <span class="menu-icon"><i class="fa fa-hand-sparkles"></i></span>
+                            <span class="menu-text">Service Report</span>
                         </a>
-                    </div> {% endcomment %}
+                    </div>
 
                     <div class="menu-header">Settings</div>
 

@@ -1,0 +1,320 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block title %}Collection Point Orders{% endblock %}
+
+{% block content %}
+
+<style>
+    .nav-tabs-v2 .nav-link.active { border-bottom: 2px solid #0d6efd; font-weight: bold; color: #0d6efd; }
+    .nav-tabs-v2 .nav-link { color: #666; border: none; padding-bottom: 12px; }
+
+    #cpOrdersTable thead th {
+        font-size: 11px; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.6px;
+        color: #94a3b8; background: #f8fafc;
+        border-bottom: 2px solid #f1f5f9;
+        white-space: nowrap;
+    }
+    #cpOrdersTable tbody tr { cursor: pointer; }
+    #cpOrdersTable tbody tr:hover { background: #f8faff; }
+    #cpOrdersTable tbody td { font-size: 13px; vertical-align: middle; border-bottom: 1px solid #f8fafc; }
+    #cpOrdersTable tbody tr:last-child td { border-bottom: none; }
+
+    .status-dot {
+        display: inline-block; width: 8px; height: 8px;
+        border-radius: 50%; margin-right: 6px;
+    }
+</style>
+
+<div class="d-flex align-items-center mb-4">
+    <div class="flex-grow-1">
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'store_home' %}">Store</a></li>
+            <li class="breadcrumb-item active fw-bold">COLLECTION POINT ORDERS</li>
+        </ul>
+        <h1 class="page-header mb-0">Collection Point Orders</h1>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <div class="small fw-bold text-muted text-uppercase">Total Revenue</div>
+                        <h3 class="mb-0">₹{{ total_revenue|floatformat:2 }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 text-success p-3 rounded-pill">
+                        <i class="fa fa-chart-line fa-lg"></i>
+                    </div>
+                </div>
+                <div class="text-muted small">From collection point orders</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <div class="small fw-bold text-muted text-uppercase">Total Orders</div>
+                        <h3 class="mb-0">{{ total_orders }}</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-pill">
+                        <i class="fa fa-map-marker-alt fa-lg"></i>
+                    </div>
+                </div>
+                <div class="text-muted small">Via collection points</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <div class="small fw-bold text-muted text-uppercase">Pending</div>
+                        <h3 class="mb-0 text-warning">{{ pending_count }}</h3>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 text-warning p-3 rounded-pill">
+                        <i class="fa fa-clock fa-lg"></i>
+                    </div>
+                </div>
+                <div class="text-muted small">Awaiting processing</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="flex-grow-1">
+                        <div class="small fw-bold text-muted text-uppercase">Delivered</div>
+                        <h3 class="mb-0 text-success">{{ delivered_count }}</h3>
+                    </div>
+                    <div class="bg-success bg-opacity-10 text-success p-3 rounded-pill">
+                        <i class="fa fa-check-circle fa-lg"></i>
+                    </div>
+                </div>
+                <div class="text-muted small">Successfully completed</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Orders Table Card -->
+<div class="card border-0 shadow-sm">
+
+    <!-- Status Tabs -->
+    <ul class="nav nav-tabs nav-tabs-v2 px-4 border-bottom">
+        {% with params="&q="|add:query|add:"&from_date="|add:from_date|add:"&to_date="|add:to_date|add:"&cp="|add:cp_id %}
+        <li class="nav-item me-3">
+            <a href="?status=all{{ params }}" class="nav-link {% if active_status == 'all' %}active{% endif %}">
+                All <span class="badge bg-secondary bg-opacity-15 text-secondary ms-1">{{ total_orders }}</span>
+            </a>
+        </li>
+        <li class="nav-item me-3">
+            <a href="?status=Pending{{ params }}" class="nav-link {% if active_status == 'Pending' %}active{% endif %}">
+                Pending <span class="badge bg-warning bg-opacity-15 text-warning ms-1">{{ pending_count }}</span>
+            </a>
+        </li>
+        <li class="nav-item me-3">
+            <a href="?status=Processing{{ params }}" class="nav-link {% if active_status == 'Processing' %}active{% endif %}">
+                Processing
+            </a>
+        </li>
+        <li class="nav-item me-3">
+            <a href="?status=Shipped{{ params }}" class="nav-link {% if active_status == 'Shipped' %}active{% endif %}">
+                Shipped
+            </a>
+        </li>
+        <li class="nav-item me-3">
+            <a href="?status=Delivered{{ params }}" class="nav-link {% if active_status == 'Delivered' %}active{% endif %}">
+                Delivered <span class="badge bg-success bg-opacity-15 text-success ms-1">{{ delivered_count }}</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="?status=Cancelled{{ params }}" class="nav-link {% if active_status == 'Cancelled' %}active{% endif %}">
+                Cancelled
+            </a>
+        </li>
+        {% endwith %}
+    </ul>
+
+    <div class="p-4">
+
+        <!-- Filters -->
+        <form method="GET" action="{% url 'store_cp_orders' %}" class="mb-4">
+            <input type="hidden" name="status" value="{{ active_status }}">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fa fa-search text-muted"></i>
+                        </span>
+                        <input type="text" name="q" class="form-control border-start-0"
+                               placeholder="Order ID, customer name, phone..." value="{{ query }}">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Collection Point</label>
+                    <select name="cp" class="form-select">
+                        <option value="">All Collection Points</option>
+                        {% for cp in collection_points %}
+                        <option value="{{ cp.id }}" {% if cp_id == cp.id|stringformat:"s" %}selected{% endif %}>
+                            {{ cp.collection_point_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">From Date</label>
+                    <input type="date" name="from_date" class="form-control" value="{{ from_date }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold">To Date</label>
+                    <input type="date" name="to_date" class="form-control" value="{{ to_date }}">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="btn-group w-100">
+                        <button type="submit" class="btn btn-primary">Filter</button>
+                        {% if query or from_date or to_date or cp_id %}
+                        <a href="?status={{ active_status }}" class="btn btn-outline-secondary" title="Clear filters">
+                            <i class="fa fa-times"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Table -->
+        <div class="table-responsive">
+            <table id="cpOrdersTable" class="table table-hover mb-0 text-nowrap">
+                <thead>
+                    <tr>
+                        <th class="ps-2 py-3">Order Info</th>
+                        <th class="py-3">Customer</th>
+                        <th class="py-3">Collection Point</th>
+                        <th class="py-3">Product</th>
+                        <th class="py-3 text-center">Payment</th>
+                        <th class="py-3">Progress</th>
+                        <th class="py-3 text-end">Total</th>
+                        <th class="py-3 text-end">Paid</th>
+                        <th class="py-3 text-end">Balance Due</th>
+                        <th class="py-3 pe-2 text-center">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr onclick="window.location='{% url 'store_order_detail' order.order_id %}';">
+                        <td class="ps-2">
+                            <div class="fw-bold text-primary" style="font-size:13px;">#{{ order.order_id }}</div>
+                            <div class="text-muted" style="font-size:11px;">CP order</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark" style="font-size:13px;">{{ order.customer.customer_name }}</div>
+                            <div class="text-muted" style="font-size:11px;">{{ order.customer.phone }}</div>
+                        </td>
+                        <td>
+                            {% if order.collection_point %}
+                            <div style="font-size:13px; font-weight:600; color:#374151;">
+                                {{ order.collection_point.collection_point_name }}
+                            </div>
+                            <div class="text-muted" style="font-size:11px;">
+                                {{ order.collection_point.location }}
+                            </div>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="font-size:13px; font-weight:600; color:#374151;">{{ order.product_type }}</div>
+                            <div class="text-muted" style="font-size:11px;">
+                                {{ order.product_brand|default:"" }}
+                                {% if order.product_model %}&bull; {{ order.product_model }}{% endif %}
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge px-2 py-1 rounded" style="font-size:10px; font-weight:700;
+                                {% if order.payment_status == 'Paid' %}background:#f0fdf4; color:#16a34a;
+                                {% elif order.payment_status == 'Advance' %}background:#eff6ff; color:#2563eb;
+                                {% else %}background:#fef2f2; color:#dc2626;{% endif %}">
+                                {% if order.payment_status == 'Paid' %}FULLY PAID
+                                {% elif order.payment_status == 'Advance' %}PARTIAL
+                                {% else %}UNPAID{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center" style="font-size:12px; font-weight:600;">
+                                <span class="status-dot
+                                    {% if order.order_status == 'Delivered' %}bg-success
+                                    {% elif order.order_status == 'Cancelled' %}bg-danger
+                                    {% elif order.order_status == 'Pending' %}bg-warning
+                                    {% elif order.order_status == 'Shipped' %}bg-info
+                                    {% else %}bg-primary{% endif %}">
+                                </span>
+                                {{ order.order_status }}
+                            </div>
+                        </td>
+                        <td class="text-end fw-bold text-dark" style="font-size:13px;">
+                            ₹{{ order.total_amount|floatformat:2 }}
+                        </td>
+                        <td class="text-end text-success" style="font-size:13px; font-weight:600;">
+                            ₹{{ order.amount_paid|floatformat:2 }}
+                        </td>
+                        <td class="text-end fw-bold {% if order.balance_due > 0 %}text-danger{% else %}text-muted opacity-50{% endif %}" style="font-size:13px;">
+                            ₹{{ order.balance_due|floatformat:2 }}
+                        </td>
+                        <td class="pe-2 text-center text-muted" style="font-size:11px;">
+                            {{ order.created_at|date:"d M Y" }}<br>
+                            <span style="font-size:10px;">{{ order.created_at|date:"h:i A" }}</span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-5 text-muted">
+                            <i class="fa fa-inbox fa-2x d-block mb-2 opacity-25"></i>
+                            No collection point orders found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if orders.has_other_pages %}
+        <nav class="mt-3">
+            <ul class="pagination pagination-sm justify-content-end mb-0">
+                {% if orders.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?status={{ active_status }}&q={{ query }}&from_date={{ from_date }}&to_date={{ to_date }}&cp={{ cp_id }}&page={{ orders.previous_page_number }}">
+                        <i class="fa fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                {% for num in orders.paginator.page_range %}
+                <li class="page-item {% if orders.number == num %}active{% endif %}">
+                    <a class="page-link" href="?status={{ active_status }}&q={{ query }}&from_date={{ from_date }}&to_date={{ to_date }}&cp={{ cp_id }}&page={{ num }}">{{ num }}</a>
+                </li>
+                {% endfor %}
+                {% if orders.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?status={{ active_status }}&q={{ query }}&from_date={{ from_date }}&to_date={{ to_date }}&cp={{ cp_id }}&page={{ orders.next_page_number }}">
+                        <i class="fa fa-chevron-next"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}

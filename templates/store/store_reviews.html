@@ -1,0 +1,397 @@
+{% extends 'store/store_navbar.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="d-flex align-items-center mb-3">
+    <div>
+        <ul class="breadcrumb">
+            <li class="breadcrumb-item"><a href="#">SALES</a></li>
+            <li class="breadcrumb-item active">REVIEWS</li>
+        </ul>
+        <h1 class="page-header mb-0">Customer Reviews</h1>
+    </div>
+</div>
+
+<!-- ── KPI STATS ROW ──────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center py-3">
+                <div class="fs-3 fw-bold text-primary">{{ total_reviews }}</div>
+                <div class="small text-muted mt-1">Total Reviews</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center py-3">
+                <div class="fs-3 fw-bold text-warning">
+                    {{ avg_rating }} <i class="fa fa-star fs-5"></i>
+                </div>
+                <div class="small text-muted mt-1">Average Rating</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center py-3">
+                <div class="fs-3 fw-bold text-success">{{ five_star }}</div>
+                <div class="small text-muted mt-1">5-Star Reviews</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center py-3">
+                <div class="fs-3 fw-bold text-danger">{{ hidden_count }}</div>
+                <div class="small text-muted mt-1">Hidden Reviews</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── STAR DISTRIBUTION BAR ─────────────────────────────────────────────── -->
+<div class="card mb-4 border-0 shadow-sm">
+    <div class="card-body py-3">
+        <div class="row align-items-center g-3">
+
+            <!-- 5 Stars -->
+            <div class="col-12 col-md">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-warning small fw-bold" style="width:14px;">5</span>
+                    <i class="fa fa-star text-warning small"></i>
+                    <div class="progress flex-grow-1" style="height:8px;border-radius:4px;">
+                        <div class="progress-bar bg-warning" role="progressbar"
+                             style="width:{% if total_reviews %}{% widthratio star5 total_reviews 100 %}{% else %}0{% endif %}%;border-radius:4px;">
+                        </div>
+                    </div>
+                    <span class="small text-muted fw-semibold" style="width:26px;text-align:right;">{{ star5 }}</span>
+                </div>
+            </div>
+
+            <!-- 4 Stars -->
+            <div class="col-12 col-md">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-warning small fw-bold" style="width:14px;">4</span>
+                    <i class="fa fa-star text-warning small"></i>
+                    <div class="progress flex-grow-1" style="height:8px;border-radius:4px;">
+                        <div class="progress-bar bg-warning" role="progressbar"
+                             style="width:{% if total_reviews %}{% widthratio star4 total_reviews 100 %}{% else %}0{% endif %}%;border-radius:4px;">
+                        </div>
+                    </div>
+                    <span class="small text-muted fw-semibold" style="width:26px;text-align:right;">{{ star4 }}</span>
+                </div>
+            </div>
+
+            <!-- 3 Stars -->
+            <div class="col-12 col-md">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-warning small fw-bold" style="width:14px;">3</span>
+                    <i class="fa fa-star text-warning small"></i>
+                    <div class="progress flex-grow-1" style="height:8px;border-radius:4px;">
+                        <div class="progress-bar bg-warning" role="progressbar"
+                             style="width:{% if total_reviews %}{% widthratio star3 total_reviews 100 %}{% else %}0{% endif %}%;border-radius:4px;">
+                        </div>
+                    </div>
+                    <span class="small text-muted fw-semibold" style="width:26px;text-align:right;">{{ star3 }}</span>
+                </div>
+            </div>
+
+            <!-- 2 Stars -->
+            <div class="col-12 col-md">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-warning small fw-bold" style="width:14px;">2</span>
+                    <i class="fa fa-star text-warning small"></i>
+                    <div class="progress flex-grow-1" style="height:8px;border-radius:4px;">
+                        <div class="progress-bar bg-warning" role="progressbar"
+                             style="width:{% if total_reviews %}{% widthratio star2 total_reviews 100 %}{% else %}0{% endif %}%;border-radius:4px;">
+                        </div>
+                    </div>
+                    <span class="small text-muted fw-semibold" style="width:26px;text-align:right;">{{ star2 }}</span>
+                </div>
+            </div>
+
+            <!-- 1 Star -->
+            <div class="col-12 col-md">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-warning small fw-bold" style="width:14px;">1</span>
+                    <i class="fa fa-star text-warning small"></i>
+                    <div class="progress flex-grow-1" style="height:8px;border-radius:4px;">
+                        <div class="progress-bar bg-warning" role="progressbar"
+                             style="width:{% if total_reviews %}{% widthratio star1 total_reviews 100 %}{% else %}0{% endif %}%;border-radius:4px;">
+                        </div>
+                    </div>
+                    <span class="small text-muted fw-semibold" style="width:26px;text-align:right;">{{ star1 }}</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ── MAIN CARD ──────────────────────────────────────────────────────────── -->
+<div class="card border-0 shadow-sm">
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs nav-tabs-v2 px-4">
+        <li class="nav-item me-3">
+            <a href="?tab=active{% if search %}&search={{ search }}{% endif %}{% if rating_filter %}&rating={{ rating_filter }}{% endif %}"
+               class="nav-link px-2 {% if tab == 'active' %}active{% endif %}">
+                Published
+                <span class="badge bg-success ms-1">{{ published_count }}</span>
+            </a>
+        </li>
+        <li class="nav-item me-3">
+            <a href="?tab=hidden{% if search %}&search={{ search }}{% endif %}{% if rating_filter %}&rating={{ rating_filter }}{% endif %}"
+               class="nav-link px-2 {% if tab == 'hidden' %}active{% endif %}">
+                Hidden
+                {% if hidden_count %}
+                <span class="badge bg-danger ms-1">{{ hidden_count }}</span>
+                {% endif %}
+            </a>
+        </li>
+    </ul>
+
+    <div class="p-4">
+
+        <!-- Search & filter row -->
+        <div class="d-md-flex gap-2 mb-4">
+            <div class="flex-fill mb-2 mb-md-0">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0">
+                        <i class="fa fa-search text-muted"></i>
+                    </span>
+                    <input type="text" id="searchInput"
+                           class="form-control border-start-0 ps-0"
+                           placeholder="Search by customer, order ID, product or keyword..."
+                           value="{{ search }}">
+                </div>
+            </div>
+            <div class="dropdown mb-2 mb-md-0">
+                <button class="btn btn-default dropdown-toggle" type="button"
+                        data-bs-toggle="dropdown">
+                    {% if rating_filter == '5' %}⭐⭐⭐⭐⭐ 5 Stars
+                    {% elif rating_filter == '4' %}⭐⭐⭐⭐ 4 Stars
+                    {% elif rating_filter == '3' %}⭐⭐⭐ 3 Stars
+                    {% elif rating_filter == '2' %}⭐⭐ 2 Stars
+                    {% elif rating_filter == '1' %}⭐ 1 Star
+                    {% elif rating_filter == '3below' %}3 Stars &amp; Below
+                    {% else %}<i class="fa fa-filter me-1"></i>All Ratings{% endif %}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a class="dropdown-item" href="?tab={{ tab }}{% if search %}&search={{ search }}{% endif %}">
+                            All Ratings
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item" href="?tab={{ tab }}&rating=5{% if search %}&search={{ search }}{% endif %}">
+                            ⭐⭐⭐⭐⭐ 5 Stars
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="?tab={{ tab }}&rating=4{% if search %}&search={{ search }}{% endif %}">
+                            ⭐⭐⭐⭐ 4 Stars
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="?tab={{ tab }}&rating=3{% if search %}&search={{ search }}{% endif %}">
+                            ⭐⭐⭐ 3 Stars
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="?tab={{ tab }}&rating=3below{% if search %}&search={{ search }}{% endif %}">
+                            3 Stars &amp; Below
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="text-muted small fw-semibold text-uppercase">
+                        <th class="border-top-0 pt-0 pb-3" style="width:18%;">Customer</th>
+                        <th class="border-top-0 pt-0 pb-3" style="width:20%;">Service / Product</th>
+                        <th class="border-top-0 pt-0 pb-3" style="width:10%;">Order ID</th>
+                        <th class="border-top-0 pt-0 pb-3" style="width:14%;">Rating</th>
+                        <th class="border-top-0 pt-0 pb-3">Review</th>
+                        <th class="border-top-0 pt-0 pb-3 text-end" style="width:10%;">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for review in reviews %}
+                    <tr style="cursor:pointer;"
+                        onclick="window.location='{% url 'store_review_detail' review.id %}'">
+
+                        <!-- Customer -->
+                        <td class="py-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold
+                                            d-flex align-items-center justify-content-center flex-shrink-0"
+                                     style="width:34px;height:34px;font-size:11px;">
+                                    {{ review.customer.customer_name|slice:":2"|upper }}
+                                </div>
+                                <div>
+                                    <div class="fw-semibold text-truncate" style="max-width:120px;">
+                                        {{ review.customer.customer_name }}
+                                    </div>
+                                    <div class="text-muted small">{{ review.customer.phone }}</div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Service / Product -->
+                        <td class="py-3">
+                            {% if review.order_item and review.order_item.service %}
+                                <div class="fw-semibold text-truncate" style="max-width:150px;">
+                                    {{ review.order_item.service.get_service_name_display }}
+                                </div>
+                                <div class="text-muted small">
+                                    {{ review.order_item.service.category.category_name }}
+                                </div>
+                            {% elif review.order %}
+                                <div class="fw-semibold text-truncate" style="max-width:150px;">
+                                    {{ review.order.product_type }}
+                                </div>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Order ID -->
+                        <td class="py-3">
+                            <span class="fw-bold text-primary">
+                                #{{ review.order.order_id|default:"—" }}
+                            </span>
+                        </td>
+
+                        <!-- Rating -->
+                        <td class="py-3">
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="text-warning">
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= review.rating %}
+                                            <i class="fa fa-star" style="font-size:12px;"></i>
+                                        {% else %}
+                                            <i class="far fa-star" style="font-size:12px;"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                </span>
+                                <span class="text-muted small fw-semibold">{{ review.rating }}</span>
+                            </div>
+                        </td>
+
+                        <!-- Review text -->
+                        <td class="py-3">
+                            {% if review.review_text %}
+                                <span class="text-muted small text-truncate d-block"
+                                      style="max-width:280px;"
+                                      title="{{ review.review_text }}">
+                                    {{ review.review_text }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted small fst-italic">No text review</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Date -->
+                        <td class="py-3 text-end text-muted small" style="white-space:nowrap;">
+                            {{ review.created_at|date:"d M Y" }}
+                        </td>
+
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="fa fa-star fa-2x mb-3 d-block opacity-25"></i>
+                            {% if search %}
+                                No reviews found matching "<strong>{{ search }}</strong>".
+                            {% else %}
+                                No {{ tab }} reviews yet.
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="d-md-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+            <div class="text-muted small mb-2 mb-md-0">
+                Showing <strong>{{ page_obj.start_index }}–{{ page_obj.end_index }}</strong>
+                of <strong>{{ page_obj.paginator.count }}</strong> reviews
+            </div>
+            <ul class="pagination pagination-sm mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?tab={{ tab }}&page={{ page_obj.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if rating_filter %}&rating={{ rating_filter }}{% endif %}">
+                        <i class="fa fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link"><i class="fa fa-chevron-left"></i></a>
+                </li>
+                {% endif %}
+
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active"><a class="page-link">{{ num }}</a></li>
+                    {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?tab={{ tab }}&page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if rating_filter %}&rating={{ rating_filter }}{% endif %}">
+                            {{ num }}
+                        </a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?tab={{ tab }}&page={{ page_obj.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if rating_filter %}&rating={{ rating_filter }}{% endif %}">
+                        <i class="fa fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link"><i class="fa fa-chevron-right"></i></a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<script>
+    var navLink = document.getElementById('nav-reviews');
+    if (navLink) navLink.classList.add('active');
+
+    // Live search with debounce
+    let searchTimer;
+    document.getElementById('searchInput').addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        const val = this.value.trim();
+        searchTimer = setTimeout(() => {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', '{{ tab }}');
+            if (val) url.searchParams.set('search', val);
+            else url.searchParams.delete('search');
+            url.searchParams.delete('page');
+            window.location.href = url.toString();
+        }, 500);
+    });
+</script>
+
+{% endblock %}

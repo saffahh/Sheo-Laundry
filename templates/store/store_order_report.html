@@ -199,7 +199,7 @@
                         <option value="">All Progress</option>
                         <option value="Pending"    {% if order_status == 'Pending' %}selected{% endif %}>Pending</option>
                         <option value="Processing" {% if order_status == 'Processing' %}selected{% endif %}>Processing</option>
-                        <option value="Ready"      {% if order_status == 'Ready' %}selected{% endif %}>Ready</option>
+                        <option value="Shipped"      {% if order_status == 'Shipped' %}selected{% endif %}>Shipped</option>
                         <option value="Delivered"  {% if order_status == 'Delivered' %}selected{% endif %}>Delivered</option>
                         <option value="Cancelled"  {% if order_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
                     </select>
@@ -323,7 +323,7 @@
                                 {% if order.order_status == 'Delivered' %}bg-success
                                 {% elif order.order_status == 'Cancelled' %}bg-danger
                                 {% elif order.order_status == 'Pending' %}bg-warning
-                                {% elif order.order_status == 'Ready' %}bg-info
+                                {% elif order.order_status == 'Shipped' %}bg-info
                                 {% else %}bg-primary{% endif %}">
                             </span>
                             {{ order.order_status }}

@@ -362,7 +362,7 @@
                             <span>MP4</span><span>MOV</span><span>AVI</span>
                         </div>
                         <div class="upload-zone-hint mt-2" style="color:#94a3b8;">
-                            Max: 10 MB per photo &bull; 100 MB per video
+                           Max: 10 MB per photo &bull; 25 MB per video
                         </div>
                     </div>
                     <div id="hidden-file-inputs"></div>
@@ -629,7 +629,7 @@ function handleFiles(files) {
         if (isImage && pc >= MAX_PHOTOS) { alert(`Max ${MAX_PHOTOS} photos.`); return; }
         if (isVideo && vc >= MAX_VIDEOS)  { alert(`Max ${MAX_VIDEOS} videos.`); return; }
         if (isImage && file.size > 10*1024*1024)  { alert(`"${file.name}" > 10MB.`); return; }
-        if (isVideo && file.size > 100*1024*1024) { alert(`"${file.name}" > 100MB.`); return; }
+        if (isVideo && file.size > 25 * 1024 * 1024) { alert(`"${file.name}" exceeds the 25 MB limit.`); return; }
         const id=Date.now()+Math.random(), url=URL.createObjectURL(file), type=isImage?'photo':'video';
         const dt=new DataTransfer(); dt.items.add(file);
         const input=document.createElement('input');

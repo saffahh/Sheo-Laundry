@@ -1,0 +1,287 @@
+{% extends 'admin/admin_navbar.html' %}
+{% load static %}
+{% block content %}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/2.3.7/css/dataTables.dataTables.css" rel="stylesheet">
+<link href="https://cdn.datatables.net/buttons/3.2.6/css/buttons.dataTables.css" rel="stylesheet">
+
+<!-- Breadcrumb -->
+<ul class="breadcrumb mb-3">
+    <li class="breadcrumb-item">Reports</li>
+    <li class="breadcrumb-item active">Customer Due Report</li>
+</ul>
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h2 class="mb-1">Customer Due Report</h2>
+        <p class="text-body-tertiary">View customers with outstanding dues across all stores.</p>
+    </div>
+    <div id="exportButtons"></div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Total Customers</div>
+                <h3 class="text-primary fw-bold mb-0">{{ kpis.total_customers }}</h3>
+                <i class="bi bi-people display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#0a58ca; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Customers with Dues</div>
+                <h3 class="text-warning fw-bold mb-0">{{ kpis.customers_with_dues }}</h3>
+                <i class="bi bi-person-exclamation display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#cc9a06; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Total Due Amount</div>
+                <h3 class="text-danger fw-bold mb-0">₹{{ kpis.total_due_amount|floatformat:0 }}</h3>
+                <i class="bi bi-cash display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#dc3545; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card shadow-sm h-100 border-0">
+            <div class="card-body position-relative overflow-hidden">
+                <div class="fw-semibold text-body-secondary small mb-1">Pending Orders</div>
+                <h3 class="fw-bold mb-0" style="color:#0dcaf0;">{{ kpis.pending_orders }}</h3>
+                <i class="bi bi-hourglass-split display-4 position-absolute top-50 end-0 translate-middle-y me-3"
+                   style="color:#087990; opacity:0.3;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<form method="get" class="row g-3 mb-4 align-items-end">
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">Quick Filter</label>
+        <select name="day_filter" class="form-select form-select-sm">
+            <option value="">-- All Time --</option>
+            <option value="today"        {% if day_filter == "today" %}selected{% endif %}>Today</option>
+            <option value="yesterday"    {% if day_filter == "yesterday" %}selected{% endif %}>Yesterday</option>
+            <option value="last_7_days"  {% if day_filter == "last_7_days" %}selected{% endif %}>Last 7 Days</option>
+            <option value="last_30_days" {% if day_filter == "last_30_days" %}selected{% endif %}>Last 30 Days</option>
+        </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">From Date</label>
+        <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">To Date</label>
+        <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">Store</label>
+        <select name="store" class="form-select form-select-sm">
+            <option value="">All Stores</option>
+            {% for s in stores %}
+            <option value="{{ s.id }}" {% if store_filter == s.id|stringformat:"s" %}selected{% endif %}>
+                {{ s.store_name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label fw-semibold small mb-1">Search</label>
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white border-end-0">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="text" name="search" class="form-control border-start-0 ps-0"
+                   placeholder="Name or phone…" value="{{ search }}">
+        </div>
+    </div>
+
+    <div class="col-auto d-flex gap-2 align-items-end">
+        <button class="btn btn-sm btn-primary px-4">
+            <i class="bi bi-funnel me-1"></i>Apply
+        </button>
+        {% if day_filter or start_date or end_date or store_filter or search %}
+        <a href="{% url 'admin_customer_due_report' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Clear
+        </a>
+        {% endif %}
+    </div>
+</form>
+
+<!-- Table -->
+<div class="mx-n4 px-4 mx-lg-n6 px-lg-6 bg-body-emphasis border-top border-bottom border-translucent">
+    <div class="table-responsive">
+        <table id="dueTable" class="table fs-9 mb-0">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Store</th>
+                    <th>Due Orders</th>
+                    <!-- <th>Payment Status</th> -->
+                    <th>Total Due</th>
+                </tr>
+            </thead>
+            <tbody class="bg-white">
+                {% for item in page_obj %}
+                <tr>
+                    <td><div class="fw-semibold">{{ item.customer_name }}</div></td>
+                    <td class="text-nowrap">{{ item.phone }}</td>
+                    <td>{{ item.email|default:"—" }}</td>
+                    <td class="text-nowrap">{{ item.store__store_name|default:"—" }}</td>
+                    <td>
+                        <span class="badge bg-warning-subtle text-warning border border-warning" style="font-size:10px;">
+                            {{ item.due_order_count }} order{{ item.due_order_count|pluralize }}
+                        </span>
+                    </td>
+                    <!-- <td>
+                        {% if item.has_advance and item.has_pending %}
+                            <span class="badge bg-primary me-1" style="font-size:10px;">Advance</span>
+                            <span class="badge bg-danger" style="font-size:10px;">Pending</span>
+                        {% elif item.has_advance %}
+                            <span class="badge bg-primary" style="font-size:10px;">Advance</span>
+                        {% else %}
+                            <span class="badge bg-danger" style="font-size:10px;">Pending</span>
+                        {% endif %}
+                    </td> -->
+                    <td class="fw-bold text-danger">₹{{ item.total_due|floatformat:2 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No customers with outstanding dues found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<nav class="mt-4">
+    <ul class="pagination pagination-sm justify-content-center flex-wrap">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&day_filter={{ day_filter }}&start_date={{ start_date }}&end_date={{ end_date }}&store={{ store_filter }}&search={{ search }}">Previous</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+            {% else %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ num }}&day_filter={{ day_filter }}&start_date={{ start_date }}&end_date={{ end_date }}&store={{ store_filter }}&search={{ search }}">{{ num }}</a>
+            </li>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&day_filter={{ day_filter }}&start_date={{ start_date }}&end_date={{ end_date }}&store={{ store_filter }}&search={{ search }}">Next</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Next</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/dataTables.buttons.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.html5.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/3.2.6/js/buttons.print.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+<style>
+#exportButtons { display: flex; gap: 8px; }
+#exportButtons .dt-button {
+    background: transparent; color: #0d6efd !important;
+    border: 1.5px solid #0d6efd; border-radius: 6px;
+    padding: 6px 16px; font-size: 0.85rem; font-weight: 500;
+    transition: all 0.2s ease-in-out;
+}
+#exportButtons .dt-button:hover { background-color: #0d6efd; color: #fff !important; }
+</style>
+
+<script>
+$(document).ready(function () {
+    var filters = {
+        dayFilter:  "{{ day_filter|default:'' }}",
+        startDate:  "{{ start_date|default:'' }}",
+        endDate:    "{{ end_date|default:'' }}",
+        store:      "{{ store_name|default:'' }}",
+        search:     "{{ search|default:'' }}",
+    };
+
+    var dayLabels = {
+        'today': 'Today', 'yesterday': 'Yesterday',
+        'last_7_days': 'Last 7 Days', 'last_30_days': 'Last 30 Days'
+    };
+
+    var parts = [];
+    if (filters.search)      parts.push('Search: ' + filters.search);
+    if (filters.dayFilter && dayLabels[filters.dayFilter])
+                             parts.push('Period: ' + dayLabels[filters.dayFilter]);
+    if (filters.startDate && filters.endDate)
+                             parts.push('Date: ' + filters.startDate + ' to ' + filters.endDate);
+    else if (filters.startDate) parts.push('From: ' + filters.startDate);
+    else if (filters.endDate)   parts.push('To: ' + filters.endDate);
+    if (filters.store)       parts.push('Store: ' + filters.store);
+
+    var filterSummary = parts.length ? parts.join(' | ') : 'All Records';
+    var docTitle      = 'Customer Due Report — ' + filterSummary;
+    var fileTitle     = docTitle.replace(/[\/\\:*?"<>|]/g, '-').replace(/\s+/g, '_');
+
+    var table = $('#dueTable').DataTable({
+        searching: false, paging: false, lengthChange: false,
+        info: false, ordering: false, autoWidth: false, dom: 't'
+    });
+
+    new $.fn.dataTable.Buttons(table, {
+        buttons: [
+            { extend: 'csv',   title: fileTitle, filename: fileTitle, text: '<span class="fw-bold">CSV</span>',   titleAttr: 'Export CSV' },
+            { extend: 'excel', title: docTitle,  filename: fileTitle, text: '<span class="fw-bold">EXCEL</span>', titleAttr: 'Export Excel' },
+            {
+                extend: 'pdf', title: docTitle, filename: fileTitle,
+                text: '<span class="fw-bold">PDF</span>', titleAttr: 'Export PDF',
+                orientation: 'landscape', pageSize: 'A4',
+                customize: function(doc) {
+                    doc.styles.title = { fontSize: 13, bold: true, alignment: 'center', margin: [0,0,0,8] };
+                }
+            },
+            { extend: 'print', title: docTitle, text: '<span class="fw-bold">PRINT</span>', titleAttr: 'Print' }
+        ]
+    });
+
+    table.buttons().container().appendTo('#exportButtons');
+});
+</script>
+
+<script>
+  var navLink = document.getElementById('nav14');
+  if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

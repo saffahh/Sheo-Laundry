@@ -822,3 +822,208 @@ def sc_profile(request):
         return redirect('sc_profile')
 
     return render(request, 'servicecentre/sc_profile.html', {'sc': sc})
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Add these views to your service centre views file (e.g. sc_views.py)
+# ─────────────────────────────────────────────────────────────────────────────
+
+from django.core.paginator import Paginator
+from django.db.models import Avg, Q
+from django.shortcuts import get_object_or_404, render
+
+from app.models import ServiceCentre_db, ServiceOrder_db, ServiceOrderReview_db, Store_db
+
+
+# ─────────────────────────────────────────────
+# LIST  — /sc/reviews/
+# ─────────────────────────────────────────────
+@sc_login_required   # replace with your actual SC login decorator
+def sc_reviews(request):
+    sc_id = request.session.get('sc_id')   # adjust to your session key
+    sc    = ServiceCentre_db.objects.get(id=sc_id)
+
+    tab           = request.GET.get('tab', 'active')
+    search        = request.GET.get('search', '').strip()
+    rating_filter = request.GET.get('rating', '').strip()
+    store_filter  = request.GET.get('store', '').strip()
+
+    # All stores under this service centre
+    stores = Store_db.objects.filter(service_centre=sc)
+
+    # Base: reviews for all orders in all stores under this SC
+    base_qs = ServiceOrderReview_db.objects.filter(
+        order__store__service_centre=sc
+    ).select_related('customer', 'order', 'order__store', 'order_item__service',
+                     'order_item__service__category')
+
+    # ── Tab filter ────────────────────────────────────────────────────────
+    if tab == 'hidden':
+        qs = base_qs.filter(status='hidden')
+    elif tab == 'pending':
+        qs = base_qs.filter(status='pending')
+    else:
+        tab = 'active'
+        qs  = base_qs.filter(status='active')
+
+    # ── Store filter ──────────────────────────────────────────────────────
+    if store_filter and store_filter.isdigit():
+        qs = qs.filter(order__store_id=int(store_filter))
+
+    # ── Search ────────────────────────────────────────────────────────────
+    if search:
+        qs = qs.filter(
+            Q(customer__customer_name__icontains=search) |
+            Q(order__order_id__icontains=search)         |
+            Q(order__product_type__icontains=search)     |
+            Q(order__store__store_name__icontains=search)|
+            Q(review_text__icontains=search)
+        )
+
+    # ── Rating filter ─────────────────────────────────────────────────────
+    if rating_filter == '3below':
+        qs = qs.filter(rating__lte=3)
+    elif rating_filter and rating_filter.isdigit():
+        qs = qs.filter(rating=int(rating_filter))
+
+    qs = qs.order_by('-created_at')
+
+    # ── KPI stats (from ALL sc reviews, not filtered) ─────────────────────
+    total_reviews   = base_qs.count()
+    avg_rating      = base_qs.aggregate(a=Avg('rating'))['a'] or 0
+    avg_rating      = round(avg_rating, 1)
+    five_star       = base_qs.filter(rating=5).count()
+    hidden_count    = base_qs.filter(status='hidden').count()
+    pending_count   = base_qs.filter(status='pending').count()
+    published_count = base_qs.filter(status='active').count()
+
+    # ── Star counts ───────────────────────────────────────────────────────
+    star5 = base_qs.filter(rating=5).count()
+    star4 = base_qs.filter(rating=4).count()
+    star3 = base_qs.filter(rating=3).count()
+    star2 = base_qs.filter(rating=2).count()
+    star1 = base_qs.filter(rating=1).count()
+
+    # ── Pagination ────────────────────────────────────────────────────────
+    paginator = Paginator(qs, 15)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
+    return render(request, 'servicecentre/sc_reviews.html', {
+        'reviews':         page_obj,
+        'page_obj':        page_obj,
+        'tab':             tab,
+        'search':          search,
+        'rating_filter':   rating_filter,
+        'store_filter':    store_filter,
+        'stores':          stores,
+        # KPIs
+        'total_reviews':   total_reviews,
+        'avg_rating':      avg_rating,
+        'five_star':       five_star,
+        'hidden_count':    hidden_count,
+        'pending_count':   pending_count,
+        'published_count': published_count,
+        # Star counts
+        'star5': star5, 'star4': star4, 'star3': star3,
+        'star2': star2, 'star1': star1,
+    })
+
+
+# ─────────────────────────────────────────────
+# DETAIL  — /sc/reviews/<id>/
+# ─────────────────────────────────────────────
+@sc_login_required
+def sc_review_detail(request, review_id):
+    sc_id = request.session.get('sc_id')
+    sc    = ServiceCentre_db.objects.get(id=sc_id)
+
+    review = get_object_or_404(
+        ServiceOrderReview_db.objects.select_related(
+            'customer', 'order', 'order__store',
+            'order_item__service', 'order_item__service__category'
+        ),
+        id=review_id,
+        order__store__service_centre=sc   # security: only reviews for this SC
+    )
+
+    other_reviews = ServiceOrderReview_db.objects.filter(
+        customer=review.customer,
+        order__store__service_centre=sc,
+    ).exclude(id=review.id).select_related(
+        'order', 'order__store', 'order_item__service'
+    ).order_by('-created_at')
+
+    all_orders = ServiceOrder_db.objects.filter(
+        customer=review.customer,
+        store__service_centre=sc,
+    ).order_by('-created_at')
+
+    return render(request, 'servicecentre/sc_review_detail.html', {
+        'review':        review,
+        'other_reviews': other_reviews,
+        'all_orders':    all_orders,
+    })
+
+def sc_service_report(request):
+    from app.models import ServiceOrderItem_db, Store_db, ServiceCentre_db
+    from django.db.models import Sum, Count, Avg, Q
+    from decimal import Decimal
+
+    # ── Get current service centre from session (same pattern as other SC views)
+    sc_id = request.session.get('sc_id')
+    if not sc_id:
+        return redirect('sc_login')
+    sc = get_object_or_404(ServiceCentre_db, id=sc_id)
+
+    # ── GET params ────────────────────────────────────────────────────────
+    search    = request.GET.get('search',    '').strip()
+    date_from = request.GET.get('date_from', '').strip()
+    date_to   = request.GET.get('date_to',   '').strip()
+
+    # ── Base queryset: items for all stores under this service centre ─────
+    items_qs = ServiceOrderItem_db.objects.filter(
+        order__store__service_centre=sc,
+        service__isnull=False,
+    )
+
+    # ── Filters ───────────────────────────────────────────────────────────
+    if date_from:
+        items_qs = items_qs.filter(order__created_at__date__gte=date_from)
+    if date_to:
+        items_qs = items_qs.filter(order__created_at__date__lte=date_to)
+    if search:
+        items_qs = items_qs.filter(
+            Q(service__service_name__icontains=search) |
+            Q(service__category__category_name__icontains=search)
+        )
+
+    # ── Aggregate by service ──────────────────────────────────────────────
+    items = list(
+        items_qs
+        .values(
+            'service__id',
+            'service__service_name',
+            'service__category__category_name',
+        )
+        .annotate(
+            total_orders  = Count('order', distinct=True),
+            total_qty     = Count('id'),
+            total_revenue = Sum('price'),
+            avg_price     = Avg('price'),
+        )
+        .order_by('-total_revenue')
+    )
+
+    # ── KPIs ──────────────────────────────────────────────────────────────
+    total_revenue  = sum(i['total_revenue'] or Decimal('0') for i in items)
+    total_orders   = sum(i['total_orders']                  for i in items)
+    total_services = len(items)
+
+    return render(request, 'servicecentre/sc_service_report.html', {
+        'items':          items,
+        'total_revenue':  total_revenue,
+        'total_orders':   total_orders,
+        'total_services': total_services,
+        'date_from':      date_from,
+        'date_to':        date_to,
+        'search':         search,
+    })

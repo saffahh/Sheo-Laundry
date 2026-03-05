@@ -1,0 +1,100 @@
+{% extends 'base_public.html' %}
+{% block title %}Shipping Policy{% endblock %}
+{% block foot_shipping %}class="active"{% endblock %}
+
+{% block extra_styles %}
+.highlight-card { background: linear-gradient(135deg, rgba(14,165,233,0.05) 0%, #fff 100%); border: 1px solid rgba(14,165,233,0.15); border-left: 4px solid var(--primary); border-radius: 0 10px 10px 0; padding: 20px 24px; margin: 16px 0; display: flex; align-items: flex-start; gap: 14px; }
+.highlight-icon { font-size: 28px; color: var(--primary); line-height: 1; flex-shrink: 0; }
+.highlight-text h4 { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 4px; }
+.highlight-text p { font-size: 13px; color: #666; margin: 0; line-height: 1.6; }
+.method-card { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.method-icon { width: 44px; height: 44px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; flex-shrink: 0; }
+.method-info h4 { font-size: 14px; font-weight: 700; color: var(--dark); margin-bottom: 2px; }
+.method-info p { font-size: 13px; color: var(--text-muted); margin: 0; }
+.method-badge { margin-left: auto; background: #fff3cd; border: 1px solid #fde68a; color: #92400e; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; white-space: nowrap; }
+.delay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.delay-card { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.delay-card h4 { font-size: 13px; font-weight: 700; color: var(--dark); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.delay-card p { font-size: 13px; color: #666; line-height: 1.6; margin: 0; }
+.link-card { background: linear-gradient(135deg, rgba(6,182,212,0.07) 0%, #fff 100%); border: 1px solid rgba(6,182,212,0.2); border-radius: 10px; padding: 20px 24px; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.link-card p { font-size: 14px; color: #444; margin: 0; line-height: 1.6; }
+.link-card a { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; font-size: 13px; border: 1px solid var(--accent); padding: 6px 14px; border-radius: 6px; transition: all 0.2s; }
+.link-card a:hover { background: var(--accent); color: #fff; }
+@media (max-width: 768px) { .delay-grid { grid-template-columns: 1fr; } .link-card { flex-direction: column; align-items: flex-start; } }
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <h1>Shipping <span class="accent">Policy</span></h1>
+  <p class="page-hero-sub">Everything you need to know about how we ship your orders and what to expect at every step.</p>
+</section>
+
+<div class="content-wrap">
+  <div class="section">
+    <p>This shipping policy explains how TAYVOR operates its shipping procedures and how we strive to meet your expectations with every order. Please read this shipping policy together with our <a href="{% url 'terms_and_conditions' %}" style="color:var(--primary); font-weight:500;">Terms and Conditions</a> to familiarize yourself with the rest of our general guidelines.</p>
+  </div>
+
+  <div class="section" id="shipping-options">
+    <div class="section-header"><div class="section-num">1</div><h2>Shipping and Delivery Options</h2></div>
+    <p>We offer a variety of shipping options to suit the needs of our customers.</p>
+    <div class="highlight-card">
+      <div class="highlight-icon"><i class="bi bi-gift-fill"></i></div>
+      <div class="highlight-text">
+        <h4>Free Shipping Available</h4>
+        <p>As part of our commitment to an exceptional shopping experience, we are pleased to offer <strong>free shipping on orders over ₹1,000 INR</strong>.</p>
+      </div>
+    </div>
+    <p style="margin-top:20px;"><strong>Shipping Methods</strong></p>
+    <div class="method-card">
+      <div class="method-icon"><i class="bi bi-box-seam-fill"></i></div>
+      <div class="method-info">
+        <h4>Standard Shipping</h4>
+        <p>Reliable delivery to your doorstep</p>
+      </div>
+      <div class="method-badge">5 – 7 Days</div>
+    </div>
+  </div>
+
+  <div class="section" id="delayed-orders">
+    <div class="section-header"><div class="section-num">2</div><h2>Delayed Orders</h2></div>
+    <p>Unexpected delays can occur due to various reasons such as logistic challenges, inclement weather, high demand, or carrier issues. We are committed to handling these situations with transparency and efficiency.</p>
+    <div class="delay-grid">
+      <div class="delay-card">
+        <h4><i class="bi bi-megaphone-fill" style="color:var(--primary);"></i> We Keep You Informed</h4>
+        <p>In the event of a delay, we will promptly notify you with updates on the status of your order and the expected new delivery time so you can plan accordingly.</p>
+      </div>
+      <div class="delay-card">
+        <h4><i class="bi bi-check-circle-fill" style="color:var(--primary);"></i> Your Options</h4>
+        <p>If your order is significantly delayed, you can choose to continue with the order, modify it, or cancel it for a full refund. Our customer service team is always available to assist.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="returns">
+    <div class="section-header"><div class="section-num">3</div><h2>Returns and Exchanges</h2></div>
+    <div class="link-card">
+      <p>If you have any questions about refunds, returns, or exchanges, please review our Return &amp; Refund Policy for full details.</p>
+      <a href="{% url 'return_refund_policy' %}">View Refund Policy <i class="bi bi-arrow-right"></i></a>
+    </div>
+  </div>
+
+  <div class="section" id="contact">
+    <div class="section-header"><div class="section-num">4</div><h2>Contact Information</h2></div>
+    <p>If you have any questions or concerns regarding our shipping policy, we encourage you to contact us using the details below:</p>
+    <div class="contact-card">
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-envelope-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Email</span><span class="contact-item-value"><a href="mailto:tayvor.in@gmail.com">tayvor.in@gmail.com</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-telephone-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Phone</span><span class="contact-item-value"><a href="tel:+918129202292">+91 812 920 2292</a></span></div>
+      </div>
+      <div class="contact-item">
+        <div class="contact-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="contact-item-text"><span class="contact-item-label">Address</span><span class="contact-item-value">Opp. Govt. L.P. School Puthiyangadi, Kozhikode-5, Calicut, India</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

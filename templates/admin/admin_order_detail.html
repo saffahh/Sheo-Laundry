@@ -241,25 +241,7 @@
             </div>
             {% endif %}
 
-            {% if order.pickup_date %}
-            <div class="col-6 col-sm-12">
-              <div class="d-flex align-items-center mb-1">
-                <span class="me-2" data-feather="calendar" style="stroke-width:2.5;"></span>
-                <h6 class="mb-0">Pickup Date</h6>
-              </div>
-              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.pickup_date|date:"d M Y" }}</p>
-            </div>
-            {% endif %}
-
-            {% if order.delivery_date %}
-            <div class="col-6 col-sm-12">
-              <div class="d-flex align-items-center mb-1">
-                <span class="me-2" data-feather="truck" style="stroke-width:2.5;"></span>
-                <h6 class="mb-0">Delivery Date</h6>
-              </div>
-              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.delivery_date|date:"d M Y" }}</p>
-            </div>
-            {% endif %}
+            
 
           </div>
         </div>
@@ -305,7 +287,7 @@
                 {% if log.order_status == 'Delivered' %}badge-phoenix-success
                 {% elif log.order_status == 'Processing' %}badge-phoenix-warning
                 {% elif log.order_status == 'Cancelled' %}badge-phoenix-danger
-                {% elif log.order_status == 'Ready' %}badge-phoenix-info
+                {% elif log.order_status == 'Shipped' %}badge-phoenix-info
                 {% else %}badge-phoenix-secondary{% endif %}">
                 {{ log.order_status }}
               </span>
@@ -393,7 +375,7 @@
                 <span class="badge p-2
                   {% if order.order_status == 'Delivered' %}bg-success
                   {% elif order.order_status == 'Processing' %}bg-warning text-dark
-                  {% elif order.order_status == 'Ready' %}bg-info
+                  {% elif order.order_status == 'Shipped' %}bg-info
                   {% elif order.order_status == 'Cancelled' %}bg-danger
                   {% else %}bg-secondary{% endif %}">
                   {{ order.order_status }}

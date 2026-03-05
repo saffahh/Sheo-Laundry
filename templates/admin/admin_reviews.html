@@ -1,0 +1,350 @@
+{% extends 'admin/admin_navbar.html' %}
+{% block content %}
+{% load static %}
+
+<nav class="mb-3" aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="#!">Home</a></li>
+        <li class="breadcrumb-item active">Reviews</li>
+    </ol>
+</nav>
+
+<div class="mb-9">
+    <div class="row g-3 mb-4 justify-content-between align-items-end">
+        <div class="col-auto">
+            <h2 class="mb-1">Customer Reviews</h2>
+            <h5 class="text-body-tertiary fw-semibold mb-0">Manage and respond to user feedback</h5>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-links mb-3 mb-lg-2 mx-n3">
+        <li class="nav-item">
+            <a class="nav-link {% if status == 'all' %}active{% endif %}" href="?status=all">
+                All <span class="text-body-tertiary fw-semibold">({{ total_count }})</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if status == 'pending' %}active{% endif %}" href="?status=pending">
+                Pending Approval
+                {% if pending_count %}
+                <span class="badge bg-warning text-dark ms-1">{{ pending_count }}</span>
+                {% endif %}
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if status == 'active' %}active{% endif %}" href="?status=active">
+                Published <span class="text-body-tertiary fw-semibold">({{ active_count }})</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if status == 'hidden' %}active{% endif %}" href="?status=hidden">
+                Hidden <span class="text-body-tertiary fw-semibold">({{ hidden_count }})</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if status == 'top' %}active{% endif %}" href="?status=top">
+                Top Reviews <span class="text-body-tertiary fw-semibold">({{ top_count }})</span>
+            </a>
+        </li>
+    </ul>
+
+    <div class="mx-n4 px-4 mx-lg-n6 px-lg-6 bg-body-emphasis border-top border-bottom border-translucent">
+
+        <!-- Search & Filter Bar -->
+        <div class="py-3 border-bottom border-translucent">
+            <form method="get" class="row justify-content-between align-items-center g-3">
+                <input type="hidden" name="status" value="{{ status }}">
+                <div class="col-auto">
+                    <div class="search-box" style="width:300px;">
+                        <div class="position-relative">
+                            <input class="form-control search-input" type="search" name="search"
+                                   value="{{ search }}"
+                                   placeholder="Search by customer, order, product..."
+                                   aria-label="Search">
+                            <span class="fas fa-search search-box-icon"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-auto d-flex align-items-center gap-2">
+                    <select name="rating" class="form-select form-select-sm"
+                            onchange="this.form.submit()" style="width:140px;">
+                        <option value="">All Ratings</option>
+                        {% for r in "54321" %}
+                        <option value="{{ r }}" {% if rating == r %}selected{% endif %}>
+                            {{ r }} Star{% if r != '1' %}s{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-phoenix-primary">
+                        <span class="fas fa-search me-1"></span>Search
+                    </button>
+                    {% if search or rating %}
+                    <a href="?status={{ status }}" class="btn btn-sm btn-phoenix-secondary">
+                        <span class="fas fa-times me-1"></span>Clear
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Table -->
+        <div class="table-responsive scrollbar" style="overflow-x:auto;">
+            <table class="table table-sm fs-9 mb-0" style="min-width:900px;">
+                <thead>
+                    <tr>
+                        <th class="align-middle ps-3" style="width:14%;">CUSTOMER</th>
+                        <th class="align-middle px-3" style="width:10%;">ORDER ID</th>
+                        <th class="align-middle px-3" style="width:14%;">SERVICE</th>
+                        <th class="align-middle px-3" style="width:8%;">DATE</th>
+                        <th class="align-middle px-3" style="width:12%;">RATING</th>
+                        <th class="align-middle px-3" style="width:9%;">STATUS</th>
+                        <th class="align-middle px-3">REVIEW</th>
+                        <th class="align-middle text-end pe-3" style="width:20%;">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody id="reviews-table-body">
+                    {% for review in reviews %}
+                    <tr id="review-row-{{ review.id }}">
+
+                        <!-- Customer -->
+                        <td class="align-middle ps-3" style="white-space:nowrap;">
+                            <h6 class="mb-0 text-body-emphasis fw-bold">{{ review.customer.customer_name }}</h6>
+                            <p class="mb-0 text-body-tertiary fs-10">{{ review.customer.phone }}</p>
+                        </td>
+
+                        <!-- Order ID -->
+                        <td class="align-middle px-3 fw-bold text-primary" style="white-space:nowrap;">
+                            {% if review.order %}
+                                <a href="{% url 'admin_order_detail' review.order.pk %}" class="text-primary">
+                                    #{{ review.order.order_id }}
+                                </a>
+                            {% else %}
+                                <span class="text-body-tertiary">—</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Service / Product -->
+                        <td class="align-middle px-3">
+                            {% if review.order_item and review.order_item.service %}
+                                <p class="mb-0 text-truncate text-body-highlight fw-semibold"
+                                   style="max-width:150px;">
+                                    {{ review.order_item.service.get_service_name_display }}
+                                </p>
+                                <p class="mb-0 text-body-tertiary fs-10">
+                                    {{ review.order_item.service.category.category_name }}
+                                </p>
+                            {% elif review.order %}
+                                <p class="mb-0 text-truncate text-body-highlight"
+                                   style="max-width:150px;">
+                                    {{ review.order.product_type }}
+                                </p>
+                            {% else %}
+                                <span class="text-body-tertiary">—</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Date -->
+                        <td class="align-middle px-3 text-body-tertiary fw-semibold"
+                            style="white-space:nowrap;">
+                            {{ review.created_at|date:"d M Y" }}
+                        </td>
+
+                        <!-- Rating -->
+                        <td class="align-middle px-3" style="white-space:nowrap;">
+                            {% for i in "12345" %}
+                                {% if forloop.counter <= review.rating %}
+                                    <span class="fas fa-star text-warning fs-10"></span>
+                                {% else %}
+                                    <span class="far fa-star text-secondary fs-10"></span>
+                                {% endif %}
+                            {% endfor %}
+                            <span class="ms-1 fs-10 text-body-tertiary">({{ review.rating }})</span>
+                        </td>
+
+                        <!-- Status -->
+                        <td class="align-middle px-3" style="white-space:nowrap;">
+                            {% if review.status == 'active' %}
+                                <span class="badge bg-success"
+                                      id="status-badge-{{ review.id }}">Published</span>
+                            {% elif review.status == 'pending' %}
+                                <span class="badge bg-warning text-dark"
+                                      id="status-badge-{{ review.id }}">Pending</span>
+                            {% else %}
+                                <span class="badge bg-secondary"
+                                      id="status-badge-{{ review.id }}">Hidden</span>
+                            {% endif %}
+                            {% if review.is_verified %}
+                                <span class="badge bg-info ms-1 fs-11">✓</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Review text -->
+                        <td class="align-middle px-3">
+                            {% if review.review_text %}
+                                <p class="mb-0 text-body-highlight text-truncate"
+                                   style="max-width:220px;"
+                                   title="{{ review.review_text }}">
+                                    {{ review.review_text }}
+                                </p>
+                            {% else %}
+                                <span class="text-body-tertiary fst-italic fs-10">No text</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="align-middle text-end pe-3" style="white-space:nowrap;">
+                            <div class="d-inline-flex gap-1" id="actions-{{ review.id }}">
+
+                                {% if review.status != 'active' %}
+                                <button type="button"
+                                    class="btn btn-sm btn-phoenix-success"
+                                    onclick="confirmApprove({{ review.id }}, '{% url 'approve_review' review.id %}')">
+                                    <i class="fas fa-check me-1"></i>Approve
+                                </button>
+                                {% endif %}
+
+                                {% if review.status != 'hidden' %}
+                                <button type="button"
+                                    class="btn btn-sm btn-phoenix-danger"
+                                    onclick="confirmReject({{ review.id }}, '{% url 'reject_review' review.id %}')">
+                                    <i class="fas fa-times me-1"></i>Reject
+                                </button>
+                                {% endif %}
+
+                                <a class="btn btn-sm btn-phoenix-primary"
+                                   href="{% url 'customer_review_view' %}?review_id={{ review.id }}">
+                                    View
+                                </a>
+
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-body-tertiary">
+                            <span class="fas fa-star-half-alt fa-2x mb-3 d-block"></span>
+                            No reviews found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row align-items-center justify-content-between py-2 pe-0 fs-9">
+            <div class="col-auto">
+                <p class="mb-0 text-body-tertiary">
+                    Showing <strong>{{ reviews|length }}</strong>
+                    review{{ reviews|length|pluralize }}
+                    {% if search %} for "<strong>{{ search }}</strong>"{% endif %}
+                </p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Hidden CSRF token -->
+<input type="hidden" id="csrf-token" value="{{ csrf_token }}">
+
+<script>
+  var navLink = document.getElementById('nav52');
+  if (navLink) navLink.classList.add('active');
+
+  const CSRF = document.getElementById('csrf-token').value;
+
+  function postAction(url, successCallback) {
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': CSRF,
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    })
+    .then(res => {
+      if (res.ok) { successCallback(); }
+      else { Swal.fire('Error', 'Something went wrong. Please try again.', 'error'); }
+    })
+    .catch(() => Swal.fire('Error', 'Network error. Please try again.', 'error'));
+  }
+
+  function confirmApprove(reviewId, url) {
+    Swal.fire({
+      title: 'Approve this review?',
+      text: 'It will be published and visible to customers.',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#198754',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Yes, Approve',
+    }).then(result => {
+      if (!result.isConfirmed) return;
+      postAction(url, function () {
+        // Update badge
+        const badge = document.getElementById('status-badge-' + reviewId);
+        if (badge) { badge.className = 'badge bg-success'; badge.textContent = 'Published'; }
+
+        // Update action buttons
+        const actionsDiv = document.getElementById('actions-' + reviewId);
+        if (actionsDiv) {
+          const approveBtn = actionsDiv.querySelector('.btn-phoenix-success');
+          if (approveBtn) approveBtn.remove();
+          if (!actionsDiv.querySelector('.btn-phoenix-danger')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm btn-phoenix-danger';
+            btn.innerHTML = '<i class="fas fa-times me-1"></i>Reject';
+            btn.onclick = () => confirmReject(reviewId, url.replace('approve', 'reject'));
+            actionsDiv.insertBefore(btn, actionsDiv.firstChild);
+          }
+        }
+        Swal.fire({ toast:true, position:'top-end', icon:'success',
+          title:'Review approved and published.',
+          showConfirmButton:false, timer:3000, timerProgressBar:true });
+      });
+    });
+  }
+
+  function confirmReject(reviewId, url) {
+    Swal.fire({
+      title: 'Reject this review?',
+      text: 'It will be hidden from all customer-facing modules.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#dc3545',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Yes, Reject',
+    }).then(result => {
+      if (!result.isConfirmed) return;
+      postAction(url, function () {
+        const badge = document.getElementById('status-badge-' + reviewId);
+        if (badge) { badge.className = 'badge bg-secondary'; badge.textContent = 'Hidden'; }
+
+        const actionsDiv = document.getElementById('actions-' + reviewId);
+        if (actionsDiv) {
+          actionsDiv.querySelector('.btn-phoenix-danger')?.remove();
+          actionsDiv.querySelector('.btn-phoenix-success')?.remove();
+          if (!actionsDiv.querySelector('.btn-phoenix-success')) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm btn-phoenix-success';
+            btn.innerHTML = '<i class="fas fa-check me-1"></i>Approve';
+            btn.onclick = () => confirmApprove(reviewId, url.replace('reject', 'approve'));
+            actionsDiv.insertBefore(btn, actionsDiv.firstChild);
+          }
+        }
+        Swal.fire({ toast:true, position:'top-end', icon:'success',
+          title:'Review rejected and hidden.',
+          showConfirmButton:false, timer:3000, timerProgressBar:true });
+      });
+    });
+  }
+</script>
+
+<script>
+  var navLink = document.getElementById('nav21');
+  if (navLink) navLink.classList.add('active');
+</script>
+
+{% endblock %}

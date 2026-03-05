@@ -146,9 +146,9 @@
             </a>
         </li>
         <li class="nav-item me-3">
-            <a href="?status=Ready{{ params }}"
-               class="nav-link {% if active_status == 'Ready' %}active{% endif %}">
-                Ready
+            <a href="?status=Shipped{{ params }}"
+               class="nav-link {% if active_status == 'Shipped' %}active{% endif %}">
+                Shipped
             </a>
         </li>
         <li class="nav-item me-3">
@@ -324,8 +324,8 @@
                                 <span class="badge-status bg-warning bg-opacity-10 text-warning">Processing</span>
                             {% elif order.order_status == 'Pending' %}
                                 <span class="badge-status bg-secondary bg-opacity-10 text-secondary">Pending</span>
-                            {% elif order.order_status == 'Ready' %}
-                                <span class="badge-status bg-info bg-opacity-10 text-info">Ready</span>
+                            {% elif order.order_status == 'Shipped' %}
+                                <span class="badge-status bg-info bg-opacity-10 text-info">Shipped</span>
                             {% elif order.order_status == 'Cancelled' %}
                                 <span class="badge-status bg-danger bg-opacity-10 text-danger">Cancelled</span>
                             {% endif %}
