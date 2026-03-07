@@ -21,6 +21,7 @@ urlpatterns = [
     path('orders/store/',      views.sc_store_orders,     name='sc_store_orders'),
     path('orders/cp/',         views.sc_cp_orders,        name='sc_cp_orders'),
     path('customers/',         views.sc_customers,        name='sc_customers'),
+    path('customers/<int:customer_id>/', views.sc_customer_detail, name='sc_customer_detail'),
     path('reviews/',           views.sc_reviews,          name='sc_reviews'),
 
     # Reports

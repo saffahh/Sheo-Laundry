@@ -32,7 +32,7 @@
 {% endfor %}
 {% endif %}
 
-<div id="members" data-list='{"valueNames":["operator","point","store","centre","email","mobile","location","type"],"page":10,"pagination":true}'>
+<div id="members" data-list='{"valueNames":["operator","point","store","centre","email","mobile","location","pincode","type"],"page":10,"pagination":true}'>
   <div class="row align-items-center justify-content-between g-3 mb-4">
     <div class="col col-auto">
       <div class="search-box">
@@ -62,6 +62,7 @@
             <th class="sort align-middle" data-sort="email" style="min-width: 200px">EMAIL</th>
             <th class="sort align-middle" data-sort="mobile" style="min-width: 150px">PHONE</th>
             <th class="sort align-middle" data-sort="location" style="min-width: 150px">LOCATION</th>
+            <th class="sort align-middle" data-sort="pincode" style="min-width: 110px">PINCODE</th>
             <th class="sort align-middle" style="min-width: 100px">STATUS</th>
             <th class="sort align-middle" style="min-width: 150px">CREDENTIALS</th>
             <th class="sort align-middle" style="min-width: 100px">QR CODE</th>
@@ -72,7 +73,6 @@
           {% for cp in collection_points %}
           <tr class="hover-actions-trigger position-static">
 
-            <!-- Operator Name -->
             <td class="operator align-middle white-space-nowrap ps-3 py-3">
               <div class="d-flex align-items-center">
                 <div class="avatar avatar-m">
@@ -84,14 +84,12 @@
               </div>
             </td>
 
-            <!-- Point Name -->
             <td class="point align-middle white-space-nowrap py-3">
               <span class="fw-semibold text-body-highlight">{{ cp.collection_point_name }}</span>
               <br>
               <small class="text-muted">{{ cp.collection_point_code }}</small>
             </td>
 
-            <!-- Type -->
             <td class="type align-middle white-space-nowrap py-3">
               {% if cp.point_type == 'store' %}
                 <span class="badge badge-phoenix badge-phoenix-primary">Store</span>
@@ -100,32 +98,30 @@
               {% endif %}
             </td>
 
-            <!-- Store -->
             <td class="store align-middle white-space-nowrap py-3">
               <span class="text-body-tertiary fw-semibold">{{ cp.store.store_name|default:"—" }}</span>
             </td>
 
-            <!-- Service Centre -->
             <td class="centre align-middle white-space-nowrap py-3">
               <span class="fw-semibold text-body-highlight">{{ cp.service_centre.service_centre_name|default:"—" }}</span>
             </td>
 
-            <!-- Email -->
             <td class="email align-middle white-space-nowrap py-3">
               <a class="fw-semibold text-body-highlight" href="mailto:{{ cp.operator_email }}">{{ cp.operator_email }}</a>
             </td>
 
-            <!-- Phone -->
             <td class="mobile align-middle white-space-nowrap py-3">
               <span class="text-body-tertiary fw-semibold">{{ cp.operator_phone }}</span>
             </td>
 
-            <!-- Location -->
             <td class="location align-middle white-space-nowrap py-3">
               <span class="text-body-tertiary fw-semibold">{{ cp.location }}</span>
             </td>
 
-            <!-- Status -->
+            <td class="pincode align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ cp.pincode|default:"—" }}</span>
+            </td>
+
             <td class="align-middle white-space-nowrap py-3">
               {% if cp.status == 'active' %}
                 <span class="badge badge-phoenix badge-phoenix-success">Active</span>
@@ -134,7 +130,6 @@
               {% endif %}
             </td>
 
-            <!-- Credentials -->
             <td class="align-middle white-space-nowrap py-3">
               <button type="button" class="btn btn-sm btn-outline-primary"
                 onclick="copyCredentials('{{ cp.username }}', '{{ cp.password }}')">
@@ -142,7 +137,6 @@
               </button>
             </td>
 
-            <!-- QR Code -->
             <td class="align-middle white-space-nowrap py-3">
               {% if cp.qr_code %}
                 <img
@@ -160,7 +154,6 @@
               {% endif %}
             </td>
 
-            <!-- Actions -->
             <td class="align-middle text-center white-space-nowrap pe-0 py-3">
               <div class="d-flex justify-content-center gap-2">
                 <a href="{% url 'admin_cp_detail' cp.id %}" class="btn btn-sm btn-phoenix-primary px-2" title="View">
@@ -178,7 +171,7 @@
             </td>
           </tr>
 
-          <!-- ── Edit Collection Point Modal ── -->
+          <!-- Edit Collection Point Modal -->
           <div class="modal fade" id="editCPModal{{ cp.id }}" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
               <div class="modal-content">
@@ -221,7 +214,6 @@
                         </select>
                       </div>
 
-                      <!-- Store field (shown when type = store) -->
                       <div class="col-md-6 edit-store-field-{{ cp.id }}" {% if cp.point_type != 'store' %}style="display:none"{% endif %}>
                         <label class="fw-bold mb-2">Store</label>
                         <select name="store" class="form-select">
@@ -232,11 +224,10 @@
                         </select>
                       </div>
 
-                      <!-- Service Centre -->
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Service Centre</label>
                         <select name="service_centre" class="form-select">
-                          <option value="">— None —</option>
+                          <!-- <option value="">— None —</option> -->
                           {% for centre in service_centres %}
                           <option value="{{ centre.id }}" {% if cp.service_centre_id == centre.id %}selected{% endif %}>{{ centre.service_centre_name }}</option>
                           {% endfor %}
@@ -246,6 +237,10 @@
                       <div class="col-md-6">
                         <label class="fw-bold mb-2">Location</label>
                         <input type="text" name="location" class="form-control" value="{{ cp.location }}" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="fw-bold mb-2">Pincode</label>
+                        <input type="text" name="pincode" class="form-control" value="{{ cp.pincode|default:'' }}" maxlength="10" placeholder="e.g. 673001">
                       </div>
                       <div class="col-12">
                         <label class="fw-bold mb-2">Address</label>
@@ -261,11 +256,10 @@
               </div>
             </div>
           </div>
-          <!-- ── /Edit Modal ── -->
 
           {% empty %}
           <tr>
-            <td colspan="12" class="text-center py-5 text-muted">No collection points found.</td>
+            <td colspan="13" class="text-center py-5 text-muted">No collection points found.</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -275,7 +269,7 @@
 </div>
 
 
-<!-- ── Add Collection Point Modal ── -->
+<!-- Add Collection Point Modal -->
 <div class="modal fade" id="addCollectionPointModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content border">
@@ -287,7 +281,6 @@
         {% csrf_token %}
         <div class="modal-body px-4">
           <div class="row g-3">
-
             <div class="col-md-6">
               <label class="form-label fw-bold">Operator Name <span class="text-danger">*</span></label>
               <input class="form-control" type="text" name="operator_full_name" placeholder="Full name" required>
@@ -314,14 +307,12 @@
             <div class="col-md-6">
               <label class="form-label fw-bold">Service Centre</label>
               <select class="form-select" name="service_centre">
-                <option value="">— None —</option>
+                <!-- <option value="">— None —</option> -->
                 {% for centre in service_centres %}
                 <option value="{{ centre.id }}">{{ centre.service_centre_name }}</option>
                 {% endfor %}
               </select>
             </div>
-
-            <!-- Store dropdown — shown only when type = store -->
             <div class="col-md-6" id="addStoreField">
               <label class="form-label fw-bold">Store</label>
               <select class="form-select" name="store">
@@ -331,24 +322,24 @@
                 {% endfor %}
               </select>
             </div>
-
             <div class="col-md-6">
               <label class="form-label fw-bold">Location <span class="text-danger">*</span></label>
               <input class="form-control" type="text" name="location" placeholder="City / Area" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Pincode</label>
+              <input class="form-control" type="text" name="pincode" placeholder="e.g. 673001" maxlength="10">
             </div>
             <div class="col-12">
               <label class="form-label fw-bold">Address</label>
               <textarea class="form-control" name="address" rows="2" placeholder="Full address"></textarea>
             </div>
-
-            <!-- QR info notice -->
             <div class="col-12">
               <div class="alert alert-info py-2 mb-0 d-flex align-items-center gap-2">
                 <i class="fas fa-qrcode fs-7"></i>
                 <small>A unique QR code will be auto-generated for this collection point upon creation.</small>
               </div>
             </div>
-
           </div>
         </div>
         <div class="modal-footer border-0 px-4 pb-4">
@@ -363,7 +354,7 @@
 </div>
 
 
-<!-- ── QR Preview Modal ── -->
+<!-- QR Preview Modal -->
 <div class="modal fade" id="qrPreviewModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" style="max-width: 360px;">
     <div class="modal-content text-center shadow-lg">
@@ -389,20 +380,16 @@
 
 
 <script>
-  // ── Show/hide Store field in Add modal ────────────────────────────────────
   function toggleAddFields() {
     const type = document.getElementById('addPointType').value;
-    const storeField = document.getElementById('addStoreField');
-    storeField.style.display = type === 'store' ? 'block' : 'none';
+    document.getElementById('addStoreField').style.display = type === 'store' ? 'block' : 'none';
   }
 
-  // ── Show/hide Store field in Edit modals ──────────────────────────────────
   function toggleEditFields(select, cpId) {
     const storeField = document.querySelector(`.edit-store-field-${cpId}`);
     storeField.style.display = select.value === 'store' ? 'block' : 'none';
   }
 
-  // ── QR Preview Modal ──────────────────────────────────────────────────────
   function showQRModal(imgUrl, cpCode, qrUrl) {
     document.getElementById('qrModalTitle').textContent = 'QR — ' + cpCode;
     document.getElementById('qrModalImg').src = imgUrl;
@@ -413,7 +400,6 @@
     new bootstrap.Modal(document.getElementById('qrPreviewModal')).show();
   }
 
-  // ── Copy credentials ──────────────────────────────────────────────────────
   function copyCredentials(username, password) {
     const text = `Username: ${username}\nPassword: ${password}`;
     if (navigator.clipboard && window.isSecureContext) {
@@ -446,7 +432,6 @@
     });
   }
 
-  // ── Delete confirmation ───────────────────────────────────────────────────
   function confirmDelete(url) {
     Swal.fire({
       title: "Are you sure?",

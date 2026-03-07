@@ -79,7 +79,7 @@
     }
     .status-Pending    { background:#f1f5f9; color:#64748b; }
     .status-Processing { background:#fefce8; color:#ca8a04; }
-    .status-Shipped      { background:#eff6ff; color:#2563eb; }
+    .status-Shipped    { background:#eff6ff; color:#2563eb; }
     .status-Delivered  { background:#f0fdf4; color:#16a34a; }
     .status-Cancelled  { background:#fef2f2; color:#dc2626; }
 </style>
@@ -95,7 +95,6 @@
         <h1 class="page-header mb-0">{{ customer.customer_name }}</h1>
         <div class="text-muted" style="font-size:13px;">Customer since {{ customer.created_at|date:"d M Y" }}</div>
     </div>
-    
 </div>
 
 <div class="row g-3">
@@ -130,6 +129,10 @@
                     <span class="info-label"><i class="fa fa-location-dot me-2 text-muted"></i>Address</span>
                     <span class="info-value" style="max-width:180px;">{{ customer.address|default:"—" }}</span>
                 </div>
+                <!-- <div class="info-row">
+                    <span class="info-label"><i class="fa fa-map-pin me-2 text-muted"></i>Pincode</span>
+                    <span class="info-value">{{ customer.pincode|default:"—" }}</span>
+                </div> -->
                 <div class="info-row">
                     <span class="info-label"><i class="fa fa-calendar me-2 text-muted"></i>Joined</span>
                     <span class="info-value">{{ customer.created_at|date:"d M Y" }}</span>

@@ -94,6 +94,10 @@
                         <span class="fw-semibold">{{ store.location|default:"—" }}</span>
                     </div>
                     <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Pincode</small>
+                        <span class="fw-semibold">{{ store.pincode|default:"—" }}</span>
+                    </div>
+                    <div class="mb-3">
                         <small class="text-muted d-block mb-1">Status</small>
                         {% if store.status == 'active' %}
                             <span class="badge bg-success bg-opacity-15 text-success px-2 py-1">Active</span>
@@ -255,7 +259,7 @@
                             </li>
                         {% else %}
                             <li class="page-item disabled">
-                                <span class="page-link"><i class="fa fa-chevron-right"></i></span>
+                                <span class="page-link"><i class="fa fa-chevron-left"></i></span>
                             </li>
                         {% endif %}
                     </ul>

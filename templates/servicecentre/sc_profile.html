@@ -53,6 +53,7 @@
                 <hr>
                 <div class="text-start">
                     <div class="mb-2"><i class="fa fa-map-marker-alt text-muted me-2"></i>{{ sc.location }}</div>
+                    <div class="mb-2"><i class="fa fa-hashtag text-muted me-2"></i>{{ sc.pincode|default:"—" }}</div>
                     <div class="mb-2"><i class="fa fa-phone text-muted me-2"></i>{{ sc.operator_phone }}</div>
                     <div class="mb-2"><i class="fa fa-envelope text-muted me-2"></i>{{ sc.operator_email }}</div>
                 </div>
@@ -95,6 +96,10 @@
                             <div class="col-md-6">
                                 <label class="form-label">Location</label>
                                 <input type="text" class="form-control" name="location" value="{{ sc.location }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Pincode</label>
+                                <input type="text" class="form-control" name="pincode" value="{{ sc.pincode|default:'' }}" maxlength="10" placeholder="Enter pincode">
                             </div>
                             <div class="col-12">
                                 <label class="form-label">Address</label>

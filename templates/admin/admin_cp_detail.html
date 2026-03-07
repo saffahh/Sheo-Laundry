@@ -156,6 +156,13 @@
                 </div>
                 <p class="mb-0 fw-semibold">{{ cp.location }}</p>
               </div>
+              <div class="mb-3">
+                <div class="d-flex align-items-center mb-1">
+                  <span class="uil uil-mailbox me-2 text-primary"></span>
+                  <span class="fs-9 text-body-tertiary">Pincode</span>
+                </div>
+                <p class="mb-0 fw-semibold">{{ cp.pincode|default:"Not provided" }}</p>
+              </div>
               <div class="mb-0">
                 <div class="d-flex align-items-center mb-1">
                   <span class="uil uil-estate me-2 text-primary"></span>
@@ -437,6 +444,10 @@
             <div class="col-md-6">
               <label class="fw-bold mb-2">Location</label>
               <input type="text" name="location" class="form-control" value="{{ cp.location }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="fw-bold mb-2">Pincode</label>
+              <input type="text" name="pincode" class="form-control" value="{{ cp.pincode|default:'' }}" maxlength="10" placeholder="e.g. 673001">
             </div>
             <div class="col-md-6">
               <label class="fw-bold mb-2">Status</label>

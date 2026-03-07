@@ -241,6 +241,7 @@ def add_service_centre(request):
         service_centre_name = request.POST.get('service_centre_name', '').strip()
         location            = request.POST.get('location', '').strip()
         address             = request.POST.get('address', '').strip()
+        pincode             = request.POST.get('pincode', '').strip() 
 
         if not all([operator_full_name, operator_email, operator_phone, service_centre_name, location]):
             messages.error(request, 'All required fields must be filled.')
@@ -263,6 +264,7 @@ def add_service_centre(request):
             service_centre_name = service_centre_name,
             location            = location,
             address             = address,
+            pincode             = pincode,
         )
 
         messages.success(request, f'Service centre created successfully. Username: {username}')
@@ -281,6 +283,7 @@ def update_service_centre(request, centre_id):
         service_centre_name = request.POST.get('service_centre_name', '').strip()
         location            = request.POST.get('location', '').strip()
         address             = request.POST.get('address', '').strip()
+        pincode = request.POST.get('pincode', '').strip()
         status              = request.POST.get('status', 'active')
 
         if not all([operator_full_name, operator_email, operator_phone, service_centre_name, location]):
@@ -296,6 +299,7 @@ def update_service_centre(request, centre_id):
         centre.operator_email      = operator_email
         centre.operator_phone      = operator_phone
         centre.service_centre_name = service_centre_name
+        centre.pincode             = pincode
         centre.location            = location
         centre.address             = address
         centre.status              = status
@@ -519,6 +523,7 @@ def add_store(request):
         store_name        = request.POST.get('store_name', '').strip()
         location          = request.POST.get('location', '').strip()
         address           = request.POST.get('address', '').strip()
+        pincode           = request.POST.get('pincode', '').strip() or None   # ← NEW
         service_centre_id = request.POST.get('service_centre', '').strip()
 
         if not all([owner_full_name, owner_email, owner_phone, store_name, location, service_centre_id]):
@@ -538,7 +543,9 @@ def add_store(request):
             username=username, password=password,
             owner_full_name=owner_full_name, owner_phone=owner_phone,
             owner_email=owner_email, store_name=store_name,
-            location=location, address=address, status='active', is_active=True,
+            location=location, address=address,
+            pincode=pincode,                                                   # ← NEW
+            status='active', is_active=True,
         )
 
         messages.success(request, f'Store "{store_name}" created successfully. Username: {username}')
@@ -557,6 +564,7 @@ def update_store(request, store_id):
         store_name      = request.POST.get('store_name', '').strip()
         location        = request.POST.get('location', '').strip()
         address         = request.POST.get('address', '').strip()
+        pincode         = request.POST.get('pincode', '').strip() or None      # ← NEW
         status          = request.POST.get('status', 'active')
 
         if not all([owner_full_name, owner_email, owner_phone, store_name, location]):
@@ -573,6 +581,7 @@ def update_store(request, store_id):
         store.store_name      = store_name
         store.location        = location
         store.address         = address
+        store.pincode         = pincode                                        # ← NEW
         store.status          = status
         store.save()
 
@@ -580,6 +589,61 @@ def update_store(request, store_id):
         return redirect('stores_list')
 
     return redirect('stores_list')
+
+
+def admin_store_detail(request, store_id):
+    from django.db.models import Sum, Count
+
+    store = get_object_or_404(Store_db, id=store_id)
+
+    orders = (
+        ServiceOrder_db.objects
+        .filter(store=store)
+        .select_related('customer')
+        .order_by('-created_at')
+    )
+
+    customers = (
+        Customer_db.objects
+        .filter(store=store)
+        .annotate(order_count=Count('orders'))
+        .order_by('-created_at')
+    )
+
+    collection_points = CollectionPoint_db.objects.filter(store=store).order_by('-created_at')
+
+    total_revenue   = orders.aggregate(s=Sum('total_amount'))['s'] or 0
+    order_count     = orders.count()
+    customer_count  = customers.count()
+    cp_count        = collection_points.count()
+    pending_count   = orders.filter(order_status='Pending').count()
+    delivered_count = orders.filter(order_status='Delivered').count()
+
+    if request.method == 'POST' and request.POST.get('action') == 'edit':
+        store.store_name      = request.POST.get('store_name', store.store_name).strip()
+        store.owner_full_name = request.POST.get('owner_full_name', store.owner_full_name).strip()
+        store.owner_phone     = request.POST.get('owner_phone', store.owner_phone).strip()
+        store.owner_email     = request.POST.get('owner_email', store.owner_email).strip()
+        store.location        = request.POST.get('location', store.location).strip()
+        store.address         = request.POST.get('address', store.address or '').strip()
+        store.pincode         = request.POST.get('pincode', '').strip() or None   # ← NEW
+        store.status          = request.POST.get('status', store.status)
+        store.save()
+        messages.success(request, f'Store "{store.store_name}" updated successfully.')
+        return redirect('admin_store_detail', store_id=store.id)
+
+    return render(request, 'admin/admin_store_detail.html', {
+        'store':             store,
+        'orders':            orders,
+        'customers':         customers,
+        'collection_points': collection_points,
+        'total_revenue':     total_revenue,
+        'order_count':       order_count,
+        'customer_count':    customer_count,
+        'cp_count':          cp_count,
+        'pending_count':     pending_count,
+        'delivered_count':   delivered_count,
+    })
 
 
 def delete_store(request, store_id):
@@ -673,6 +737,7 @@ def add_collection_point(request):
         point_type            = request.POST.get('point_type', 'store')
         location              = request.POST.get('location', '').strip()
         address               = request.POST.get('address', '').strip()
+        pincode               = request.POST.get('pincode', '').strip() or None   # ← NEW
         store_id              = request.POST.get('store') or None
         service_centre_id     = request.POST.get('service_centre') or None
 
@@ -691,7 +756,6 @@ def add_collection_point(request):
         password = generate_password()
         cp_code  = generate_cp_code()
 
-        # Create the collection point
         cp = CollectionPoint_db.objects.create(
             collection_point_code = cp_code,
             username              = username,
@@ -705,11 +769,11 @@ def add_collection_point(request):
             service_centre        = service_centre,
             location              = location,
             address               = address,
+            pincode               = pincode,                                       # ← NEW
             status                = 'active',
             is_active             = True,
         )
 
-        # Auto-generate and save QR code
         qr_file = _make_cp_qr_image(cp_code)
         cp.qr_code.save(f"qr_{cp_code}.png", qr_file, save=True)
 
@@ -717,6 +781,7 @@ def add_collection_point(request):
         return redirect('collection_points_list')
 
     return redirect('collection_points_list')
+
 
 def update_collection_point(request, cp_id):
     cp = get_object_or_404(CollectionPoint_db, id=cp_id)
@@ -729,6 +794,7 @@ def update_collection_point(request, cp_id):
         point_type            = request.POST.get('point_type', 'store')
         location              = request.POST.get('location', '').strip()
         address               = request.POST.get('address', '').strip()
+        pincode               = request.POST.get('pincode', '').strip() or None   # ← NEW
         status                = request.POST.get('status', 'active')
         store_id              = request.POST.get('store') or None
         service_centre_id     = request.POST.get('service_centre') or None
@@ -748,6 +814,7 @@ def update_collection_point(request, cp_id):
         cp.point_type            = point_type
         cp.location              = location
         cp.address               = address
+        cp.pincode               = pincode                                         # ← NEW
         cp.status                = status
         cp.store                 = get_object_or_404(Store_db, id=store_id) if store_id else None
         cp.service_centre        = get_object_or_404(ServiceCentre_db, id=service_centre_id) if service_centre_id else None
@@ -757,6 +824,57 @@ def update_collection_point(request, cp_id):
         return redirect('collection_points_list')
 
     return redirect('collection_points_list')
+
+
+def admin_cp_detail(request, cp_id):
+    from django.db.models import Sum, Count
+
+    cp = get_object_or_404(CollectionPoint_db, id=cp_id)
+
+    orders = (
+        ServiceOrder_db.objects
+        .filter(collection_point=cp)
+        .select_related('customer', 'store')
+        .order_by('-created_at')
+    )
+
+    customers = (
+        Customer_db.objects
+        .filter(orders__collection_point=cp)
+        .annotate(order_count=Count('orders'))
+        .distinct()
+        .order_by('-created_at')
+    )
+
+    total_revenue   = orders.aggregate(s=Sum('total_amount'))['s'] or 0
+    order_count     = orders.count()
+    customer_count  = customers.count()
+    pending_count   = orders.filter(order_status='Pending').count()
+    delivered_count = orders.filter(order_status='Delivered').count()
+
+    if request.method == 'POST' and request.POST.get('action') == 'edit':
+        cp.collection_point_name = request.POST.get('collection_point_name', cp.collection_point_name).strip()
+        cp.operator_full_name    = request.POST.get('operator_full_name', cp.operator_full_name).strip()
+        cp.operator_phone        = request.POST.get('operator_phone', cp.operator_phone).strip()
+        cp.operator_email        = request.POST.get('operator_email', cp.operator_email).strip()
+        cp.location              = request.POST.get('location', cp.location).strip()
+        cp.address               = request.POST.get('address', cp.address or '').strip()
+        cp.pincode               = request.POST.get('pincode', '').strip() or None   # ← NEW
+        cp.status                = request.POST.get('status', cp.status)
+        cp.save()
+        messages.success(request, f'Collection point "{cp.collection_point_name}" updated successfully.')
+        return redirect('admin_cp_detail', cp_id=cp.id)
+
+    return render(request, 'admin/admin_cp_detail.html', {
+        'cp':             cp,
+        'orders':         orders,
+        'customers':      customers,
+        'total_revenue':  total_revenue,
+        'order_count':    order_count,
+        'customer_count': customer_count,
+        'pending_count':  pending_count,
+        'delivered_count': delivered_count,
+    })
 
 
 def delete_collection_point(request, cp_id):
@@ -1230,108 +1348,6 @@ def admin_settings(request):
     return render(request, 'admin/admin_settings.html', {'admin': request.user})
 
 
-
-def admin_cp_detail(request, cp_id):
-    from django.db.models import Sum, Count
-
-    cp = get_object_or_404(CollectionPoint_db, id=cp_id)
-
-    orders = (
-        ServiceOrder_db.objects
-        .filter(collection_point=cp)
-        .select_related('customer', 'store')
-        .order_by('-created_at')
-    )
-
-    customers = (
-        Customer_db.objects
-        .filter(orders__collection_point=cp)
-        .annotate(order_count=Count('orders'))
-        .distinct()
-        .order_by('-created_at')
-    )
-
-    total_revenue   = orders.aggregate(s=Sum('total_amount'))['s'] or 0
-    order_count     = orders.count()
-    customer_count  = customers.count()
-    pending_count   = orders.filter(order_status='Pending').count()
-    delivered_count = orders.filter(order_status='Delivered').count()
-
-    if request.method == 'POST' and request.POST.get('action') == 'edit':
-        cp.collection_point_name = request.POST.get('collection_point_name', cp.collection_point_name).strip()
-        cp.operator_full_name    = request.POST.get('operator_full_name', cp.operator_full_name).strip()
-        cp.operator_phone        = request.POST.get('operator_phone', cp.operator_phone).strip()
-        cp.operator_email        = request.POST.get('operator_email', cp.operator_email).strip()
-        cp.location              = request.POST.get('location', cp.location).strip()
-        cp.address               = request.POST.get('address', cp.address or '').strip()
-        cp.status                = request.POST.get('status', cp.status)
-        cp.save()
-        messages.success(request, f'Collection point "{cp.collection_point_name}" updated successfully.')
-        return redirect('admin_cp_detail', cp_id=cp.id)
-
-    return render(request, 'admin/admin_cp_detail.html', {
-        'cp':             cp,
-        'orders':         orders,
-        'customers':      customers,
-        'total_revenue':  total_revenue,
-        'order_count':    order_count,
-        'customer_count': customer_count,
-        'pending_count':  pending_count,
-        'delivered_count': delivered_count,
-    })
-
-def admin_store_detail(request, store_id):
-    from django.db.models import Sum, Count
-
-    store = get_object_or_404(Store_db, id=store_id)
-
-    orders = (
-        ServiceOrder_db.objects
-        .filter(store=store)
-        .select_related('customer')
-        .order_by('-created_at')
-    )
-
-    customers = (
-        Customer_db.objects
-        .filter(store=store)
-        .annotate(order_count=Count('orders'))
-        .order_by('-created_at')
-    )
-
-    collection_points = CollectionPoint_db.objects.filter(store=store).order_by('-created_at')
-
-    total_revenue   = orders.aggregate(s=Sum('total_amount'))['s'] or 0
-    order_count     = orders.count()
-    customer_count  = customers.count()
-    cp_count        = collection_points.count()
-    pending_count   = orders.filter(order_status='Pending').count()
-    delivered_count = orders.filter(order_status='Delivered').count()
-
-    if request.method == 'POST' and request.POST.get('action') == 'edit':
-        store.store_name      = request.POST.get('store_name', store.store_name).strip()
-        store.owner_full_name = request.POST.get('owner_full_name', store.owner_full_name).strip()
-        store.owner_phone     = request.POST.get('owner_phone', store.owner_phone).strip()
-        store.owner_email     = request.POST.get('owner_email', store.owner_email).strip()
-        store.location        = request.POST.get('location', store.location).strip()
-        store.address         = request.POST.get('address', store.address or '').strip()
-        store.status          = request.POST.get('status', store.status)
-        store.save()
-        messages.success(request, f'Store "{store.store_name}" updated successfully.')
-        return redirect('admin_store_detail', store_id=store.id)
-
-    return render(request, 'admin/admin_store_detail.html', {
-        'store':             store,
-        'orders':            orders,
-        'customers':         customers,
-        'collection_points': collection_points,
-        'total_revenue':     total_revenue,
-        'order_count':       order_count,
-        'customer_count':    customer_count,
-        'cp_count':          cp_count,
-        'pending_count':     pending_count,
-        'delivered_count':   delivered_count,
-    })
 
 @login_required
 def admin_cp_orders(request):

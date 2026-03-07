@@ -194,6 +194,17 @@
               </p>
             </div>
 
+            <!-- Delivery Pincode -->
+            {% if order.delivery_pincode %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="hash" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Pincode</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.delivery_pincode }}</p>
+            </div>
+            {% endif %}
+
           </div>
         </div>
 
@@ -215,10 +226,19 @@
             <div class="col-6 col-sm-12">
               <div class="d-flex align-items-center mb-1">
                 <span class="me-2" data-feather="map-pin" style="stroke-width:2.5;"></span>
-                <h6 class="mb-0">Location</h6>
+                <h6 class="mb-0">CP Location</h6>
               </div>
               <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.collection_point.location }}</p>
             </div>
+            {% if order.collection_point.pincode %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="hash" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">CP Pincode</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.collection_point.pincode }}</p>
+            </div>
+            {% endif %}
             {% endif %}
 
             <div class="col-6 col-sm-12">
@@ -228,6 +248,16 @@
               </div>
               <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.store.store_name }}</p>
             </div>
+
+            {% if order.store.pincode %}
+            <div class="col-6 col-sm-12">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2" data-feather="hash" style="stroke-width:2.5;"></span>
+                <h6 class="mb-0">Store Pincode</h6>
+              </div>
+              <p class="d-block fs-9 ms-4 mb-0 text-body-secondary">{{ order.store.pincode }}</p>
+            </div>
+            {% endif %}
 
             {% if order.scanner_label_used %}
             <div class="col-6 col-sm-12">
@@ -240,8 +270,6 @@
               </p>
             </div>
             {% endif %}
-
-            
 
           </div>
         </div>

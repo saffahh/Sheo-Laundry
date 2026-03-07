@@ -640,237 +640,6 @@ def store_update_order_status(request, order_id):
     return redirect("store_order_detail", order_id=order_id)
 
 
-# ─────────────────────────────────────────────
-# EDIT ORDER
-# ─────────────────────────────────────────────
-@store_login_required
-def store_edit_order(request, order_id):
-    store_id   = request.session.get('store_id')
-    store      = Store_db.objects.get(id=store_id)
-    order      = ServiceOrder_db.objects.select_related(
-        'customer', 'service', 'service__category'
-    ).prefetch_related(
-        'items__service', 'media'
-    ).get(order_id=order_id, store=store)
-
-    services   = Service_db.objects.filter(status=True).select_related('category')
-    categories = Category_db.objects.filter(status='active').order_by('category_name')
-
-    current_service_ids = list(order.items.values_list('service_id', flat=True))
-    if not current_service_ids and order.service_id:
-        current_service_ids = [order.service_id]
-
-    if request.method == 'POST':
-
-        customer_name = request.POST.get('customer_name', '').strip()
-        phone         = request.POST.get('phone', '').strip()
-        email         = request.POST.get('email', '').strip() or None
-        address       = request.POST.get('address', '').strip() or None
-
-        product_type      = request.POST.get('product_type', '').strip()
-        product_brand     = request.POST.get('product_brand', '').strip() or None
-        product_model     = request.POST.get('product_model', '').strip() or None
-        product_color     = request.POST.get('product_color', '').strip() or None
-        product_condition = request.POST.get('product_condition', '').strip() or None
-
-        service_ids          = request.POST.getlist('service_id')
-        special_instructions = request.POST.get('special_instructions', '').strip() or None
-
-        pickup_date   = request.POST.get('pickup_date') or None
-        delivery_date = request.POST.get('delivery_date') or None
-
-        delivery_type    = request.POST.get('delivery_type', 'store')
-        delivery_city    = request.POST.get('delivery_city', '').strip() or None
-        delivery_address = request.POST.get('delivery_address', '').strip() or None
-
-        try:
-            delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
-        except ValueError:
-            delivery_charge = 0.00
-
-        payment_action = request.POST.get('payment_action', '')
-        try:
-            new_advance_amount = round(float(request.POST.get('new_advance_amount', '0') or '0'), 2)
-        except ValueError:
-            new_advance_amount = 0.0
-
-        uploaded_files   = request.FILES.getlist('product_media')
-        delete_media_ids = request.POST.getlist('delete_media')
-
-        errors = []
-
-        if not customer_name:
-            errors.append('Customer name is required.')
-        if not phone or len(phone) != 10 or not phone.isdigit():
-            errors.append('A valid 10-digit phone number is required.')
-        if email:
-            import re
-            if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
-                errors.append('Please enter a valid email address.')
-        if not product_type:
-            errors.append('Product category is required.')
-        if not service_ids:
-            errors.append('Please select at least one service.')
-        if not delivery_city:
-            errors.append('City is required.')
-        if delivery_type == 'home' and not delivery_address:
-            errors.append('Delivery address is required for home delivery.')
-
-        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
-        allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
-
-        for f in uploaded_files:
-            if f.content_type in allowed_image_types:
-                if f.size > 10 * 1024 * 1024:
-                    errors.append(f'Image "{f.name}" exceeds the 10 MB limit.')
-            elif f.content_type in allowed_video_types:
-                if f.size > 25 * 1024 * 1024:
-                    errors.append(f'Video "{f.name}" exceeds the 25 MB limit.')
-            else:
-                errors.append(f'"{f.name}" is not a supported file type.')
-
-        if errors:
-            for err in errors:
-                messages.error(request, err)
-            return render(request, 'store/store_edit_order.html', {
-                'order':                order,
-                'services':             services,
-                'categories':           categories,
-                'selected_service_ids': [int(i) for i in service_ids],
-            })
-
-        selected_services = Service_db.objects.filter(id__in=service_ids)
-        if not selected_services.exists():
-            messages.error(request, 'Selected services are invalid.')
-            return render(request, 'store/store_edit_order.html', {
-                'order':                order,
-                'services':             services,
-                'categories':           categories,
-                'selected_service_ids': current_service_ids,
-            })
-
-        customer = order.customer
-        if customer.phone != phone:
-            existing = Customer_db.objects.filter(
-                store=store, phone=phone
-            ).exclude(id=customer.id).first()
-            if existing:
-                order.customer = existing
-                customer = existing
-            else:
-                customer.phone = phone
-
-        customer.customer_name = customer_name
-        if email:    customer.email   = email
-        if address:  customer.address = address
-        customer.save()
-
-        service_total = sum(float(s.service_price) for s in selected_services)
-        total_amount  = service_total + delivery_charge
-
-        order.customer             = customer
-        order.product_type         = product_type
-        order.product_brand        = product_brand
-        order.product_model        = product_model
-        order.product_color        = product_color
-        order.product_condition    = product_condition
-        order.service              = selected_services.first()
-        order.special_instructions = special_instructions
-        order.total_amount         = total_amount
-        order.pickup_date          = pickup_date
-        order.delivery_date        = delivery_date
-        order.delivery_type        = delivery_type
-        order.delivery_city        = delivery_city
-        order.delivery_address     = delivery_address
-        order.delivery_charge      = delivery_charge
-        order.save()
-
-        # ── Payment update with transaction logging ────────────────
-        # If razorpay_payment_id is present, verify_razorpay_payment already
-        # logged the transaction — skip logging here to avoid duplicates.
-        rz_payment_id_post = request.POST.get('razorpay_payment_id', '').strip()
-        upi_already_logged = bool(rz_payment_id_post)
-
-        if payment_action == 'full':
-            already_paid = PaymentTransaction_db.objects.filter(
-                order=order, payment_type='full'
-            ).exists()
-            if not already_paid:
-                # Calculate remaining balance so we only log what was actually collected now
-                already_paid_sum = PaymentTransaction_db.objects.filter(
-                    order=order
-                ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
-                order_total = Decimal(str(order.total_amount))
-                balance_due = max(order_total - already_paid_sum, Decimal('0'))
-                txn_amount  = balance_due if balance_due > 0 else order_total
-
-                order.payment_status = 'Paid'
-                order.advance_amount = order.total_amount
-                order.save()
-
-                if not upi_already_logged:
-                    txn_count = PaymentTransaction_db.objects.filter(order=order).count()
-                    PaymentTransaction_db.objects.create(
-                        order          = order,
-                        transaction_no = txn_count + 1,
-                        payment_type   = 'full',
-                        payment_method = 'cash',
-                        amount         = txn_amount,
-                        paid_by        = store.store_name,
-                    )
-                messages.success(request, f'Payment recorded — order {order.order_id} is now fully paid.')
-            else:
-                messages.info(request, f'Order {order.order_id} is already fully paid — no duplicate transaction logged.')
-
-        elif payment_action == 'advance' and new_advance_amount > 0:
-            order.advance_amount = new_advance_amount
-            order.payment_status = 'Advance'
-            order.save()
-
-            if not upi_already_logged:
-                txn_count = PaymentTransaction_db.objects.filter(order=order).count()
-                PaymentTransaction_db.objects.create(
-                    order          = order,
-                    transaction_no = txn_count + 1,
-                    payment_type   = 'advance',
-                    payment_method = 'cash',
-                    amount         = Decimal(str(new_advance_amount)),
-                    paid_by        = store.store_name,
-                )
-            messages.success(request, f'Advance of ₹{new_advance_amount} recorded for order {order.order_id}.')
-
-        order.items.all().delete()
-        for svc in selected_services:
-            ServiceOrderItem_db.objects.create(
-                order=order, service=svc, price=svc.service_price,
-            )
-
-        if delete_media_ids:
-            media_to_delete = ServiceOrderMedia_db.objects.filter(
-                id__in=delete_media_ids, order=order
-            )
-            for media in media_to_delete:
-                if media.file:
-                    import os
-                    if os.path.isfile(media.file.path):
-                        os.remove(media.file.path)
-            media_to_delete.delete()
-
-        for f in uploaded_files:
-            media_type = 'photo' if f.content_type in allowed_image_types else 'video'
-            ServiceOrderMedia_db.objects.create(
-                order=order, file=f, media_type=media_type,
-            )
-
-        messages.success(request, f'Order {order.order_id} updated successfully.')
-        return redirect('store_order_detail', order_id=order.order_id)
-
-    return render(request, 'store/store_edit_order.html', {
-        'order':                order,
-        'services':             services,
-        'categories':           categories,
-        'selected_service_ids': current_service_ids,
-    })
 
 
 # ─────────────────────────────────────────────
@@ -930,6 +699,9 @@ def store_customers(request):
 # ─────────────────────────────────────────────
 # CUSTOMER DETAIL
 # ─────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. store_customer_detail — no changes needed, pincode is on customer object
+# ─────────────────────────────────────────────────────────────────────────────
 @store_login_required
 def store_customer_detail(request, customer_id):
     store_id = request.session.get('store_id')
@@ -944,18 +716,18 @@ def store_customer_detail(request, customer_id):
         total_spent  = Sum('total_amount'),
         total_orders = Count('id'),
     )
-    total_spent  = stats['total_spent']  or Decimal('0')
-    total_orders = stats['total_orders'] or 0
-    delivered    = orders.filter(order_status='Delivered').count()
-    pending      = orders.filter(order_status='Pending').count()
+    total_spent    = stats['total_spent']  or Decimal('0')
+    total_orders   = stats['total_orders'] or 0
+    delivered      = orders.filter(order_status='Delivered').count()
+    pending_orders = orders.filter(order_status='Pending').count()
 
     return render(request, 'store/store_customer_detail.html', {
-        'customer':     customer,
-        'orders':       orders,
-        'total_spent':  total_spent,
-        'total_orders': total_orders,
-        'delivered':    delivered,
-        'pending':      pending,
+        'customer':       customer,
+        'orders':         orders,
+        'total_spent':    total_spent,
+        'total_orders':   total_orders,
+        'completed':      delivered,      # ← was incorrectly 'completed' variable
+        'pending_orders': pending_orders,
     })
 
 
@@ -1374,6 +1146,7 @@ def store_order_form(request):
 
         delivery_type    = request.POST.get('delivery_type', 'store')
         delivery_city    = request.POST.get('delivery_city', '').strip() or None
+        delivery_pincode = request.POST.get('delivery_pincode', '').strip() or None  # ← NEW
         delivery_address = request.POST.get('delivery_address', '').strip() or None
         try:
             delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
@@ -1407,6 +1180,8 @@ def store_order_form(request):
             errors.append('Please select at least one service.')
         if not delivery_city:
             errors.append('City is required.')
+        if delivery_pincode and (not delivery_pincode.isdigit() or len(delivery_pincode) != 6):
+            errors.append('Pincode must be exactly 6 digits.')               # ← NEW
         if delivery_type == 'home' and not delivery_address:
             errors.append('Delivery address is required for home delivery.')
 
@@ -1456,7 +1231,7 @@ def store_order_form(request):
             customer.save()
 
         service_total = sum(float(s.service_price) for s in selected_services)
-        total_amount  = service_total + delivery_charge   # ← include delivery
+        total_amount  = service_total + delivery_charge
 
         if payment_done:
             if payment_type_val == 'full':
@@ -1482,6 +1257,7 @@ def store_order_form(request):
             delivery_date        = delivery_date,
             delivery_type        = delivery_type,
             delivery_city        = delivery_city,
+            delivery_pincode     = delivery_pincode,             # ← NEW
             delivery_address     = delivery_address,
             delivery_charge      = delivery_charge,
             payment_status       = payment_status,
@@ -1507,14 +1283,13 @@ def store_order_form(request):
                 sc.status        = 'in_use'
                 sc.save()
 
-                # Write the FK back onto the order too (was missing before)
                 order.scanner           = sc
                 order.scanner_code_used = sc.scanner_code
                 order.save(update_fields=['scanner', 'scanner_code_used'])
             except Scanner_db.DoesNotExist:
                 pass
 
-        # ── Log initial payment transaction if payment was collected ──
+        # ── Log initial payment transaction ───────────────────────
         if payment_done and payment_status != 'Pending':
             txn_amount = float(order.total_amount) if payment_type_val == 'full' else advance_amount
             PaymentTransaction_db.objects.create(
@@ -1539,6 +1314,237 @@ def store_order_form(request):
         'razorpay_key':         settings.RAZORPAY_KEY_ID,
     })
 
+
+@store_login_required
+def store_edit_order(request, order_id):
+    store_id   = request.session.get('store_id')
+    store      = Store_db.objects.get(id=store_id)
+    order      = ServiceOrder_db.objects.select_related(
+        'customer', 'service', 'service__category'
+    ).prefetch_related(
+        'items__service', 'media'
+    ).get(order_id=order_id, store=store)
+
+    services   = Service_db.objects.filter(status=True).select_related('category')
+    categories = Category_db.objects.filter(status='active').order_by('category_name')
+
+    current_service_ids = list(order.items.values_list('service_id', flat=True))
+    if not current_service_ids and order.service_id:
+        current_service_ids = [order.service_id]
+
+    if request.method == 'POST':
+
+        customer_name = request.POST.get('customer_name', '').strip()
+        phone         = request.POST.get('phone', '').strip()
+        email         = request.POST.get('email', '').strip() or None
+        address       = request.POST.get('address', '').strip() or None
+
+        product_type      = request.POST.get('product_type', '').strip()
+        product_brand     = request.POST.get('product_brand', '').strip() or None
+        product_model     = request.POST.get('product_model', '').strip() or None
+        product_color     = request.POST.get('product_color', '').strip() or None
+        product_condition = request.POST.get('product_condition', '').strip() or None
+
+        service_ids          = request.POST.getlist('service_id')
+        special_instructions = request.POST.get('special_instructions', '').strip() or None
+
+        pickup_date   = request.POST.get('pickup_date') or None
+        delivery_date = request.POST.get('delivery_date') or None
+
+        delivery_type    = request.POST.get('delivery_type', 'store')
+        delivery_city    = request.POST.get('delivery_city', '').strip() or None
+        delivery_pincode = request.POST.get('delivery_pincode', '').strip() or None  # ← NEW
+        delivery_address = request.POST.get('delivery_address', '').strip() or None
+
+        try:
+            delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
+        except ValueError:
+            delivery_charge = 0.00
+
+        payment_action = request.POST.get('payment_action', '')
+        try:
+            new_advance_amount = round(float(request.POST.get('new_advance_amount', '0') or '0'), 2)
+        except ValueError:
+            new_advance_amount = 0.0
+
+        uploaded_files   = request.FILES.getlist('product_media')
+        delete_media_ids = request.POST.getlist('delete_media')
+
+        errors = []
+
+        if not customer_name:
+            errors.append('Customer name is required.')
+        if not phone or len(phone) != 10 or not phone.isdigit():
+            errors.append('A valid 10-digit phone number is required.')
+        if email:
+            import re
+            if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+                errors.append('Please enter a valid email address.')
+        if not product_type:
+            errors.append('Product category is required.')
+        if not service_ids:
+            errors.append('Please select at least one service.')
+        if not delivery_city:
+            errors.append('City is required.')
+        if delivery_pincode and (not delivery_pincode.isdigit() or len(delivery_pincode) != 6):
+            errors.append('Pincode must be exactly 6 digits.')               # ← NEW
+        if delivery_type == 'home' and not delivery_address:
+            errors.append('Delivery address is required for home delivery.')
+
+        allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
+        allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
+
+        for f in uploaded_files:
+            if f.content_type in allowed_image_types:
+                if f.size > 10 * 1024 * 1024:
+                    errors.append(f'Image "{f.name}" exceeds the 10 MB limit.')
+            elif f.content_type in allowed_video_types:
+                if f.size > 25 * 1024 * 1024:
+                    errors.append(f'Video "{f.name}" exceeds the 25 MB limit.')
+            else:
+                errors.append(f'"{f.name}" is not a supported file type.')
+
+        if errors:
+            for err in errors:
+                messages.error(request, err)
+            return render(request, 'store/store_edit_order.html', {
+                'order':                order,
+                'services':             services,
+                'categories':           categories,
+                'selected_service_ids': [int(i) for i in service_ids],
+            })
+
+        selected_services = Service_db.objects.filter(id__in=service_ids)
+        if not selected_services.exists():
+            messages.error(request, 'Selected services are invalid.')
+            return render(request, 'store/store_edit_order.html', {
+                'order':                order,
+                'services':             services,
+                'categories':           categories,
+                'selected_service_ids': current_service_ids,
+            })
+
+        customer = order.customer
+        if customer.phone != phone:
+            existing = Customer_db.objects.filter(
+                store=store, phone=phone
+            ).exclude(id=customer.id).first()
+            if existing:
+                order.customer = existing
+                customer = existing
+            else:
+                customer.phone = phone
+
+        customer.customer_name = customer_name
+        if email:    customer.email   = email
+        if address:  customer.address = address
+        customer.save()
+
+        service_total = sum(float(s.service_price) for s in selected_services)
+        total_amount  = service_total + delivery_charge
+
+        order.customer             = customer
+        order.product_type         = product_type
+        order.product_brand        = product_brand
+        order.product_model        = product_model
+        order.product_color        = product_color
+        order.product_condition    = product_condition
+        order.service              = selected_services.first()
+        order.special_instructions = special_instructions
+        order.total_amount         = total_amount
+        order.pickup_date          = pickup_date
+        order.delivery_date        = delivery_date
+        order.delivery_type        = delivery_type
+        order.delivery_city        = delivery_city
+        order.delivery_pincode     = delivery_pincode             # ← NEW
+        order.delivery_address     = delivery_address
+        order.delivery_charge      = delivery_charge
+        order.save()
+
+        # ── Payment update with transaction logging ────────────────
+        rz_payment_id_post = request.POST.get('razorpay_payment_id', '').strip()
+        upi_already_logged = bool(rz_payment_id_post)
+
+        if payment_action == 'full':
+            already_paid = PaymentTransaction_db.objects.filter(
+                order=order, payment_type='full'
+            ).exists()
+            if not already_paid:
+                already_paid_sum = PaymentTransaction_db.objects.filter(
+                    order=order
+                ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
+                order_total = Decimal(str(order.total_amount))
+                balance_due = max(order_total - already_paid_sum, Decimal('0'))
+                txn_amount  = balance_due if balance_due > 0 else order_total
+
+                order.payment_status = 'Paid'
+                order.advance_amount = order.total_amount
+                order.save()
+
+                if not upi_already_logged:
+                    txn_count = PaymentTransaction_db.objects.filter(order=order).count()
+                    PaymentTransaction_db.objects.create(
+                        order          = order,
+                        transaction_no = txn_count + 1,
+                        payment_type   = 'full',
+                        payment_method = 'cash',
+                        amount         = txn_amount,
+                        paid_by        = store.store_name,
+                    )
+                messages.success(request, f'Payment recorded — order {order.order_id} is now fully paid.')
+            else:
+                messages.info(request, f'Order {order.order_id} is already fully paid — no duplicate transaction logged.')
+
+        elif payment_action == 'advance' and new_advance_amount > 0:
+            order.advance_amount = new_advance_amount
+            order.payment_status = 'Advance'
+            order.save()
+
+            if not upi_already_logged:
+                txn_count = PaymentTransaction_db.objects.filter(order=order).count()
+                PaymentTransaction_db.objects.create(
+                    order          = order,
+                    transaction_no = txn_count + 1,
+                    payment_type   = 'advance',
+                    payment_method = 'cash',
+                    amount         = Decimal(str(new_advance_amount)),
+                    paid_by        = store.store_name,
+                )
+            messages.success(request, f'Advance of ₹{new_advance_amount} recorded for order {order.order_id}.')
+
+        order.items.all().delete()
+        for svc in selected_services:
+            ServiceOrderItem_db.objects.create(
+                order=order, service=svc, price=svc.service_price,
+            )
+
+        if delete_media_ids:
+            media_to_delete = ServiceOrderMedia_db.objects.filter(
+                id__in=delete_media_ids, order=order
+            )
+            for media in media_to_delete:
+                if media.file:
+                    import os
+                    if os.path.isfile(media.file.path):
+                        os.remove(media.file.path)
+            media_to_delete.delete()
+
+        for f in uploaded_files:
+            media_type = 'photo' if f.content_type in allowed_image_types else 'video'
+            ServiceOrderMedia_db.objects.create(
+                order=order, file=f, media_type=media_type,
+            )
+
+        messages.success(request, f'Order {order.order_id} updated successfully.')
+        return redirect('store_order_detail', order_id=order.order_id)
+
+    return render(request, 'store/store_edit_order.html', {
+        'order':                order,
+        'services':             services,
+        'categories':           categories,
+        'selected_service_ids': current_service_ids,
+    })
+
 @store_login_required
 def store_profile(request):
     store_id = request.session.get('store_id')
@@ -1552,6 +1558,7 @@ def store_profile(request):
             store_name = request.POST.get('store_name', '').strip()
             location   = request.POST.get('location', '').strip()
             address    = request.POST.get('address', '').strip()
+            pincode    = request.POST.get('pincode', '').strip() or None
 
             if not store_name or not location:
                 messages.error(request, 'Store name and location are required.')
@@ -1559,8 +1566,8 @@ def store_profile(request):
                 store.store_name = store_name
                 store.location   = location
                 store.address    = address or None
+                store.pincode    = pincode
                 store.save()
-                # Update session store name
                 request.session['store_name'] = store.store_name
                 messages.success(request, 'Store information updated successfully.')
 
@@ -1575,7 +1582,6 @@ def store_profile(request):
             elif len(phone) != 10 or not phone.isdigit():
                 messages.error(request, 'Enter a valid 10-digit phone number.')
             else:
-                # Check email uniqueness (exclude current store)
                 if Store_db.objects.filter(owner_email=email).exclude(id=store.id).exists():
                     messages.error(request, 'This email is already in use by another store.')
                 else:

@@ -57,6 +57,13 @@
                         </div>
                     </div>
                     <div class="mb-3 d-flex align-items-center">
+                        <i class="fa fa-hashtag fa-fw me-3 text-muted"></i>
+                        <div>
+                            <div class="small text-muted">Pincode</div>
+                            <div class="fw-bold">{{ store.pincode|default:"—" }}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3 d-flex align-items-center">
                         <i class="fa fa-envelope fa-fw me-3 text-muted"></i>
                         <div>
                             <div class="small text-muted">Email</div>
@@ -103,9 +110,13 @@
                             <label class="form-label">Location</label>
                             <input type="text" name="location" class="form-control" value="{{ store.location|default:'' }}" required>
                         </div>
-                        <div class="col-md-12 mb-3">
+                        <div class="col-md-8 mb-3">
                             <label class="form-label">Address</label>
                             <textarea name="address" class="form-control" rows="2">{{ store.address|default:'' }}</textarea>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Pincode</label>
+                            <input type="text" name="pincode" class="form-control" value="{{ store.pincode|default:'' }}" maxlength="10" placeholder="Enter pincode">
                         </div>
                     </div>
                     <div class="text-end">

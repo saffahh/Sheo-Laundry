@@ -32,7 +32,7 @@
 {% endfor %}
 {% endif %}
 
-<div id="members" data-list='{"valueNames":["owner","store","centre","email","mobile","location"],"page":10,"pagination":true}'>
+<div id="members" data-list='{"valueNames":["owner","store","centre","email","mobile","location","pincode"],"page":10,"pagination":true}'>
   <div class="row align-items-center justify-content-between g-3 mb-4">
     <div class="col col-auto">
       <div class="search-box">
@@ -60,6 +60,7 @@
             <th class="sort align-middle" data-sort="email" style="min-width: 200px">EMAIL</th>
             <th class="sort align-middle" data-sort="mobile" style="min-width: 150px">PHONE</th>
             <th class="sort align-middle" data-sort="location" style="min-width: 150px">LOCATION</th>
+            <th class="sort align-middle" data-sort="pincode" style="min-width: 110px">PINCODE</th>
             <th class="sort align-middle" style="min-width: 100px">STATUS</th>
             <th class="sort align-middle" style="min-width: 150px">CREDENTIALS</th>
             <th class="sort align-middle text-center pe-0" style="min-width: 150px">ACTIONS</th>
@@ -93,6 +94,9 @@
             <td class="location align-middle white-space-nowrap py-3">
               <span class="text-body-tertiary fw-semibold">{{ store.location }}</span>
             </td>
+            <td class="pincode align-middle white-space-nowrap py-3">
+              <span class="text-body-tertiary fw-semibold">{{ store.pincode|default:"—" }}</span>
+            </td>
             <td class="align-middle white-space-nowrap py-3">
               {% if store.status == 'active' %}
                 <span class="badge badge-phoenix badge-phoenix-success">Active</span>
@@ -108,9 +112,9 @@
             </td>
             <td class="align-middle text-center white-space-nowrap pe-0 py-3">
               <div class="d-flex justify-content-center gap-2">
-                 <a href="{% url 'admin_store_detail' store.id %}" class="btn btn-sm btn-phoenix-primary px-2">
-  <span class="fas fa-eye"></span>
-</a>
+                <a href="{% url 'admin_store_detail' store.id %}" class="btn btn-sm btn-phoenix-primary px-2">
+                  <span class="fas fa-eye"></span>
+                </a>
                 <button class="btn btn-sm btn-phoenix-warning px-2" type="button"
                   data-bs-toggle="modal" data-bs-target="#editStoreModal{{ store.id }}">
                   <span class="fas fa-edit"></span>
@@ -119,9 +123,7 @@
                   onclick="confirmDelete('{% url 'delete_store' store.id %}')">
                   <span class="fas fa-trash"></span>
                 </button>
-               
               </div>
-
             </td>
           </tr>
 
@@ -158,6 +160,10 @@
                         <input type="text" name="location" class="form-control" value="{{ store.location }}" required>
                       </div>
                       <div class="col-md-6">
+                        <label class="fw-bold mb-2">Pincode</label>
+                        <input type="text" name="pincode" class="form-control" value="{{ store.pincode|default:'' }}" maxlength="10" placeholder="e.g. 673001">
+                      </div>
+                      <div class="col-md-6">
                         <label class="fw-bold mb-2">Status</label>
                         <select name="status" class="form-select">
                           <option value="active" {% if store.status == 'active' %}selected{% endif %}>Active</option>
@@ -181,7 +187,7 @@
 
           {% empty %}
           <tr>
-            <td colspan="9" class="text-center py-5">No stores found.</td>
+            <td colspan="10" class="text-center py-5">No stores found.</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -230,6 +236,10 @@
             <div class="col-md-6">
               <label class="form-label fw-bold">Location</label>
               <input class="form-control" type="text" name="location" placeholder="City / Area" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Pincode</label>
+              <input class="form-control" type="text" name="pincode" placeholder="e.g. 673001" maxlength="10">
             </div>
             <div class="col-12">
               <label class="form-label fw-bold">Address</label>
@@ -306,6 +316,5 @@
   var navLink = document.getElementById('nav18');
   if (navLink) navLink.classList.add('active');
 </script>
-
 
 {% endblock %}

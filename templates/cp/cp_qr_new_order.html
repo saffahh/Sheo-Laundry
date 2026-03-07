@@ -160,7 +160,6 @@
         <input type="hidden" name="razorpay_payment_id" id="rz_payment_id"      value="">
         <input type="hidden" name="razorpay_order_id"   id="rz_order_id"        value="">
         <input type="hidden" name="razorpay_signature"  id="rz_signature"       value="">
-        <!-- Fixed delivery charge: always 150 -->
         <input type="hidden" name="delivery_charge" value="150">
         <div id="hidden-file-inputs"></div>
 
@@ -239,12 +238,6 @@
         <!-- ── 3. SERVICES ─────────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-sparkles"></i> Select Services <span class="required">*</span></div>
-            {% comment %} <div class="cat-tabs">
-                <div class="cat-tab active" onclick="filterCat('all', this)">All</div>
-                {% for cat in categories %}
-                <div class="cat-tab" onclick="filterCat('{{ cat.id }}', this)">{{ cat.category_name }}</div>
-                {% endfor %}
-            </div> {% endcomment %}
             <div class="service-grid">
                 {% for service in services %}
                 <div class="svc-wrap" data-cat="{{ service.category_id }}">
@@ -277,10 +270,19 @@
                 </button>
             </div>
             <input type="hidden" name="delivery_type" id="delivery-type-input" value="store">
-            <div class="field">
-                <label>City <span class="required">*</span></label>
-                <input type="text" name="delivery_city" placeholder="Customer's city"
-                       value="{{ form_data.delivery_city|default:'' }}" required>
+            <div class="row2">
+                <div class="field">
+                    <label>City <span class="required">*</span></label>
+                    <input type="text" name="delivery_city" placeholder="Customer's city"
+                           value="{{ form_data.delivery_city|default:'' }}" required>
+                </div>
+                <div class="field">
+                    <label>Pincode</label>
+                    <input type="text" name="delivery_pincode" id="delivery-pincode"
+                           placeholder="6-digit pincode"
+                           value="{{ form_data.delivery_pincode|default:'' }}"
+                           maxlength="10" inputmode="numeric">
+                </div>
             </div>
             <div id="home-fields" style="display:none;">
                 <div class="field">
@@ -365,13 +367,11 @@
             </div>
             <div class="pay-status-box" id="pay-status-box"></div>
             <p class="rz-note"><i class="fa fa-lock" style="margin-right:4px;"></i>Secured by Razorpay · UPI · Cards · Net Banking · Wallets</p>
-            <!-- Single action button: Pay → auto-submit. No separate confirm button. -->
             <button type="button" class="pay-btn" id="pay-btn" onclick="initiatePayment()">
                 <i class="fa fa-bolt"></i> Pay &amp; Place Order
             </button>
         </div>
 
-        <!-- NO separate submit button — form is submitted automatically after payment -->
     </form>
 </div>
 
@@ -465,7 +465,7 @@ function updateMediaHint() {
     hint.style.display = 'block';
 }
 
-/* ── TOTALS (delivery always fixed at 150) ─────────── */
+/* ── TOTALS ─────────────────────────────────────── */
 function calcTotal() {
     let s = 0;
     document.querySelectorAll('input[name="service_id"]:checked').forEach(cb => { s += parseFloat(cb.dataset.price || 0); });
@@ -502,11 +502,6 @@ function setDelivery(type) {
     document.getElementById('tab-home').classList.toggle('active',  type === 'home');
     document.getElementById('home-fields').style.display = type === 'home' ? 'block' : 'none';
 }
-function filterCat(catId, el) {
-    document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
-    el.classList.add('active');
-    document.querySelectorAll('.svc-wrap').forEach(w => { w.style.display = (catId === 'all' || w.dataset.cat === catId) ? '' : 'none'; });
-}
 function showStatus(type, msg) {
     const box  = document.getElementById('pay-status-box');
     const icon = { loading: 'fa-spinner fa-spin', error: 'fa-times-circle' }[type] || '';
@@ -514,7 +509,7 @@ function showStatus(type, msg) {
     box.innerHTML = `<i class="fa ${icon}"></i>${msg}`;
 }
 
-/* ── RAZORPAY — auto-submit immediately after success ─ */
+/* ── RAZORPAY ─────────────────────────────────────── */
 async function initiatePayment() {
     if (grandTotal <= 0) { alert('Please select at least one service first.'); return; }
     let amt = grandTotal;
@@ -539,14 +534,12 @@ async function initiatePayment() {
             prefill: { name: document.getElementById('field-name')?.value || '', contact: document.getElementById('field-phone').value, email: document.getElementById('field-email')?.value || '' },
             theme: { color: '#10b981' },
             handler: function(r) {
-                // Fill hidden fields
                 document.getElementById('hid_payment_done').value   = '1';
                 document.getElementById('hid_payment_type').value   = payType;
                 document.getElementById('hid_advance_amount').value = amt;
                 document.getElementById('rz_payment_id').value      = r.razorpay_payment_id;
                 document.getElementById('rz_order_id').value        = r.razorpay_order_id;
                 document.getElementById('rz_signature').value       = r.razorpay_signature;
-                // Show overlay and auto-submit — no confirmation step
                 document.getElementById('processing-overlay').classList.add('show');
                 setTimeout(() => document.getElementById('orderForm').submit(), 300);
             },

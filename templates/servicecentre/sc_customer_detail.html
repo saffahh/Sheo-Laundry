@@ -1,0 +1,314 @@
+{% extends 'servicecentre/sc_navbar.html' %}
+{% load static %}
+
+{% block title %}{{ customer.customer_name }}{% endblock %}
+
+{% block content %}
+
+<style>
+    .detail-card {
+        background: white;
+        border-radius: 12px;
+        border: none;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+        margin-bottom: 20px;
+    }
+    .detail-card-header {
+        padding: 16px 20px;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: #64748b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .detail-card-header i { color: #3b82f6; }
+    .detail-card-body { padding: 20px; }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 10px 0;
+        border-bottom: 1px solid #f8fafc;
+        font-size: 14px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: #94a3b8; font-weight: 500; min-width: 130px; }
+    .info-value { color: #1e293b; font-weight: 600; text-align: right; }
+
+    .stat-pill {
+        border-radius: 10px;
+        padding: 14px 16px;
+        text-align: center;
+        flex: 1;
+    }
+    .stat-pill .pill-value { font-size: 22px; font-weight: 800; line-height: 1.1; }
+    .stat-pill .pill-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 3px; }
+
+    .customer-avatar-lg {
+        width: 60px; height: 60px;
+        border-radius: 50%;
+        background: #eff6ff;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px; font-weight: 800; color: #2563eb;
+        flex-shrink: 0;
+    }
+
+    .orders-table th {
+        font-size: 11px; font-weight: 700; color: #94a3b8;
+        text-transform: uppercase; letter-spacing: 0.6px;
+        padding: 0 12px 12px; border-bottom: 2px solid #f1f5f9;
+    }
+    .orders-table td {
+        padding: 12px; font-size: 13px;
+        border-bottom: 1px solid #f8fafc;
+        vertical-align: middle;
+    }
+    .orders-table tbody tr:last-child td { border-bottom: none; }
+    .orders-table tbody tr:hover { background: #f8faff; cursor: pointer; }
+
+    .status-badge {
+        font-size: 11px; font-weight: 600;
+        padding: 3px 10px; border-radius: 20px;
+        display: inline-block;
+    }
+    .status-Pending    { background:#f1f5f9; color:#64748b; }
+    .status-Processing { background:#fefce8; color:#ca8a04; }
+    .status-Shipped    { background:#eff6ff; color:#2563eb; }
+    .status-Delivered  { background:#f0fdf4; color:#16a34a; }
+    .status-Cancelled  { background:#fef2f2; color:#dc2626; }
+
+    .source-badge {
+        font-size: 10px; font-weight: 600;
+        padding: 2px 8px; border-radius: 20px;
+        display: inline-block;
+    }
+    .source-store { background: rgba(13,110,253,0.08); color: #0d6efd; }
+    .source-cp    { background: rgba(111,66,193,0.08);  color: #6f42c1; }
+</style>
+
+<!-- Header -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div>
+        <ul class="breadcrumb mb-1">
+            <li class="breadcrumb-item"><a href="{% url 'sc_home' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'sc_customers' %}">Customers</a></li>
+            <li class="breadcrumb-item active fw-bold">{{ customer.customer_name }}</li>
+        </ul>
+        <h1 class="page-header mb-0">{{ customer.customer_name }}</h1>
+        <div class="text-muted" style="font-size:13px;">Customer since {{ customer.created_at|date:"d M Y" }}</div>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    <!-- LEFT COLUMN -->
+    <div class="col-xl-4">
+
+        <!-- Customer Profile -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-user"></i> Customer Profile</div>
+            <div class="detail-card-body">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="customer-avatar-lg">
+                        {{ customer.customer_name|slice:":1"|upper }}
+                    </div>
+                    <div>
+                        <div class="fw-bold" style="font-size:17px; color:#1e293b;">{{ customer.customer_name }}</div>
+                        <div class="text-muted" style="font-size:12px;">#{{ customer.id|stringformat:"04d" }}</div>
+                    </div>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label"><i class="fa fa-phone me-2 text-muted"></i>Phone</span>
+                    <span class="info-value">{{ customer.phone }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label"><i class="fa fa-envelope me-2 text-muted"></i>Email</span>
+                    <span class="info-value">{{ customer.email|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label"><i class="fa fa-location-dot me-2 text-muted"></i>Address</span>
+                    <span class="info-value" style="max-width:180px;">{{ customer.address|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label"><i class="fa fa-store me-2 text-muted"></i>Store</span>
+                    <span class="info-value">{{ customer.store.store_name|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label"><i class="fa fa-calendar me-2 text-muted"></i>Joined</span>
+                    <span class="info-value">{{ customer.created_at|date:"d M Y" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-chart-bar"></i> Overview</div>
+            <div class="detail-card-body">
+                <div class="d-flex gap-2 mb-3">
+                    <div class="stat-pill" style="background:#eff6ff;">
+                        <div class="pill-value text-primary">{{ total_orders }}</div>
+                        <div class="pill-label text-primary">Orders</div>
+                    </div>
+                    <div class="stat-pill" style="background:#f0fdf4;">
+                        <div class="pill-value text-success">{{ completed }}</div>
+                        <div class="pill-label text-success">Delivered</div>
+                    </div>
+                    <div class="stat-pill" style="background:#fefce8;">
+                        <div class="pill-value text-warning">{{ pending_orders }}</div>
+                        <div class="pill-label text-warning">Pending</div>
+                    </div>
+                </div>
+                <div class="p-3 rounded-3 text-center" style="background:#f8fafc;">
+                    <div style="font-size:12px; color:#94a3b8; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Lifetime Value</div>
+                    <div style="font-size:28px; font-weight:800; color:#2563eb;">₹{{ total_spent|floatformat:2 }}</div>
+                </div>
+                {% if total_orders > 1 %}
+                <div class="text-center mt-2">
+                    <span style="background:#f0fdf4; color:#16a34a; font-size:11px; font-weight:600; padding:3px 12px; border-radius:20px;">
+                        <i class="fa fa-rotate me-1"></i> Returning Customer
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col-xl-8">
+        <div class="detail-card">
+            <div class="detail-card-header">
+                <i class="fa fa-clock-rotate-left"></i> Order History
+                <span class="ms-auto text-muted fw-500" style="font-size:12px; text-transform:none; letter-spacing:0;">
+                    {{ total_orders }} order{{ total_orders|pluralize }} total
+                </span>
+            </div>
+
+            {% if orders %}
+            <div class="table-responsive">
+                <table class="orders-table w-100">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Source</th>
+                            <th>Product</th>
+                            <th>Services</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th class="text-end pe-3">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr onclick="window.location='{% url 'sc_order_detail' order.id %}';">
+                            <td>
+                                <div class="fw-bold text-primary" style="font-size:13px;">#{{ order.order_id }}</div>
+                                <div class="text-muted" style="font-size:11px; text-transform:capitalize;">{{ order.order_type }}</div>
+                            </td>
+                            <td>
+                                {% if order.collection_point %}
+                                    <span class="source-badge source-cp">
+                                        <i class="fa fa-box-open me-1"></i>CP
+                                    </span>
+                                    <div class="fw-semibold" style="font-size:11px; color:#6f42c1; margin-top:2px;">
+                                        {{ order.collection_point.collection_point_name }}
+                                    </div>
+                                {% else %}
+                                    <span class="source-badge source-store">
+                                        <i class="fa fa-store me-1"></i>Store
+                                    </span>
+                                    <div class="fw-semibold" style="font-size:11px; color:#0d6efd; margin-top:2px;">
+                                        {{ order.store.store_name }}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="font-size:13px; font-weight:600; color:#374151;">{{ order.product_type }}</div>
+                                {% if order.product_brand %}
+                                <div class="text-muted" style="font-size:11px;">{{ order.product_brand }}{% if order.product_model %} · {{ order.product_model }}{% endif %}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if order.items.all %}
+                                    {% for item in order.items.all %}
+                                        <span style="display:inline-block; background:#eff6ff; color:#2563eb; font-size:10px; font-weight:600; padding:2px 7px; border-radius:12px; margin-bottom:2px;">
+                                            {{ item.service.get_service_name_display }}
+                                        </span>
+                                    {% endfor %}
+                                {% elif order.service %}
+                                    <span style="display:inline-block; background:#eff6ff; color:#2563eb; font-size:10px; font-weight:600; padding:2px 7px; border-radius:12px;">
+                                        {{ order.service.get_service_name_display }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted" style="font-size:12px;">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="fw-bold" style="font-size:13px; color:#1e293b;">₹{{ order.total_amount|floatformat:2 }}</div>
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ order.order_status }}">{{ order.order_status }}</span>
+                            </td>
+                            <td class="text-end pe-3">
+                                <div style="font-size:12px; color:#374151;">{{ order.created_at|date:"d M Y" }}</div>
+                                <div class="text-muted" style="font-size:11px;">{{ order.created_at|date:"h:i A" }}</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if orders.has_other_pages %}
+            <div class="d-flex align-items-center justify-content-between px-4 py-3 border-top" style="border-color:#f1f5f9 !important;">
+                <div class="text-muted" style="font-size:12px;">
+                    {{ orders.start_index }}–{{ orders.end_index }} of {{ orders.paginator.count }}
+                </div>
+                <ul class="pagination mb-0" style="gap:3px;">
+                    {% if orders.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ orders.previous_page_number }}" style="border-radius:6px; font-size:12px;">
+                            <i class="fa fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% for num in orders.paginator.page_range %}
+                        {% if orders.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link" style="border-radius:6px; font-size:12px;">{{ num }}</span>
+                        </li>
+                        {% elif num > orders.number|add:'-3' and num < orders.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}" style="border-radius:6px; font-size:12px;">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if orders.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ orders.next_page_number }}" style="border-radius:6px; font-size:12px;">
+                            <i class="fa fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="fa fa-box-open fa-2x mb-3 d-block opacity-25"></i>
+                No orders placed yet.
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

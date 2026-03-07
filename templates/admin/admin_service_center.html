@@ -157,6 +157,11 @@
                         <input type="text" name="location" class="form-control" value="{{ centre.location }}" required>
                       </div>
                       <div class="col-md-6">
+                        <label class="fw-bold mb-2">Pincode</label>
+                        <input type="text" name="pincode" class="form-control" value="{{ centre.pincode }}" maxlength="10">
+                      </div>
+
+                      <div class="col-md-6">
                         <label class="fw-bold mb-2">Status</label>
                         <select name="status" class="form-select">
                           <option value="active" {% if centre.status == 'active' %}selected{% endif %}>Active</option>
@@ -220,6 +225,12 @@
               <label class="form-label fw-bold">Location</label>
               <input class="form-control" type="text" name="location" placeholder="City / Area" required>
             </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Pincode</label>
+              <input class="form-control" type="text" name="pincode" placeholder="e.g. 673001" maxlength="10">
+            </div>
+            
             <div class="col-12">
               <label class="form-label fw-bold">Address</label>
               <textarea class="form-control" name="address" rows="2" placeholder="Full address" required></textarea>

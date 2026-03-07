@@ -385,6 +385,7 @@ def cp_qr_new_order(request, cp_code):
         delivery_type        = request.POST.get('delivery_type', 'store')
         delivery_city        = request.POST.get('delivery_city', '').strip() or None
         delivery_address     = request.POST.get('delivery_address', '').strip() or None
+        delivery_pincode     = request.POST.get('delivery_pincode', '').strip() or None
         tag_code_post        = request.POST.get('tag_code', '').strip()
 
         payment_done   = request.POST.get('hid_payment_done', '0') == '1'
@@ -501,6 +502,7 @@ def cp_qr_new_order(request, cp_code):
             delivery_type=delivery_type,
             delivery_city=delivery_city,
             delivery_address=delivery_address,
+            delivery_pincode=delivery_pincode,
             delivery_charge=Decimal(str(delivery_charge)),
         )
 
@@ -744,6 +746,7 @@ def cp_qr_edit_order(request, cp_code, pk):
         order.delivery_type        = request.POST.get('delivery_type', order.delivery_type)
         order.delivery_city        = request.POST.get('delivery_city', '').strip() or order.delivery_city
         order.delivery_address     = request.POST.get('delivery_address', '').strip() or None
+        order.delivery_pincode     = request.POST.get('delivery_pincode', '').strip() or None 
 
         # ── Delivery charge — always fixed at 150 ─────────────────────────────
         order.delivery_charge = Decimal('150.00')

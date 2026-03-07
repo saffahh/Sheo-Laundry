@@ -5,7 +5,7 @@
 {% block content %}
 <div class="container-fluid py-4 px-4">
 
-    <!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+    <!-- HEADER -->
     <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
         <div>
             <a href="{% url 'sc_all_orders' %}" class="btn btn-sm btn-outline-secondary mb-2">
@@ -17,6 +17,10 @@
                 Placed on {{ order.created_at|date:"d M Y, h:i A" }}
                 &nbsp;·&nbsp;
                 <i class="fa fa-store me-1"></i>{{ order.store.store_name }}
+                {% if order.collection_point %}
+                &nbsp;·&nbsp;
+                <i class="fa fa-box-open me-1"></i>{{ order.collection_point.collection_point_name }}
+                {% endif %}
             </small>
         </div>
 
@@ -41,10 +45,10 @@
 
     <div class="row g-4">
 
-        <!-- ═══════════════ LEFT COLUMN ═══════════════ -->
+        <!-- LEFT COLUMN -->
         <div class="col-lg-8">
 
-            <!-- ── UPDATE STATUS ──────────────────────── -->
+            <!-- UPDATE STATUS -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-pen text-muted"></i>
@@ -55,55 +59,43 @@
                         {% csrf_token %}
                         <input type="hidden" name="action" value="update_status">
                         <div class="row g-3">
-
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Payment Status</label>
                                 <select name="payment_status" class="form-select" id="payment_status_select">
                                     {% for val, label in order.PAYMENT_STATUS_CHOICES %}
-                                    <option value="{{ val }}" {% if order.payment_status == val %}selected{% endif %}>
-                                        {{ label }}
-                                    </option>
+                                    <option value="{{ val }}" {% if order.payment_status == val %}selected{% endif %}>{{ label }}</option>
                                     {% endfor %}
                                 </select>
                             </div>
-
                             <div class="col-md-6" id="advance_div" style="display:none;">
                                 <label class="form-label fw-semibold">Advance Amount (₹)</label>
                                 <input type="number" step="0.01" min="0" name="advance_amount"
-                                       class="form-control"
-                                       value="{{ order.advance_amount|floatformat:2 }}"
-                                       placeholder="0.00">
+                                       class="form-control" value="{{ order.advance_amount|floatformat:2 }}" placeholder="0.00">
                             </div>
-
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Order Status</label>
                                 <select name="order_status" class="form-select">
                                     {% for val, label in order.STATUS_CHOICES %}
-                                    <option value="{{ val }}" {% if order.order_status == val %}selected{% endif %}>
-                                        {{ label }}
-                                    </option>
+                                    <option value="{{ val }}" {% if order.order_status == val %}selected{% endif %}>{{ label }}</option>
                                     {% endfor %}
                                 </select>
                             </div>
-
                             <div class="col-12">
                                 <label class="form-label fw-semibold">Internal Notes</label>
                                 <textarea name="notes" class="form-control" rows="2"
                                           placeholder="Optional note (saved with this update)…">{{ order.notes|default:'' }}</textarea>
                             </div>
-
                             <div class="col-12 text-end">
                                 <button type="submit" class="btn btn-dark px-5">
                                     <i class="fa fa-save me-1"></i>Update
                                 </button>
                             </div>
-
                         </div>
                     </form>
                 </div>
             </div>
 
-            <!-- ── ORDER ITEMS ────────────────────────── -->
+            <!-- ORDER ITEMS -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-list-ul text-muted"></i>
@@ -126,9 +118,7 @@
                                 <tr>
                                     <td class="ps-4">
                                         <div class="fw-bold text-dark">
-                                            {% if item.service %}
-                                                {{ item.service.get_service_name_display }}
-                                            {% else %}—{% endif %}
+                                            {% if item.service %}{{ item.service.get_service_name_display }}{% else %}—{% endif %}
                                         </div>
                                         {% if item.notes %}
                                         <div class="mt-1 p-2 rounded small text-muted"
@@ -138,41 +128,32 @@
                                         {% endif %}
                                     </td>
                                     <td class="text-muted small">
-                                        {% if item.service and item.service.category %}
-                                            {{ item.service.category.category_name }}
-                                        {% else %}—{% endif %}
+                                        {% if item.service and item.service.category %}{{ item.service.category.category_name }}{% else %}—{% endif %}
                                     </td>
                                     <td>₹{{ item.price|floatformat:2 }}</td>
                                     <td class="text-center">{{ item.quantity }}</td>
                                     <td class="text-end pe-4 fw-bold">₹{{ item.total_price|floatformat:2 }}</td>
                                 </tr>
                                 {% empty %}
-                                <tr>
-                                    <td colspan="5" class="text-center text-muted py-4">No items found</td>
-                                </tr>
+                                <tr><td colspan="5" class="text-center text-muted py-4">No items found</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
                 </div>
-
-                <!-- ── Price summary ── -->
                 <div class="card-footer bg-white border-top py-3">
                     <div class="col-md-5 ms-auto">
                         <div class="d-flex justify-content-between mb-2 text-muted">
-                            <span>Subtotal</span>
-                            <span>₹{{ subtotal|floatformat:2 }}</span>
+                            <span>Subtotal</span><span>₹{{ subtotal|floatformat:2 }}</span>
                         </div>
                         {% if delivery_charge > 0 %}
                         <div class="d-flex justify-content-between mb-2">
-                            <span>Delivery Charge</span>
-                            <span>₹{{ delivery_charge|floatformat:2 }}</span>
+                            <span>Delivery Charge</span><span>₹{{ delivery_charge|floatformat:2 }}</span>
                         </div>
                         {% endif %}
                         <hr class="my-2">
                         <div class="d-flex justify-content-between fw-bold fs-6 mb-2">
-                            <span>Grand Total</span>
-                            <span>₹{{ grand_total|floatformat:2 }}</span>
+                            <span>Grand Total</span><span>₹{{ grand_total|floatformat:2 }}</span>
                         </div>
                         {% if amount_paid > 0 %}
                         <div class="d-flex justify-content-between text-success mb-2">
@@ -183,18 +164,15 @@
                         <div class="d-flex justify-content-between fw-bold">
                             <span>Balance Due</span>
                             <span class="{% if balance_due == 0 %}text-success{% else %}text-danger{% endif %}">
-                                {% if balance_due == 0 %}
-                                    <i class="fa fa-check-circle me-1"></i>Fully Paid
-                                {% else %}
-                                    ₹{{ balance_due|floatformat:2 }}
-                                {% endif %}
+                                {% if balance_due == 0 %}<i class="fa fa-check-circle me-1"></i>Fully Paid
+                                {% else %}₹{{ balance_due|floatformat:2 }}{% endif %}
                             </span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ── PRODUCT DETAILS ────────────────────── -->
+            <!-- PRODUCT DETAILS -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-shoe-prints text-muted"></i>
@@ -236,7 +214,7 @@
                 </div>
             </div>
 
-            <!-- ── PRODUCT MEDIA ──────────────────────── -->
+            <!-- PRODUCT MEDIA -->
             {% with media_list=order.media.all %}
             {% if media_list %}
             <div class="card shadow-sm border-0 mb-4">
@@ -244,18 +222,15 @@
                     <i class="fa fa-images text-muted"></i>
                     <h6 class="mb-0 fw-bold">Product Photos &amp; Videos</h6>
                     <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
-                          style="font-size:11px; border-radius:20px; padding:3px 10px;
-                                 text-transform:none; letter-spacing:0; font-weight:600;">
+                          style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0; font-weight:600;">
                         {{ media_list.count }} file{{ media_list.count|pluralize }}
                     </span>
                 </div>
                 <div class="card-body">
                     <div class="sc-media-grid">
                         {% for media in media_list %}
-                        <div class="sc-media-thumb"
-                             onclick="scOpenLightbox({{ forloop.counter0 }})"
-                             data-src="{{ media.file.url }}"
-                             data-type="{{ media.media_type }}">
+                        <div class="sc-media-thumb" onclick="scOpenLightbox({{ forloop.counter0 }})"
+                             data-src="{{ media.file.url }}" data-type="{{ media.media_type }}">
                             {% if media.is_photo %}
                                 <img src="{{ media.file.url }}" alt="product photo {{ forloop.counter }}" loading="lazy">
                             {% else %}
@@ -285,7 +260,7 @@
             {% endif %}
             {% endwith %}
 
-            <!-- ── STATUS HISTORY ─────────────────────── -->
+            <!-- STATUS HISTORY -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-clock-rotate-left text-muted"></i>
@@ -332,9 +307,7 @@
                                     <td>{{ log.updated_by }}</td>
                                 </tr>
                                 {% empty %}
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted py-3">No status updates yet</td>
-                                </tr>
+                                <tr><td colspan="6" class="text-center text-muted py-3">No status updates yet</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
@@ -345,10 +318,10 @@
         </div><!-- /col-lg-8 -->
 
 
-        <!-- ═══════════════ RIGHT COLUMN ═══════════════ -->
+        <!-- RIGHT COLUMN -->
         <div class="col-lg-4">
 
-            <!-- ── STORE INFO ─────────────────────────── -->
+            <!-- ── STORE INFO ── -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
@@ -357,11 +330,47 @@
                     <p class="mb-1 fw-bold">{{ order.store.store_name }}</p>
                     <p class="mb-1 small text-muted"><i class="fa fa-id-badge me-2"></i>{{ order.store.store_code }}</p>
                     <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.store.owner_phone }}</p>
-                    <p class="mb-0 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.store.location }}</p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.store.location }}</p>
+                    {% if order.store.pincode %}
+                    <p class="mb-0 small text-muted"><i class="fa fa-map-pin me-2"></i>Pincode: <strong class="text-dark">{{ order.store.pincode }}</strong></p>
+                    {% endif %}
                 </div>
             </div>
 
-            <!-- ── CUSTOMER INFO ──────────────────────── -->
+            <!-- ── COLLECTION POINT INFO (only if CP order) ── -->
+            {% if order.collection_point %}
+            <div class="card border-0 shadow-sm mb-4" style="border-left: 3px solid #6f42c1 !important;">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3 text-uppercase small" style="color:#6f42c1;">
+                        <i class="fa fa-box-open me-1"></i>Collection Point
+                    </h6>
+                    <p class="mb-1 fw-bold">{{ order.collection_point.collection_point_name }}</p>
+                    {% if order.collection_point.collection_point_code %}
+                    <p class="mb-1 small text-muted">
+                        <i class="fa fa-id-badge me-2"></i>{{ order.collection_point.collection_point_code }}
+                    </p>
+                    {% endif %}
+                    <p class="mb-1 small text-muted">
+                        <i class="fa fa-phone me-2"></i>{{ order.collection_point.operator_phone }}
+                    </p>
+                    <p class="mb-1 small text-muted">
+                        <i class="fa fa-map-marker-alt me-2"></i>{{ order.collection_point.location }}
+                    </p>
+                    {% if order.collection_point.pincode %}
+                    <p class="mb-1 small text-muted">
+                        <i class="fa fa-map-pin me-2"></i>Pincode: <strong class="text-dark">{{ order.collection_point.pincode }}</strong>
+                    </p>
+                    {% endif %}
+                    {% if order.collection_point.address %}
+                    <p class="mb-0 small text-muted">
+                        <i class="fa fa-location-dot me-2"></i>{{ order.collection_point.address }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- ── CUSTOMER INFO ── -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
@@ -389,7 +398,7 @@
                 </div>
             </div>
 
-            <!-- ── DELIVERY INFO ──────────────────────── -->
+            <!-- ── DELIVERY INFO ── -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
@@ -399,19 +408,22 @@
                         <span class="text-muted me-1">Method:</span>
                         <strong>{{ order.get_delivery_type_display }}</strong>
                     </p>
-                    {% if order.delivery_type == 'home' %}
-                        {% if order.delivery_city %}
-                        <p class="mb-1 small"><i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.delivery_city }}</p>
-                        {% endif %}
-                        {% if order.delivery_address %}
-                        <p class="mb-2 small text-muted ps-4">{{ order.delivery_address }}</p>
-                        {% endif %}
-                        {% if order.delivery_charge > 0 %}
-                        <p class="mb-1 small">
-                            <i class="fa fa-indian-rupee-sign me-2 text-muted"></i>
-                            Delivery charge: <strong class="text-dark">₹{{ order.delivery_charge|floatformat:2 }}</strong>
-                        </p>
-                        {% endif %}
+                    {% if order.delivery_city %}
+                    <p class="mb-1 small"><i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.delivery_city }}</p>
+                    {% endif %}
+                    {% if order.delivery_pincode %}
+                    <p class="mb-1 small">
+                        <i class="fa fa-map-pin me-2 text-muted"></i>Pincode: <strong class="text-dark">{{ order.delivery_pincode }}</strong>
+                    </p>
+                    {% endif %}
+                    {% if order.delivery_address %}
+                    <p class="mb-2 small text-muted ps-4">{{ order.delivery_address }}</p>
+                    {% endif %}
+                    {% if order.delivery_type == 'home' and order.delivery_charge > 0 %}
+                    <p class="mb-1 small">
+                        <i class="fa fa-indian-rupee-sign me-2 text-muted"></i>
+                        Delivery charge: <strong class="text-dark">₹{{ order.delivery_charge|floatformat:2 }}</strong>
+                    </p>
                     {% endif %}
                     {% if order.pickup_date %}
                     <p class="mb-1 small"><i class="fa fa-calendar me-2 text-muted"></i>Pickup: <strong>{{ order.pickup_date|date:"d M Y" }}</strong></p>
@@ -422,21 +434,17 @@
                 </div>
             </div>
 
-            <!-- ══════════════════════════════════════════
-                 PAYMENT TRANSACTIONS CARD  ← NEW
-            ══════════════════════════════════════════ -->
+            <!-- PAYMENT TRANSACTIONS -->
             {% with txns=order.transactions.all %}
             <div class="card border-0 shadow-sm mb-4" style="overflow:hidden;">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-credit-card text-muted"></i>
                     <h6 class="mb-0 fw-bold">Payment Transactions</h6>
                     <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
-                          style="font-size:11px; border-radius:20px; padding:3px 10px;
-                                 text-transform:none; letter-spacing:0;">
+                          style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0;">
                         {{ txns.count }}
                     </span>
                 </div>
-
                 {% if txns %}
                     {% for txn in txns %}
                     <div class="txn-item">
@@ -455,18 +463,13 @@
                             </div>
                             <span class="txn-amount">₹{{ txn.amount|floatformat:2 }}</span>
                         </div>
-
                         <div class="txn-meta">
                             <i class="fa fa-clock"></i>
                             <span>{{ txn.created_at|date:"d M Y, h:i A" }}</span>
                             <span class="txn-dot">·</span>
                             <span class="badge-paid-check"><i class="fa fa-check-circle"></i> Paid</span>
-                            {% if txn.paid_by %}
-                                <span class="txn-dot">·</span>
-                                <span>{{ txn.paid_by }}</span>
-                            {% endif %}
+                            {% if txn.paid_by %}<span class="txn-dot">·</span><span>{{ txn.paid_by }}</span>{% endif %}
                         </div>
-
                         {% if txn.razorpay_payment_id %}
                         <div class="rz-block">
                             <div class="rz-label"><i class="fa fa-check-circle text-success"></i> Payment ID</div>
@@ -479,7 +482,6 @@
                         {% endif %}
                     </div>
                     {% endfor %}
-
                     <div class="txn-footer">
                         <div class="txn-footer-item">
                             <span class="txn-footer-label">Total Paid</span>
@@ -492,7 +494,6 @@
                             </span>
                         </div>
                     </div>
-
                 {% else %}
                     <div class="txn-empty">
                         <i class="fa fa-credit-card fa-2x mb-2 d-block opacity-25"></i>
@@ -501,12 +502,8 @@
                 {% endif %}
             </div>
             {% endwith %}
-            <!-- ── END TRANSACTIONS CARD ── -->
 
-
-            <!-- ════════════════════════════════════════════
-                 SCANNER / QR CODE CARD
-            ════════════════════════════════════════════ -->
+            <!-- SCANNER / QR CODE -->
             {% if scanner %}
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body text-center">
@@ -524,7 +521,6 @@
                             {% else %}<i class="fa fa-check-double me-1"></i>Completed{% endif %}
                         </span>
                     </div>
-
                     {% if scanner.qr_code %}
                     <div class="qr-wrapper mx-auto mb-3">
                         <img src="{{ scanner.qr_code.url }}" alt="QR Code for {{ scanner.scanner_label }}" class="qr-img">
@@ -535,13 +531,11 @@
                         <p class="small text-muted mt-2 mb-0">QR image not generated</p>
                     </div>
                     {% endif %}
-
                     <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill mb-3"
                          style="background:#f1f5f9; border:1.5px solid #e2e8f0;">
                         <i class="fa fa-tag text-muted" style="font-size:12px;"></i>
                         <span class="fw-bold" style="font-size:14px; letter-spacing:1px;">{{ scanner.scanner_label }}</span>
                     </div>
-
                     {% if scanner.current_order_id == order.pk %}
                     <div class="pt-2 border-top mt-3">
                         <form method="POST"
@@ -567,7 +561,6 @@
                     {% endif %}
                 </div>
             </div>
-
             {% elif order.scanner_label_used %}
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
@@ -582,7 +575,7 @@
             </div>
             {% endif %}
 
-            <!-- ── CALL CUSTOMER ──────────────────────── -->
+            <!-- CALL CUSTOMER -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="fa fa-phone text-muted"></i>
@@ -609,7 +602,7 @@
                 </div>
             </div>
 
-            <!-- ── CALL HISTORY ───────────────────────── -->
+            <!-- CALL HISTORY -->
             <div class="card shadow-sm border-0">
                 <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="fa fa-clock-rotate-left text-muted"></i>
@@ -643,14 +636,11 @@
             </div>
 
         </div><!-- /col-lg-4 -->
-
     </div><!-- /row -->
 </div><!-- /container -->
 
 
-<!-- ══════════════════════════════════════════════════════════
-     LIGHTBOX
-══════════════════════════════════════════════════════════ -->
+<!-- LIGHTBOX -->
 <div id="scLightbox" onclick="scCloseLightboxBackdrop(event)">
     <button class="sc-lb-close" onclick="scCloseLightbox()">&times;</button>
     <button class="sc-lb-nav prev" onclick="scShiftLightbox(-1)"><i class="fa fa-chevron-left"></i></button>
@@ -659,145 +649,52 @@
     <div class="sc-lb-counter" id="scLbCounter"></div>
 </div>
 
-
 <style>
     .card { border-radius: 10px; }
-
-    /* ── QR ── */
-    .qr-wrapper {
-        width:160px; height:160px; padding:10px; background:white;
-        border:2px solid #e2e8f0; border-radius:12px;
-        display:flex; align-items:center; justify-content:center;
-        box-shadow:0 2px 8px rgba(0,0,0,0.06);
-    }
+    .qr-wrapper { width:160px; height:160px; padding:10px; background:white; border:2px solid #e2e8f0; border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
     .qr-img { width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }
-    .qr-placeholder {
-        width:160px; height:160px; background:#f8fafc; border:2px dashed #e2e8f0;
-        border-radius:12px; display:flex; flex-direction:column;
-        align-items:center; justify-content:center;
-    }
-    .btn-outline-danger:hover { background:#dc2626; border-color:#dc2626; color:white; }
-
-    /* ── Media grid ── */
+    .qr-placeholder { width:160px; height:160px; background:#f8fafc; border:2px dashed #e2e8f0; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
     .sc-media-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; }
-    .sc-media-thumb {
-        position:relative; border-radius:10px; overflow:hidden; aspect-ratio:1;
-        background:#f1f5f9; border:1.5px solid #e2e8f0; cursor:pointer;
-        transition:transform 0.15s, box-shadow 0.15s;
-    }
+    .sc-media-thumb { position:relative; border-radius:10px; overflow:hidden; aspect-ratio:1; background:#f1f5f9; border:1.5px solid #e2e8f0; cursor:pointer; transition:transform 0.15s, box-shadow 0.15s; }
     .sc-media-thumb:hover { transform:scale(1.04); box-shadow:0 4px 16px rgba(0,0,0,0.13); }
     .sc-media-thumb img, .sc-media-thumb video { width:100%; height:100%; object-fit:cover; display:block; }
-    .sc-media-badge {
-        position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.55);
-        color:white; font-size:10px; padding:2px 7px; border-radius:4px; font-weight:600; pointer-events:none;
-    }
-    .sc-video-play {
-        position:absolute; inset:0; display:flex; align-items:center;
-        justify-content:center; font-size:30px; color:rgba(255,255,255,0.9); pointer-events:none;
-    }
-
-    /* ── Lightbox ── */
-    #scLightbox {
-        display:none; position:fixed; inset:0; z-index:9999;
-        background:rgba(0,0,0,0.93); align-items:center; justify-content:center; flex-direction:column;
-    }
+    .sc-media-badge { position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.55); color:white; font-size:10px; padding:2px 7px; border-radius:4px; font-weight:600; pointer-events:none; }
+    .sc-video-play { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; color:rgba(255,255,255,0.9); pointer-events:none; }
+    #scLightbox { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.93); align-items:center; justify-content:center; flex-direction:column; }
     #scLightbox.open { display:flex; }
-    #scLightbox img, #scLightbox video {
-        max-width:92vw; max-height:82vh; border-radius:10px;
-        object-fit:contain; box-shadow:0 8px 40px rgba(0,0,0,0.5);
-    }
-    .sc-lb-close {
-        position:absolute; top:18px; right:22px; color:white; font-size:30px;
-        cursor:pointer; background:none; border:none; opacity:0.8; line-height:1; z-index:1;
-    }
+    #scLightbox img, #scLightbox video { max-width:92vw; max-height:82vh; border-radius:10px; object-fit:contain; box-shadow:0 8px 40px rgba(0,0,0,0.5); }
+    .sc-lb-close { position:absolute; top:18px; right:22px; color:white; font-size:30px; cursor:pointer; background:none; border:none; opacity:0.8; line-height:1; z-index:1; }
     .sc-lb-close:hover { opacity:1; }
-    .sc-lb-nav {
-        position:absolute; top:50%; transform:translateY(-50%);
-        background:rgba(255,255,255,0.15); border:none; color:white;
-        font-size:22px; padding:12px 16px; border-radius:8px; cursor:pointer; z-index:1;
-    }
+    .sc-lb-nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.15); border:none; color:white; font-size:22px; padding:12px 16px; border-radius:8px; cursor:pointer; z-index:1; }
     .sc-lb-nav:hover { background:rgba(255,255,255,0.28); }
-    .sc-lb-nav.prev { left:16px; }
-    .sc-lb-nav.next { right:16px; }
+    .sc-lb-nav.prev { left:16px; } .sc-lb-nav.next { right:16px; }
     .sc-lb-counter { color:rgba(255,255,255,0.6); font-size:13px; margin-top:14px; }
-
-    /* ══ TRANSACTION STYLES ═══════════════════════════════════════════ */
-    .txn-item {
-        padding: 14px 18px;
-        border-bottom: 1px solid #f1f5f9;
-        transition: background 0.15s;
-    }
-    .txn-item:last-of-type { border-bottom: none; }
-    .txn-item:hover { background: #fafcff; }
-
-    .txn-header {
-        display: flex; align-items: center;
-        justify-content: space-between;
-        margin-bottom: 7px; flex-wrap: wrap; gap: 5px;
-    }
-    .txn-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .txn-label  { font-size: 13px; font-weight: 700; color: #1e293b; }
-    .txn-amount { font-size: 15px; font-weight: 800; color: #1e293b; white-space: nowrap; }
-
-    .txn-meta {
-        display: flex; align-items: center; gap: 6px;
-        font-size: 12px; color: #64748b; flex-wrap: wrap; margin-bottom: 8px;
-    }
-    .txn-dot { color: #cbd5e1; }
-
-    .badge-advance {
-        background: #ff6b35; color: white;
-        font-size: 10px; font-weight: 700; border-radius: 5px; padding: 2px 8px;
-    }
-    .badge-full {
-        background: #16a34a; color: white;
-        font-size: 10px; font-weight: 700; border-radius: 5px; padding: 2px 8px;
-    }
-    .badge-method {
-        background: #f1f5f9; color: #475569;
-        font-size: 10px; font-weight: 600; border-radius: 5px; padding: 2px 8px;
-        text-transform: capitalize;
-    }
-    .badge-paid-check {
-        display: inline-flex; align-items: center; gap: 3px;
-        background: #dcfce7; color: #16a34a;
-        font-size: 10px; font-weight: 600; border-radius: 20px; padding: 2px 8px;
-    }
-
-    .rz-block {
-        background: #f0f7ff; border-left: 3px solid #3b82f6;
-        border-radius: 6px; padding: 9px 12px; font-size: 12px;
-    }
-    .rz-label {
-        font-size: 10px; font-weight: 700; text-transform: uppercase;
-        letter-spacing: 0.5px; color: #94a3b8;
-        display: flex; align-items: center; gap: 4px; margin-bottom: 2px;
-    }
-    .rz-value { font-weight: 600; word-break: break-all; margin-bottom: 6px; }
-    .rz-value:last-child { margin-bottom: 0; }
-    .rz-primary   { color: #2563eb; font-size: 12px; }
-    .rz-secondary { color: #64748b; font-size: 11px; }
-
-    .txn-footer {
-        padding: 12px 18px; background: #f8fafc;
-        display: flex; justify-content: space-between;
-        align-items: center; flex-wrap: wrap; gap: 8px;
-        border-top: 1px solid #f1f5f9;
-    }
-    .txn-footer-item  { display: flex; flex-direction: column; gap: 1px; }
-    .txn-footer-label { font-size: 10px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
-    .txn-footer-value { font-size: 15px; font-weight: 800; }
-
-    .txn-empty {
-        text-align: center; padding: 28px 20px;
-        color: #94a3b8; font-size: 13px;
-    }
-    /* ═══════════════════════════════════════════════════════════════ */
+    .txn-item { padding:14px 18px; border-bottom:1px solid #f1f5f9; transition:background 0.15s; }
+    .txn-item:last-of-type { border-bottom:none; }
+    .txn-item:hover { background:#fafcff; }
+    .txn-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; flex-wrap:wrap; gap:5px; }
+    .txn-badges { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+    .txn-label { font-size:13px; font-weight:700; color:#1e293b; }
+    .txn-amount { font-size:15px; font-weight:800; color:#1e293b; white-space:nowrap; }
+    .txn-meta { display:flex; align-items:center; gap:6px; font-size:12px; color:#64748b; flex-wrap:wrap; margin-bottom:8px; }
+    .txn-dot { color:#cbd5e1; }
+    .badge-advance { background:#ff6b35; color:white; font-size:10px; font-weight:700; border-radius:5px; padding:2px 8px; }
+    .badge-full { background:#16a34a; color:white; font-size:10px; font-weight:700; border-radius:5px; padding:2px 8px; }
+    .badge-method { background:#f1f5f9; color:#475569; font-size:10px; font-weight:600; border-radius:5px; padding:2px 8px; text-transform:capitalize; }
+    .badge-paid-check { display:inline-flex; align-items:center; gap:3px; background:#dcfce7; color:#16a34a; font-size:10px; font-weight:600; border-radius:20px; padding:2px 8px; }
+    .rz-block { background:#f0f7ff; border-left:3px solid #3b82f6; border-radius:6px; padding:9px 12px; font-size:12px; }
+    .rz-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#94a3b8; display:flex; align-items:center; gap:4px; margin-bottom:2px; }
+    .rz-value { font-weight:600; word-break:break-all; margin-bottom:6px; }
+    .rz-value:last-child { margin-bottom:0; }
+    .rz-primary { color:#2563eb; font-size:12px; } .rz-secondary { color:#64748b; font-size:11px; }
+    .txn-footer { padding:12px 18px; background:#f8fafc; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid #f1f5f9; }
+    .txn-footer-item { display:flex; flex-direction:column; gap:1px; }
+    .txn-footer-label { font-size:10px; color:#94a3b8; font-weight:600; text-transform:uppercase; letter-spacing:0.4px; }
+    .txn-footer-value { font-size:15px; font-weight:800; }
+    .txn-empty { text-align:center; padding:28px 20px; color:#94a3b8; font-size:13px; }
 </style>
 
-
 <script>
-    /* ── Advance payment toggle ── */
     (function () {
         const sel = document.getElementById('payment_status_select');
         const div = document.getElementById('advance_div');
@@ -806,7 +703,6 @@
         sel.addEventListener('change', toggle);
     })();
 
-    /* ── Lightbox ── */
     const scMediaItems = Array.from(document.querySelectorAll('.sc-media-thumb')).map(el => ({
         src: el.dataset.src, type: el.dataset.type
     }));
@@ -834,11 +730,9 @@
         const wrapper = document.getElementById('scLbMedia');
         const counter = document.getElementById('scLbCounter');
         const oldVid = wrapper.querySelector('video'); if (oldVid) oldVid.pause();
-        if (item.type === 'photo') {
-            wrapper.innerHTML = `<img src="${item.src}" alt="media ${scCurrentIndex + 1}">`;
-        } else {
-            wrapper.innerHTML = `<video src="${item.src}" controls autoplay style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
-        }
+        wrapper.innerHTML = item.type === 'photo'
+            ? `<img src="${item.src}" alt="media ${scCurrentIndex + 1}">`
+            : `<video src="${item.src}" controls autoplay style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
         counter.textContent = `${scCurrentIndex + 1} / ${scMediaItems.length}`;
         const showNav = scMediaItems.length > 1;
         document.querySelector('.sc-lb-nav.prev').style.display = showNav ? '' : 'none';

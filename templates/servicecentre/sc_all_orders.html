@@ -241,33 +241,19 @@
                             </div>
                         </td>
 
-                        <!-- Source: Collection Point (via scanner) or Store -->
+                        <!-- Source -->
                         <td>
-                            {% if order.scanner and order.scanner.origin_collection_point %}
-                                {# Scanner was assigned to a collection point #}
+                            {% if order.collection_point %}
                                 <span class="source-badge-cp">
                                     <i class="fa fa-box-open me-1"></i>CP
                                 </span>
                                 <div class="fw-semibold text-dark" style="font-size:12px;">
-                                    {{ order.scanner.origin_collection_point.collection_point_name }}
+                                    {{ order.collection_point.collection_point_name }}
                                 </div>
                                 <div class="text-muted" style="font-size:11px;">
-                                    {{ order.scanner.origin_collection_point.location }}
-                                </div>
-                            {% elif order.scanner_label_used %}
-                                {# Order came via QR scan — scanner may have been reset already #}
-                                {# Still show store as source since we can't determine CP after reset #}
-                                <span class="source-badge-store">
-                                    <i class="fa fa-store me-1"></i>Store
-                                </span>
-                                <div class="fw-semibold text-dark" style="font-size:12px;">
-                                    {{ order.store.store_name }}
-                                </div>
-                                <div class="text-muted" style="font-size:11px;">
-                                    <i class="fa fa-tag me-1"></i>{{ order.scanner_label_used }}
+                                    {{ order.collection_point.location }}
                                 </div>
                             {% else %}
-                                {# Regular store order, no scanner #}
                                 <span class="source-badge-store">
                                     <i class="fa fa-store me-1"></i>Store
                                 </span>

@@ -424,6 +424,10 @@
                     <span class="info-label">City</span>
                     <span class="info-value">{{ order.delivery_city|default:"—" }}</span>
                 </div>
+                <div class="info-row">
+                    <span class="info-label">Pincode</span>
+                    <span class="info-value">{{ order.delivery_pincode|default:"—" }}</span>
+                </div>
                 {% if order.delivery_type == 'home' %}
                 <div class="info-row">
                     <span class="info-label">Delivery Address</span>

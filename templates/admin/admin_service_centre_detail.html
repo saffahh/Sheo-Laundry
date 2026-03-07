@@ -94,6 +94,16 @@
               <p class="mb-0 text-body-secondary ps-4">{{ centre.location }}</p>
             </div>
 
+            {% if centre.pincode %}
+            <div class="mb-3">
+              <div class="d-flex align-items-center mb-1">
+                <span class="me-2 uil uil-map-pin-alt"></span>
+                <h6 class="text-body-highlight mb-0">Pincode</h6>
+              </div>
+              <p class="mb-0 text-body-secondary ps-4">{{ centre.pincode }}</p>
+            </div>
+            {% endif %}
+
             <!-- Address -->
             {% if centre.address %}
             <div class="mb-3">
@@ -275,7 +285,7 @@
                   <th>Owner</th>
                   <th>Location</th>
                   <th>Status</th>
-                  <th class="text-center">Action</th>
+                  <!-- <th class="text-center">Action</th> -->
                 </tr>
               </thead>
               <tbody>
@@ -290,9 +300,9 @@
                       {{ store.status|capfirst }}
                     </span>
                   </td>
-                  <td class="text-center">
+                  <!-- <td class="text-center">
                     <a href="{% url 'sc_store_detail' store.id %}" class="btn btn-phoenix-primary btn-sm">View</a>
-                  </td>
+                  </td> -->
                 </tr>
                 {% empty %}
                 <tr>
@@ -542,6 +552,10 @@
               <label class="fw-bold mb-2">Location</label>
               <input type="text" name="location" class="form-control" value="{{ centre.location }}">
             </div>
+            <div class="col-md-6">
+            <label class="fw-bold mb-2">Pincode</label>
+            <input type="text" name="pincode" class="form-control" value="{{ centre.pincode }}" maxlength="10">
+          </div>
             <div class="col-md-6">
               <label class="fw-bold mb-2">Status</label>
               <select name="status" class="form-select">

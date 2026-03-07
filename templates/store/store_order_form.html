@@ -427,12 +427,27 @@
                             <i class="fa fa-home"></i> Home Delivery
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">City <span class="text-danger">*</span></label>
-                        <input type="text" name="delivery_city" id="delivery_city" class="form-control"
-                               placeholder="e.g. Mumbai" required
-                               value="{{ form_data.delivery_city|default:'' }}">
+
+                    <!-- City + Pincode side by side -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label">City <span class="text-danger">*</span></label>
+                            <input type="text" name="delivery_city" id="delivery_city" class="form-control"
+                                   placeholder="e.g. Mumbai" required
+                                   value="{{ form_data.delivery_city|default:'' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Pincode</label>
+                            <input type="text" name="delivery_pincode" id="delivery_pincode"
+                                   class="form-control"
+                                   placeholder="e.g. 673001"
+                                   maxlength="6"
+                                   oninput="this.value=this.value.replace(/\D/g,'').slice(0,6); validatePincode(this)"
+                                   value="{{ form_data.delivery_pincode|default:'' }}">
+                            <div class="invalid-feedback">Enter a valid 6-digit pincode.</div>
+                        </div>
                     </div>
+
                     <div id="home-address-section" style="display:none;">
                         <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
                         <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2"
@@ -478,7 +493,6 @@
                         <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
                     </div>
                 </div>
-
 
                 <!-- ── PAYMENT SECTION ── -->
                 <div class="form-section" id="payment-section">
@@ -560,7 +574,6 @@
                     </a>
                 </div>
 
-                
                 <!-- Submit -->
                 <div class="form-section">
                     <button type="submit" id="place-order-btn" class="btn btn-primary w-100 fw-bold py-2"
@@ -702,6 +715,15 @@ function validateEmail(input) {
     const val=input.value.trim(); if(!val){input.classList.remove('is-valid','is-invalid');return true;}
     const ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
     input.classList.toggle('is-valid',ok); input.classList.toggle('is-invalid',!ok); return ok;
+}
+
+// ─── Pincode Validation ────────────────────────────────────────────────────────
+function validatePincode(input) {
+    const val = input.value.replace(/\D/g, '');
+    if (!val) { input.classList.remove('is-valid', 'is-invalid'); return; }
+    const ok = val.length === 6;
+    input.classList.toggle('is-valid', ok);
+    input.classList.toggle('is-invalid', !ok);
 }
 
 // ─── Service Selection ─────────────────────────────────────────────────────────
@@ -921,6 +943,11 @@ document.getElementById('orderForm').addEventListener('submit', function(e) {
     if(document.getElementById('input_delivery_type').value==='home'){
         const addr=document.getElementById('delivery_address').value.trim();
         if(!addr){document.getElementById('delivery_address').classList.add('is-invalid');valid=false;}
+    }
+    // Validate pincode if filled
+    const pincode=document.getElementById('delivery_pincode');
+    if(pincode.value.trim() && pincode.value.trim().length !== 6){
+        pincode.classList.add('is-invalid'); valid=false;
     }
     if(!valid){e.preventDefault();return;}
     if(!paymentDone) {

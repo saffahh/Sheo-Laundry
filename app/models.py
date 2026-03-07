@@ -37,6 +37,7 @@ class ServiceCentre_db(models.Model):
     operator_email = models.EmailField(unique=True)
     service_centre_name = models.CharField(max_length=150, blank=True, null=True)
     location = models.CharField(max_length=150)
+    pincode = models.CharField(max_length=10, blank=True, null=True) 
     address = models.TextField(blank=True, null=True)
     status = models.CharField(
         max_length=10,
@@ -107,6 +108,7 @@ class Store_db(models.Model):
     owner_email = models.EmailField(unique=True)
     store_name = models.TextField(blank=True, null=True)
     location = models.CharField(max_length=150)
+    pincode = models.CharField(max_length=10, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     status = models.CharField(max_length=10, choices=[('active', 'Active'), ('inactive', 'Inactive')], default='active')
     is_active = models.BooleanField(default=True)
@@ -143,6 +145,7 @@ class CollectionPoint_db(models.Model):
     operator_email = models.EmailField(unique=True)
     collection_point_name = models.CharField(max_length=150)
     location = models.CharField(max_length=150)
+    pincode = models.CharField(max_length=10, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     status = models.CharField(max_length=10, choices=[('active', 'Active'), ('inactive', 'Inactive')], default='active')
     is_active = models.BooleanField(default=True)
@@ -161,6 +164,7 @@ class Customer_db(models.Model):
     email = models.EmailField(blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    
 
     def __str__(self):
         return f"{self.customer_name} ({self.phone})"
@@ -264,6 +268,7 @@ class ServiceOrder_db(models.Model):
     order_status   = models.CharField(max_length=20, choices=STATUS_CHOICES,         default='Pending')
     payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='Pending')
     order_type = models.CharField(max_length=20, choices=ORDER_TYPE_CHOICES, default='store')
+
     
       
 
@@ -273,6 +278,7 @@ class ServiceOrder_db(models.Model):
 
     delivery_type    = models.CharField(max_length=10, choices=DELIVERY_TYPE_CHOICES, default='store')
     delivery_city    = models.CharField(max_length=150, blank=True, null=True)
+    delivery_pincode = models.CharField(max_length=10, blank=True, null=True)
     delivery_address = models.TextField(blank=True, null=True)
     delivery_charge  = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
 
