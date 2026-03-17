@@ -8,14 +8,14 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0fdf4; min-height: 100vh; padding-bottom: 40px; }
-        .top-bar { background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #eff6ff; min-height: 100vh; padding-bottom: 40px; }
+        .top-bar { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
         .top-bar .back { color: white; text-decoration: none; font-size: 18px; opacity: 0.9; }
         .top-bar h1 { font-size: 18px; font-weight: 700; flex: 1; }
         .top-bar .cp-name { font-size: 11px; opacity: 0.8; }
         .page-wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px; }
-        .tag-badge { background: white; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 2px solid #d1fae5; }
-        .tag-badge i { color: #10b981; font-size: 20px; }
+        .tag-badge { background: white; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 2px solid #bfdbfe; }
+        .tag-badge i { color: #2563eb; font-size: 20px; }
         .tag-badge .lbl { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
         .tag-badge .code { font-size: 16px; font-weight: 800; color: #1e293b; font-family: monospace; letter-spacing: 2px; }
         .alerts { margin-bottom: 16px; }
@@ -23,18 +23,18 @@
         .alert-danger  { background: #fee2e2; color: #b91c1c; }
         .alert-success { background: #dcfce7; color: #15803d; }
         .section { background: white; border-radius: 16px; padding: 20px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-        .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #10b981; margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+        .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #2563eb; margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
         .field { margin-bottom: 14px; }
         .field label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 5px; }
         .field input, .field select, .field textarea { width: 100%; padding: 11px 14px; border: 2px solid #e5e7eb; border-radius: 10px; font-size: 14px; color: #1e293b; outline: none; transition: border-color 0.2s; background: #fafafa; }
-        .field input:focus, .field select:focus, .field textarea:focus { border-color: #10b981; background: white; }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color: #2563eb; background: white; }
         .field textarea { resize: vertical; min-height: 70px; }
         .required { color: #ef4444; }
         .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
         /* Fixed delivery display */
-        .delivery-fixed { display: flex; align-items: center; gap: 10px; background: #f0fdf4; border: 2px solid #d1fae5; border-radius: 10px; padding: 11px 14px; }
-        .delivery-fixed .amount { font-size: 16px; font-weight: 800; color: #065f46; }
+        .delivery-fixed { display: flex; align-items: center; gap: 10px; background: #eff6ff; border: 2px solid #bfdbfe; border-radius: 10px; padding: 11px 14px; }
+        .delivery-fixed .amount { font-size: 16px; font-weight: 800; color: #1e3a8a; }
         .delivery-fixed .note { font-size: 11px; color: #6b7280; }
 
         /* Phone lookup */
@@ -45,33 +45,30 @@
         .customer-card.new   { background: #fffbeb; border-color: #fde68a; color: #92400e; }
         .customer-card .cname { font-weight: 800; font-size: 15px; margin-bottom: 3px; }
         .customer-card .cmeta { font-size: 12px; opacity: 0.8; }
-        .autofilled { border-color: #10b981 !important; background: #f0fdf4 !important; }
+        .autofilled { border-color: #2563eb !important; background: #eff6ff !important; }
 
         /* Services */
-        .cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-        .cat-tab { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 2px solid #e5e7eb; cursor: pointer; background: white; color: #64748b; transition: all 0.15s; }
-        .cat-tab.active { border-color: #10b981; background: #f0fdf4; color: #065f46; }
         .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
         .service-item { display: none; }
         .service-label { display: flex; flex-direction: column; padding: 11px 13px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; transition: all 0.15s; background: #fafafa; }
-        .service-label:hover { border-color: #10b981; background: #f0fdf4; }
-        .service-item:checked + .service-label { border-color: #10b981; background: #f0fdf4; }
+        .service-label:hover { border-color: #2563eb; background: #eff6ff; }
+        .service-item:checked + .service-label { border-color: #2563eb; background: #eff6ff; }
         .svc-name { font-weight: 700; font-size: 13px; }
         .svc-price { font-size: 11px; color: #64748b; margin-top: 2px; }
-        .service-item:checked + .service-label .svc-price { color: #10b981; font-weight: 700; }
+        .service-item:checked + .service-label .svc-price { color: #2563eb; font-weight: 700; }
 
         /* Delivery */
         .delivery-tabs { display: flex; background: #f1f5f9; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
         .delivery-tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: #64748b; border: none; background: none; }
-        .delivery-tab.active { background: white; color: #10b981; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        .delivery-tab.active { background: white; color: #2563eb; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
 
         /* Media */
         .media-pick-btns { display: flex; gap: 8px; margin-bottom: 12px; }
         .media-pick-btn { flex: 1; padding: 11px 8px; border: 2px solid #e5e7eb; border-radius: 10px; background: white; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.15s; }
-        .media-pick-btn:hover { border-color: #10b981; color: #10b981; background: #f0fdf4; }
-        .dropzone { border: 2px dashed #d1fae5; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; background: #f0fdf4; transition: all 0.15s; margin-bottom: 12px; }
-        .dropzone:hover, .dropzone.drag-over { border-color: #10b981; background: #dcfce7; }
-        .dropzone i { font-size: 24px; color: #10b981; margin-bottom: 6px; display: block; }
+        .media-pick-btn:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+        .dropzone { border: 2px dashed #93c5fd; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; background: #eff6ff; transition: all 0.15s; margin-bottom: 12px; }
+        .dropzone:hover, .dropzone.drag-over { border-color: #2563eb; background: #dbeafe; }
+        .dropzone i { font-size: 24px; color: #2563eb; margin-bottom: 6px; display: block; }
         .dropzone p { font-size: 13px; color: #374151; font-weight: 600; margin: 0 0 2px; }
         .dropzone small { font-size: 11px; color: #94a3b8; }
         .preview-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
@@ -83,30 +80,33 @@
 
         /* Summary */
         .price-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; color: #374151; }
+        .price-row.fee-row { font-size: 11px; color: #94a3b8; padding: 3px 0; }
         .price-row.total { font-weight: 800; font-size: 16px; border-top: 2px dashed #e5e7eb; margin-top: 6px; padding-top: 10px; color: #1e293b; }
+        .fee-info-box { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 9px 13px; margin-bottom: 10px; font-size: 11px; color: #1e3a8a; display: flex; gap: 7px; align-items: flex-start; }
 
         /* Payment */
-        .online-notice { background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #065f46; margin-bottom: 16px; display: flex; gap: 8px; align-items: flex-start; }
+        .online-notice { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #1e3a8a; margin-bottom: 16px; display: flex; gap: 8px; align-items: flex-start; }
         .pay-type-row { display: flex; gap: 8px; margin-bottom: 14px; }
         .pay-type-btn { flex: 1; padding: 12px 8px; border: 2px solid #e5e7eb; border-radius: 12px; background: #fafafa; cursor: pointer; text-align: center; font-size: 13px; font-weight: 700; color: #64748b; transition: all 0.15s; }
         .pay-type-btn i { display: block; font-size: 20px; margin-bottom: 5px; }
-        .pay-type-btn.active { border-color: #10b981; background: #f0fdf4; color: #065f46; }
+        .pay-type-btn.active { border-color: #2563eb; background: #eff6ff; color: #1e3a8a; }
         .advance-wrap { display: none; margin-bottom: 14px; }
         .pay-summary { background: #f8fafc; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
         .pay-sum-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
-        .pay-sum-row.hl { font-weight: 800; font-size: 15px; color: #10b981; margin-top: 6px; border-top: 1.5px dashed #e5e7eb; padding-top: 8px; }
+        .pay-sum-row.fee-sub { font-size: 11px; color: #94a3b8; }
+        .pay-sum-row.hl { font-weight: 800; font-size: 15px; color: #2563eb; margin-top: 6px; border-top: 1.5px dashed #e5e7eb; padding-top: 8px; }
         .pay-status-box { border-radius: 10px; padding: 11px 14px; font-size: 13px; font-weight: 600; margin-bottom: 12px; display: none; align-items: center; gap: 8px; }
-        .pay-status-box.loading { display: flex; background: #fffbeb; border: 1.5px solid #fde68a; color: #92400e; }
+        .pay-status-box.loading { display: flex; background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e3a8a; }
         .pay-status-box.error   { display: flex; background: #fee2e2; border: 1.5px solid #fca5a5; color: #b91c1c; }
         .rz-note { text-align: center; font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
-        .pay-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #10b981, #059669); color: white; box-shadow: 0 4px 14px rgba(16,185,129,0.35); transition: all 0.2s; }
+        .pay-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; box-shadow: 0 4px 14px rgba(37,99,235,0.35); transition: all 0.2s; }
         .pay-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
 
-        /* Processing overlay — shown while auto-submitting */
+        /* Processing overlay */
         .processing-overlay { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.8); flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
         .processing-overlay.show { display: flex; }
         .processing-card { background: white; border-radius: 20px; padding: 36px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 280px; }
-        .processing-card .spin-icon { font-size: 44px; color: #10b981; animation: spin 1s linear infinite; display: block; margin-bottom: 16px; }
+        .processing-card .spin-icon { font-size: 44px; color: #2563eb; animation: spin 1s linear infinite; display: block; margin-bottom: 16px; }
         .processing-card .title { font-size: 17px; font-weight: 800; color: #1e293b; margin-bottom: 6px; }
         .processing-card .sub { font-size: 13px; color: #64748b; }
         @keyframes spin { to { transform: rotate(360deg); } }
@@ -114,7 +114,7 @@
 </head>
 <body>
 
-<!-- Auto-submit overlay shown immediately after payment succeeds -->
+<!-- Auto-submit overlay -->
 <div class="processing-overlay" id="processing-overlay">
     <div class="processing-card">
         <i class="fa fa-circle-notch spin-icon"></i>
@@ -160,7 +160,7 @@
         <input type="hidden" name="razorpay_payment_id" id="rz_payment_id"      value="">
         <input type="hidden" name="razorpay_order_id"   id="rz_order_id"        value="">
         <input type="hidden" name="razorpay_signature"  id="rz_signature"       value="">
-        <input type="hidden" name="delivery_charge" value="150">
+        <input type="hidden" name="delivery_charge"     value="150">
         <div id="hidden-file-inputs"></div>
 
         <!-- ── 1. CUSTOMER ─────────────────── -->
@@ -291,11 +291,10 @@
                               placeholder="Full address for home delivery">{{ form_data.delivery_address|default:'' }}</textarea>
                 </div>
             </div>
-            <!-- Fixed ₹150 — not editable -->
             <div class="field">
                 <label>Delivery Charge</label>
                 <div class="delivery-fixed">
-                    <i class="fa fa-tag" style="color:#10b981;"></i>
+                    <i class="fa fa-tag" style="color:#2563eb;"></i>
                     <span class="amount">₹150.00</span>
                     <span class="note">Standard charge — fixed</span>
                 </div>
@@ -332,6 +331,14 @@
             <div class="section-title"><i class="fa fa-receipt"></i> Order Summary</div>
             <div class="price-row"><span>Services</span><span id="sum-services">₹0.00</span></div>
             <div class="price-row"><span>Delivery Charge</span><span>₹150.00</span></div>
+            <div class="price-row fee-row">
+                <span><i class="fa fa-info-circle" style="margin-right:3px;"></i>Gateway Fee (2%)</span>
+                <span id="sum-rz-fee">₹0.00</span>
+            </div>
+            <div class="price-row fee-row">
+                <span><i class="fa fa-info-circle" style="margin-right:3px;"></i>GST on Gateway Fee (18%)</span>
+                <span id="sum-rz-gst">₹0.00</span>
+            </div>
             <div class="price-row total"><span>Grand Total</span><span id="sum-total">₹150.00</span></div>
         </div>
 
@@ -358,6 +365,14 @@
                 </div>
             </div>
             <div class="pay-summary">
+                <div class="pay-sum-row"><span>Services Subtotal</span><span id="ps-services">₹0.00</span></div>
+                <div class="pay-sum-row"><span>Delivery Charge</span><span>₹150.00</span></div>
+                <div class="pay-sum-row fee-sub">
+                    <span>Gateway Fee (2%)</span><span id="ps-rz-fee">₹0.00</span>
+                </div>
+                <div class="pay-sum-row fee-sub">
+                    <span>GST on Fee (18%)</span><span id="ps-rz-gst">₹0.00</span>
+                </div>
                 <div class="pay-sum-row"><span>Order Total</span><span id="ps-grand">₹150.00</span></div>
                 <div class="pay-sum-row" id="ps-balance-row" style="display:none;">
                     <span>Balance After Payment</span>
@@ -377,12 +392,15 @@
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
-const RAZORPAY_KEY    = "{{ razorpay_key }}";
-const PAY_URL         = '/cp-scan/payment/create/';
-const LOOKUP_URL      = '/cp-scan/customer-lookup/';
-const DELIVERY_CHARGE = 150;
+const RAZORPAY_KEY      = "{{ razorpay_key }}";
+const PAY_URL           = '/cp-scan/payment/create/';
+const LOOKUP_URL        = '/cp-scan/customer-lookup/';
+const DELIVERY_CHARGE   = 150;
+const RZ_FEE_RATE       = 0.02;
+const RZ_GST_RATE       = 0.18;
 
 let grandTotal = DELIVERY_CHARGE, payType = 'full';
+let servicesSubtotal = 0;
 let mediaFiles = [];
 
 /* ── PHONE LOOKUP ─────────────────────────────────── */
@@ -465,17 +483,40 @@ function updateMediaHint() {
     hint.style.display = 'block';
 }
 
+/* ── FEE CALCULATION ─────────────────────────────── */
+function computeFees(baseAmount) {
+    const fee   = parseFloat((baseAmount * RZ_FEE_RATE).toFixed(2));
+    const gst   = parseFloat((fee * RZ_GST_RATE).toFixed(2));
+    const total = parseFloat((baseAmount + fee + gst).toFixed(2));
+    return { fee, gst, total };
+}
+
 /* ── TOTALS ─────────────────────────────────────── */
 function calcTotal() {
-    let s = 0;
-    document.querySelectorAll('input[name="service_id"]:checked').forEach(cb => { s += parseFloat(cb.dataset.price || 0); });
-    grandTotal = s + DELIVERY_CHARGE;
-    document.getElementById('sum-services').textContent = '₹' + s.toFixed(2);
+    servicesSubtotal = 0;
+    document.querySelectorAll('input[name="service_id"]:checked').forEach(cb => {
+        servicesSubtotal += parseFloat(cb.dataset.price || 0);
+    });
+    const baseTotal           = servicesSubtotal + DELIVERY_CHARGE;
+    const { fee, gst, total } = computeFees(baseTotal);
+    grandTotal = total;
+
+    document.getElementById('sum-services').textContent = '₹' + servicesSubtotal.toFixed(2);
+    document.getElementById('sum-rz-fee').textContent   = '₹' + fee.toFixed(2);
+    document.getElementById('sum-rz-gst').textContent   = '₹' + gst.toFixed(2);
     document.getElementById('sum-total').textContent    = '₹' + grandTotal.toFixed(2);
     updatePaySummary();
 }
+
 function updatePaySummary() {
-    document.getElementById('ps-grand').textContent = '₹' + grandTotal.toFixed(2);
+    const baseTotal      = servicesSubtotal + DELIVERY_CHARGE;
+    const { fee, gst }   = computeFees(baseTotal);
+
+    document.getElementById('ps-services').textContent = '₹' + servicesSubtotal.toFixed(2);
+    document.getElementById('ps-rz-fee').textContent   = '₹' + fee.toFixed(2);
+    document.getElementById('ps-rz-gst').textContent   = '₹' + gst.toFixed(2);
+    document.getElementById('ps-grand').textContent    = '₹' + grandTotal.toFixed(2);
+
     let payNow = grandTotal;
     if (payType === 'advance') {
         payNow = parseFloat(document.getElementById('advance-amount-input').value || 0);
@@ -521,7 +562,11 @@ async function initiatePayment() {
     showStatus('loading', 'Creating payment…');
     document.getElementById('pay-btn').disabled = true;
     try {
-        const resp    = await fetch(PAY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() }, body: JSON.stringify({ amount: Math.round(amt * 100), receipt: 'cp_new_order' }) });
+        const resp    = await fetch(PAY_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+            body: JSON.stringify({ amount: Math.round(amt * 100), receipt: 'cp_new_order' })
+        });
         const rzOrder = await resp.json();
         if (rzOrder.error) { showStatus('error', rzOrder.error); document.getElementById('pay-btn').disabled = false; return; }
         document.getElementById('pay-status-box').className = 'pay-status-box';
@@ -531,8 +576,12 @@ async function initiatePayment() {
             name: 'Shoe Laundry Pro',
             description: payType === 'full' ? 'Full Payment' : 'Advance Payment',
             order_id: rzOrder.id,
-            prefill: { name: document.getElementById('field-name')?.value || '', contact: document.getElementById('field-phone').value, email: document.getElementById('field-email')?.value || '' },
-            theme: { color: '#10b981' },
+            prefill: {
+                name:    document.getElementById('field-name')?.value || '',
+                contact: document.getElementById('field-phone').value,
+                email:   document.getElementById('field-email')?.value || ''
+            },
+            theme: { color: '#2563eb' },
             handler: function(r) {
                 document.getElementById('hid_payment_done').value   = '1';
                 document.getElementById('hid_payment_type').value   = payType;
@@ -543,7 +592,10 @@ async function initiatePayment() {
                 document.getElementById('processing-overlay').classList.add('show');
                 setTimeout(() => document.getElementById('orderForm').submit(), 300);
             },
-            modal: { ondismiss: () => { showStatus('error', 'Payment cancelled. Tap the button to try again.'); document.getElementById('pay-btn').disabled = false; } }
+            modal: { ondismiss: () => {
+                showStatus('error', 'Payment cancelled. Tap the button to try again.');
+                document.getElementById('pay-btn').disabled = false;
+            }}
         }).open();
     } catch(e) { showStatus('error', 'Error: ' + e.message); document.getElementById('pay-btn').disabled = false; }
 }
@@ -551,8 +603,12 @@ async function initiatePayment() {
 function getCsrf() { return document.querySelector('[name=csrfmiddlewaretoken]').value; }
 
 document.addEventListener('DOMContentLoaded', () => {
-    [{% for id in selected_service_ids %}{{ id }},{% endfor %}].forEach(id => { const cb = document.getElementById('svc_' + id); if (cb) cb.checked = true; });
-    if (document.getElementById('field-phone').value.length === 10) document.getElementById('cust-fields').style.display = 'block';
+    [{% for id in selected_service_ids %}{{ id }},{% endfor %}].forEach(id => {
+        const cb = document.getElementById('svc_' + id); if (cb) cb.checked = true;
+    });
+    if (document.getElementById('field-phone').value.length === 10) {
+        document.getElementById('cust-fields').style.display = 'block';
+    }
     if ("{{ form_data.delivery_type|default:'store' }}" === 'home') setDelivery('home');
     calcTotal();
 });

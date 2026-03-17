@@ -135,10 +135,10 @@
                   id="copyCPLoginUrlBtn">
                   <span class="fas fa-link me-1"></span>Copy Login URL
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-primary w-100"
+                <!-- <button type="button" class="btn btn-sm btn-outline-primary w-100"
                   onclick="copyCredentials('{{ cp.username }}', '{{ cp.password }}')">
                   <span class="uil uil-copy me-1"></span>Copy Login Credentials
-                </button>
+                </button> -->
               </div>
             </div>
           </div>
@@ -505,7 +505,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var btn = document.getElementById('copyCPLoginUrlBtn');
   if (btn) {
     btn.addEventListener('click', function () {
-      var loginUrl = window.location.origin + '/collection-point/';
+      var loginUrl = window.location.origin + '/collection-point/cp-scan/{{ cp.collection_point_code }}/';
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(loginUrl).then(showUrlToast).catch(function () { fbUrl(loginUrl); });
       } else { fbUrl(loginUrl); }

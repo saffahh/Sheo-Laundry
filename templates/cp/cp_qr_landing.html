@@ -19,7 +19,7 @@
             overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.4);
         }
         .card-header {
-            background: linear-gradient(135deg, #10b981, #059669);
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
             padding: 32px 28px 24px; text-align: center; color: white;
         }
         .brand-icon {
@@ -40,10 +40,10 @@
             font-weight: 700; font-size: 14px;
             background: #e2e8f0; color: #94a3b8;
         }
-        .step.active .step-circle { background: #10b981; color: white; }
-        .step.done   .step-circle { background: #dcfce7; color: #16a34a; }
+        .step.active .step-circle { background: #2563eb; color: white; }
+        .step.done   .step-circle { background: #dbeafe; color: #1d4ed8; }
         .step-label { font-size: 10px; font-weight: 600; color: #94a3b8; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
-        .step.active .step-label { color: #10b981; }
+        .step.active .step-label { color: #2563eb; }
         .step-line { flex: 0 0 40px; height: 2px; background: #e2e8f0; margin-bottom: 24px; }
 
         /* Camera */
@@ -57,16 +57,16 @@
             align-items: center; justify-content: center; pointer-events: none;
         }
         .scan-frame {
-            width: 65%; aspect-ratio: 1; border: 3px solid #10b981;
+            width: 65%; aspect-ratio: 1; border: 3px solid #2563eb;
             border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); position: relative;
         }
         .scan-line {
             position: absolute; left: 0; right: 0; height: 2px;
-            background: linear-gradient(90deg, transparent, #10b981, transparent);
+            background: linear-gradient(90deg, transparent, #2563eb, transparent);
             animation: scanline 2s linear infinite; top: 0;
         }
         @keyframes scanline { 0% { top: 0; } 100% { top: 100%; } }
-        .corner { position: absolute; width: 20px; height: 20px; border-color: #10b981; border-style: solid; border-width: 0; }
+        .corner { position: absolute; width: 20px; height: 20px; border-color: #2563eb; border-style: solid; border-width: 0; }
         .corner.tl { top:-3px;left:-3px;border-top-width:3px;border-left-width:3px;border-radius:4px 0 0 0; }
         .corner.tr { top:-3px;right:-3px;border-top-width:3px;border-right-width:3px;border-radius:0 4px 0 0; }
         .corner.bl { bottom:-3px;left:-3px;border-bottom-width:3px;border-left-width:3px;border-radius:0 0 0 4px; }
@@ -85,7 +85,7 @@
             min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px;
         }
         .status-badge.idle     { background: #f1f5f9; color: #64748b; }
-        .status-badge.scanning { background: #fef9c3; color: #854d0e; }
+        .status-badge.scanning { background: #dbeafe; color: #1e3a8a; }
         .status-badge.success  { background: #dcfce7; color: #15803d; }
         .status-badge.error    { background: #fee2e2; color: #b91c1c; }
         .status-badge.warning  { background: #fff7ed; color: #c2410c; }
@@ -96,8 +96,8 @@
             font-size: 15px; font-weight: 700; cursor: pointer;
             display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s;
         }
-        .btn-primary   { background: linear-gradient(135deg, #10b981, #059669); color: white; }
-        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(16,185,129,0.4); }
+        .btn-primary   { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(37,99,235,0.4); }
         .btn-secondary { background: #f1f5f9; color: #475569; margin-top: 10px; }
 
         /* Divider */
@@ -112,18 +112,18 @@
             font-size: 14px; font-weight: 600; font-family: monospace; letter-spacing: 2px;
             outline: none; transition: border-color 0.2s; text-transform: uppercase;
         }
-        .manual-row input:focus { border-color: #10b981; }
+        .manual-row input:focus { border-color: #2563eb; }
         .manual-row button {
-            padding: 12px 18px; background: #10b981; color: white;
+            padding: 12px 18px; background: #2563eb; color: white;
             border: none; border-radius: 10px; cursor: pointer; font-size: 16px;
         }
 
         /* CP strip */
         .cp-strip {
-            background: #f0fdf4; border-radius: 10px; padding: 12px 14px;
+            background: #eff6ff; border-radius: 10px; padding: 12px 14px;
             margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 13px;
         }
-        .cp-strip i { color: #10b981; font-size: 18px; }
+        .cp-strip i { color: #2563eb; font-size: 18px; }
         .cp-strip .name { font-weight: 700; color: #1e293b; }
         .cp-strip .loc  { color: #64748b; font-size: 11px; }
 
@@ -216,9 +216,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
-// ── Build the lookup URL from the current page path ───────────────────────────
-// Page URL:   /cp-scan/CP001/          → strip trailing slash → /cp-scan/CP001
-// Lookup URL: /cp-scan/CP001/lookup/
 const CP_CODE    = "{{ cp.collection_point_code }}";
 const BASE_PATH  = window.location.pathname.replace(/\/$/, '');
 const LOOKUP_URL = BASE_PATH + '/lookup/';
@@ -229,7 +226,6 @@ let rafId        = null;
 let lastScanned  = null;
 let scanCooldown = false;
 
-// ── Status helper ─────────────────────────────────────────────────────────────
 function setStatus(type, msg) {
     const badge = document.getElementById('status-badge');
     badge.className = 'status-badge ' + type;
@@ -242,7 +238,6 @@ function showDebug(msg) {
     box.textContent   = msg;
 }
 
-// ── Camera ────────────────────────────────────────────────────────────────────
 async function startCamera() {
     const btn = document.getElementById('start-btn');
     btn.style.display = 'none';
@@ -297,7 +292,6 @@ function stopCamera() {
     if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
 }
 
-// ── Extract barcode from raw QR data (handles URL-encoded QRs) ───────────────
 function extractBarcode(raw) {
     raw = (raw || '').trim();
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
@@ -305,7 +299,6 @@ function extractBarcode(raw) {
             const url   = new URL(raw);
             const param = url.searchParams.get('barcode');
             if (param) return param.trim();
-            // fall back to last path segment
             const parts = url.pathname.split('/').filter(Boolean);
             if (parts.length) return parts[parts.length - 1].trim();
         } catch (_) {}
@@ -313,15 +306,12 @@ function extractBarcode(raw) {
     return raw;
 }
 
-// ── Main lookup ───────────────────────────────────────────────────────────────
 async function submitTag(raw) {
     raw = (raw || '').trim();
     if (!raw) { setStatus('error', '<i class="fa fa-exclamation-circle"></i> No tag code entered'); return; }
 
-    // Extract the real barcode value
     const barcode = extractBarcode(raw);
 
-    // Guard: did they scan the CP's own QR?
     if (barcode === CP_CODE) {
         setStatus('warning',
             '<i class="fa fa-exclamation-triangle"></i> ' +
@@ -338,7 +328,6 @@ async function submitTag(raw) {
 
     const fullUrl = LOOKUP_URL + '?tag=' + encodeURIComponent(barcode);
 
-    // ── Fetch ─────────────────────────────────────────────────────────────────
     let res, text;
     try {
         res  = await fetch(fullUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
@@ -367,14 +356,11 @@ async function submitTag(raw) {
         return;
     }
 
-    // ── Handle all statuses from cp_qr_tag_lookup ─────────────────────────────
     handleResponse(data, barcode);
 }
 
 function handleResponse(data, barcode) {
     switch (data.status) {
-
-        // Tag is in DB and has an active order → edit existing order
         case 'has_order':
             setStatus('success',
                 `<i class="fa fa-check-circle"></i> Found order <strong>${data.order_id}</strong> for <strong>${data.customer}</strong> — opening…`
@@ -382,7 +368,6 @@ function handleResponse(data, barcode) {
             setTimeout(() => { stopCamera(); window.location.href = data.redirect_url; }, 700);
             break;
 
-        // Tag is in DB, no current order → create new order
         case 'available':
             setStatus('success',
                 `<i class="fa fa-check-circle"></i> Tag <strong>${barcode}</strong> is ready — opening order form…`
@@ -390,18 +375,14 @@ function handleResponse(data, barcode) {
             setTimeout(() => { stopCamera(); window.location.href = data.redirect_url; }, 700);
             break;
 
-        // Tag NOT in DB — independent CP, tag never pre-registered in admin
-        // The new-order view will auto-create the scanner on form submission
         case 'not_found':
             setStatus('success',
                 `<i class="fa fa-plus-circle"></i> New tag <strong>${barcode}</strong> — opening order form…`
             );
-            // Build URL directly — view already returns redirect_url too
             const url = data.redirect_url || ('/cp-scan/' + CP_CODE + '/order/new/?tag=' + encodeURIComponent(barcode));
             setTimeout(() => { stopCamera(); window.location.href = url; }, 700);
             break;
 
-        // CP's own QR was scanned (caught server-side too)
         case 'error':
             setStatus('error',
                 `<i class="fa fa-exclamation-triangle"></i> ${data.message || 'Something went wrong.'}`
@@ -417,7 +398,6 @@ function handleResponse(data, barcode) {
     }
 }
 
-// ── Resume scanning after an error ───────────────────────────────────────────
 function resumeScan() {
     scanCooldown = true;
     setTimeout(() => {
@@ -427,7 +407,6 @@ function resumeScan() {
     }, 2500);
 }
 
-// Auto-start camera on mobile
 if ('ontouchstart' in window) { setTimeout(startCamera, 400); }
 </script>
 </body>

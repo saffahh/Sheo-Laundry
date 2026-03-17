@@ -23,6 +23,29 @@ razorpay_client = razorpay.Client(
     auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
 )
 
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RAZORPAY FEE HELPER  — paste this near the top of your views.py,
+# alongside the other constants / helpers.
+# ─────────────────────────────────────────────────────────────────────────────
+
+RZ_FEE_RATE = Decimal('0.02')   # 2%
+RZ_GST_RATE = Decimal('0.18')   # 18% on the fee
+
+
+def calculate_gateway_fee(base_amount):
+    """
+    base_amount: services_total + delivery_charge  (Decimal or float)
+    Returns (fee, gst_on_fee, grand_total) as Decimal, rounded to 2 d.p.
+    """
+    from decimal import ROUND_HALF_UP
+    amount = Decimal(str(base_amount))
+    fee    = (amount * RZ_FEE_RATE).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    gst    = (fee    * RZ_GST_RATE).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    total  = (amount + fee + gst).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    return fee, gst, total
+
 # ─────────────────────────────────────────────
 # LOGIN REQUIRED DECORATOR
 # ─────────────────────────────────────────────
@@ -1100,16 +1123,19 @@ def record_cash_payment(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 
+
+
 # ─────────────────────────────────────────────────────────────────────────────
-# ORDER FORM (Create)
+# ORDER FORM (Create)  — replace your existing store_order_form view entirely
 # ─────────────────────────────────────────────────────────────────────────────
+
 @store_login_required
 def store_order_form(request):
     store_id   = request.session.get('store_id')
     store      = Store_db.objects.get(id=store_id)
     services   = Service_db.objects.filter(status=True).select_related('category')
     categories = Category_db.objects.filter(status='active').order_by('category_name')
-
+ 
     scanner_label = request.GET.get('scanner', '').strip()
     if scanner_label:
         try:
@@ -1122,49 +1148,58 @@ def store_order_form(request):
         except Scanner_db.DoesNotExist:
             messages.warning(request, f'Scanner "{scanner_label}" not found.')
             scanner_label = ''
-
+ 
     if request.method == 'POST':
-
+ 
         scanner_label_post = request.POST.get('scanner_label', '').strip()
-
+ 
         customer_name = request.POST.get('customer_name', '').strip()
         phone         = request.POST.get('phone', '').strip()
         email         = request.POST.get('email', '').strip() or None
         address       = request.POST.get('address', '').strip() or None
-
+ 
         product_type      = request.POST.get('product_type', '').strip()
         product_brand     = request.POST.get('product_brand', '').strip() or None
         product_model     = request.POST.get('product_model', '').strip() or None
         product_color     = request.POST.get('product_color', '').strip() or None
         product_condition = request.POST.get('product_condition', '').strip() or None
-
+ 
         service_ids          = request.POST.getlist('service_id')
         special_instructions = request.POST.get('special_instructions', '').strip() or None
-
+ 
         pickup_date   = request.POST.get('pickup_date') or None
         delivery_date = request.POST.get('delivery_date') or None
-
+ 
         delivery_type    = request.POST.get('delivery_type', 'store')
         delivery_city    = request.POST.get('delivery_city', '').strip() or None
-        delivery_pincode = request.POST.get('delivery_pincode', '').strip() or None  # ← NEW
+        delivery_pincode = request.POST.get('delivery_pincode', '').strip() or None
         delivery_address = request.POST.get('delivery_address', '').strip() or None
         try:
-            delivery_charge = round(float(request.POST.get('delivery_charge', '0') or '0'), 2)
+            delivery_charge = Decimal(str(round(float(request.POST.get('delivery_charge', '0') or '0'), 2)))
         except ValueError:
-            delivery_charge = 0.00
-
+            delivery_charge = Decimal('0.00')
+ 
         payment_method   = request.POST.get('payment_method', 'pending')
         payment_type_val = request.POST.get('payment_type', 'pending')
         payment_done     = request.POST.get('payment_done', '0') == '1'
         rz_payment_id    = request.POST.get('razorpay_payment_id', '') or None
         rz_order_id_post = request.POST.get('razorpay_order_id', '') or None
         try:
-            advance_amount = round(float(request.POST.get('advance_amount', '0') or '0'), 2)
+            advance_amount = Decimal(str(round(float(request.POST.get('advance_amount', '0') or '0'), 2)))
         except ValueError:
-            advance_amount = 0.00
-
+            advance_amount = Decimal('0.00')
+ 
+        # ── Gateway fee flag from frontend ────────────────────────────────
+        # '1' only when the user selected UPI/Razorpay as payment method.
+        # We honour this flag AND double-check against the payment_method field.
+        apply_fee = (
+            request.POST.get('apply_gateway_fee', '0') == '1'
+            or payment_method == 'upi'
+        )
+ 
         uploaded_files = request.FILES.getlist('product_media')
-
+ 
+        # ── Validation ────────────────────────────────────────────────────
         errors = []
         if not customer_name:
             errors.append('Customer name is required.')
@@ -1181,10 +1216,10 @@ def store_order_form(request):
         if not delivery_city:
             errors.append('City is required.')
         if delivery_pincode and (not delivery_pincode.isdigit() or len(delivery_pincode) != 6):
-            errors.append('Pincode must be exactly 6 digits.')               # ← NEW
+            errors.append('Pincode must be exactly 6 digits.')
         if delivery_type == 'home' and not delivery_address:
             errors.append('Delivery address is required for home delivery.')
-
+ 
         allowed_image_types = ['image/jpeg', 'image/png', 'image/webp']
         allowed_video_types = ['video/mp4', 'video/quicktime', 'video/x-msvideo']
         for f in uploaded_files:
@@ -1196,7 +1231,7 @@ def store_order_form(request):
                     errors.append(f'Video "{f.name}" exceeds the 25 MB limit.')
             else:
                 errors.append(f'"{f.name}" is not a supported file type.')
-
+ 
         if errors:
             for err in errors:
                 messages.error(request, err)
@@ -1208,7 +1243,7 @@ def store_order_form(request):
                 'scanner_label':        scanner_label_post,
                 'razorpay_key':         settings.RAZORPAY_KEY_ID,
             })
-
+ 
         selected_services = Service_db.objects.filter(id__in=service_ids)
         if not selected_services.exists():
             messages.error(request, 'Selected services are invalid.')
@@ -1219,7 +1254,8 @@ def store_order_form(request):
                 'scanner_label': scanner_label_post,
                 'razorpay_key':  settings.RAZORPAY_KEY_ID,
             })
-
+ 
+        # ── Customer ──────────────────────────────────────────────────────
         customer, created = Customer_db.objects.get_or_create(
             store=store, phone=phone,
             defaults={'customer_name': customer_name, 'email': email, 'address': address}
@@ -1229,18 +1265,34 @@ def store_order_form(request):
             if email:   customer.email   = email
             if address: customer.address = address
             customer.save()
-
-        service_total = sum(float(s.service_price) for s in selected_services)
-        total_amount  = service_total + delivery_charge
-
+ 
+        # ── Calculate total — fee only for UPI ────────────────────────────
+        service_total = sum(Decimal(str(s.service_price)) for s in selected_services)
+        base_total    = service_total + delivery_charge
+ 
+        if apply_fee:
+            gw_fee, gw_gst, total_amount = calculate_gateway_fee(base_total)
+            fee_note = (
+                f'Services: ₹{service_total} | Delivery: ₹{delivery_charge} | '
+                f'Gateway Fee (2%): ₹{gw_fee} | GST on Fee (18%): ₹{gw_gst} | '
+                f'Payment: UPI/Razorpay'
+            )
+        else:
+            # Cash — no gateway fee
+            gw_fee, gw_gst = Decimal('0.00'), Decimal('0.00')
+            total_amount   = base_total
+            fee_note       = (
+                f'Services: ₹{service_total} | Delivery: ₹{delivery_charge} | '
+                f'Payment: Cash (no gateway fee)'
+            )
+ 
+        # ── Payment status ────────────────────────────────────────────────
         if payment_done:
-            if payment_type_val == 'full':
-                payment_status = 'Paid'
-            else:
-                payment_status = 'Advance'
+            payment_status = 'Paid' if payment_type_val == 'full' else 'Advance'
         else:
             payment_status = 'Pending'
-
+ 
+        # ── Create Order ──────────────────────────────────────────────────
         order = ServiceOrder_db.objects.create(
             store                = store,
             customer             = customer,
@@ -1251,13 +1303,14 @@ def store_order_form(request):
             product_condition    = product_condition,
             service              = selected_services.first(),
             special_instructions = special_instructions,
-            total_amount         = total_amount,
-            advance_amount       = advance_amount if payment_status == 'Advance' else 0,
+            total_amount         = total_amount,   # fee-inclusive for UPI, clean for cash
+            advance_amount       = advance_amount if payment_status == 'Advance' else Decimal('0'),
+            notes                = fee_note,       # audit trail
             pickup_date          = pickup_date,
             delivery_date        = delivery_date,
             delivery_type        = delivery_type,
             delivery_city        = delivery_city,
-            delivery_pincode     = delivery_pincode,             # ← NEW
+            delivery_pincode     = delivery_pincode,
             delivery_address     = delivery_address,
             delivery_charge      = delivery_charge,
             payment_status       = payment_status,
@@ -1265,47 +1318,48 @@ def store_order_form(request):
             order_type           = 'store',
             scanner_label_used   = scanner_label_post or None,
         )
-
+ 
+        # ── Order items ───────────────────────────────────────────────────
         for svc in selected_services:
             ServiceOrderItem_db.objects.create(
                 order=order, service=svc, price=svc.service_price
             )
-
+ 
+        # ── Media uploads ─────────────────────────────────────────────────
         for f in uploaded_files:
             media_type = 'photo' if f.content_type in allowed_image_types else 'video'
             ServiceOrderMedia_db.objects.create(order=order, file=f, media_type=media_type)
-
-        # ── Link scanner ──────────────────────────────────────────
+ 
+        # ── Link scanner ──────────────────────────────────────────────────
         if scanner_label_post:
             try:
                 sc = Scanner_db.objects.get(scanner_label=scanner_label_post)
                 sc.current_order = order
                 sc.status        = 'in_use'
                 sc.save()
-
                 order.scanner           = sc
                 order.scanner_code_used = sc.scanner_code
                 order.save(update_fields=['scanner', 'scanner_code_used'])
             except Scanner_db.DoesNotExist:
                 pass
-
-        # ── Log initial payment transaction ───────────────────────
+ 
+        # ── Log initial payment transaction ───────────────────────────────
         if payment_done and payment_status != 'Pending':
-            txn_amount = float(order.total_amount) if payment_type_val == 'full' else advance_amount
+            txn_amount = total_amount if payment_type_val == 'full' else advance_amount
             PaymentTransaction_db.objects.create(
                 order               = order,
                 transaction_no      = 1,
                 payment_type        = payment_type_val,
                 payment_method      = payment_method if payment_method != 'pending' else 'cash',
-                amount              = Decimal(str(txn_amount)),
+                amount              = txn_amount,
                 razorpay_payment_id = rz_payment_id,
                 razorpay_order_id   = rz_order_id_post,
                 paid_by             = store.store_name,
             )
-
+ 
         messages.success(request, f'Order {order.order_id} created successfully!')
         return redirect('store_order_detail', order_id=order.order_id)
-
+ 
     return render(request, 'store/store_order_form.html', {
         'services':             services,
         'categories':           categories,
@@ -1313,8 +1367,8 @@ def store_order_form(request):
         'scanner_label':        scanner_label,
         'razorpay_key':         settings.RAZORPAY_KEY_ID,
     })
-
-
+ 
+ 
 @store_login_required
 def store_edit_order(request, order_id):
     store_id   = request.session.get('store_id')

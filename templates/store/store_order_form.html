@@ -127,15 +127,24 @@
     }
     #media-count-badge { font-size: 12px; margin-top: 8px; color: #64748b; }
 
+    /* Summary */
     .summary-row {
         display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px;
     }
     .summary-row .label { color: #94a3b8; }
     .summary-row .value { font-weight: 600; color: #1e293b; }
+    .summary-row.fee-row .label { color: #b0b8c4; font-size: 12px; }
+    .summary-row.fee-row .value { color: #b0b8c4; font-size: 12px; font-weight: 500; }
     .summary-total {
         display: flex; justify-content: space-between; align-items: center;
         margin-top: 10px; padding-top: 12px; border-top: 2px solid #f1f5f9;
     }
+    .fee-notice {
+        background: #fffbeb; border: 1.5px solid #fde68a;
+        border-radius: 8px; padding: 8px 12px; font-size: 11px;
+        color: #92400e; margin-top: 10px; display: none; gap: 6px; align-items: flex-start;
+    }
+    .fee-notice.visible { display: flex; }
     #summary-services-list { list-style: none; padding: 0; margin: 0; }
     #summary-services-list li {
         display: flex; justify-content: space-between;
@@ -177,6 +186,9 @@
     }
     .payment-summary-box .ps-row .ps-label { color: #94a3b8; }
     .payment-summary-box .ps-row .ps-value { font-weight: 600; color: #1e293b; }
+    .payment-summary-box .ps-row.fee-sub .ps-label { font-size: 11px; color: #b0b8c4; }
+    .payment-summary-box .ps-row.fee-sub .ps-value { font-size: 11px; color: #b0b8c4; font-weight: 500; }
+    .payment-summary-box .ps-row.fee-sub { display: none; }  /* hidden for cash, shown for upi */
     .payment-summary-box .ps-row.total .ps-value { color: #2563eb; font-size: 16px; }
 
     .skip-payment-link {
@@ -231,13 +243,18 @@
     <form method="POST" action="{% url 'store_order_form' %}" id="orderForm"
           enctype="multipart/form-data" novalidate>
         {% csrf_token %}
-        <input type="hidden" name="scanner_label" value="{{ scanner_label|default:'' }}">
-        <input type="hidden" name="delivery_type" id="input_delivery_type" value="store">
-        <input type="hidden" name="payment_method"  id="hid_payment_method"  value="pending">
-        <input type="hidden" name="payment_type"    id="hid_payment_type"    value="pending">
-        <input type="hidden" name="advance_amount"  id="hid_advance_amount"  value="0">
-        <input type="hidden" name="payment_done"    id="hid_payment_done"    value="0">
-        <input type="hidden" name="razorpay_payment_id" id="hid_rz_payment_id" value="">
+        <input type="hidden" name="scanner_label"       value="{{ scanner_label|default:'' }}">
+        <input type="hidden" name="delivery_type"       id="input_delivery_type"  value="store">
+        <input type="hidden" name="payment_method"      id="hid_payment_method"   value="pending">
+        <input type="hidden" name="payment_type"        id="hid_payment_type"     value="pending">
+        <input type="hidden" name="advance_amount"      id="hid_advance_amount"   value="0">
+        <input type="hidden" name="payment_done"        id="hid_payment_done"     value="0">
+        <input type="hidden" name="razorpay_payment_id" id="hid_rz_payment_id"    value="">
+        <!-- fee breakdown — only populated when payMethod === 'upi' -->
+        <input type="hidden" name="gateway_fee"         id="hid_gateway_fee"      value="0">
+        <input type="hidden" name="gateway_gst"         id="hid_gateway_gst"      value="0">
+        <!-- flag so backend knows whether fee applies -->
+        <input type="hidden" name="apply_gateway_fee"   id="hid_apply_gateway_fee" value="0">
 
         <div class="row g-3">
             <div class="col-xl-8">
@@ -427,8 +444,6 @@
                             <i class="fa fa-home"></i> Home Delivery
                         </div>
                     </div>
-
-                    <!-- City + Pincode side by side -->
                     <div class="row g-3 mb-3">
                         <div class="col-md-8">
                             <label class="form-label">City <span class="text-danger">*</span></label>
@@ -439,15 +454,12 @@
                         <div class="col-md-4">
                             <label class="form-label">Pincode</label>
                             <input type="text" name="delivery_pincode" id="delivery_pincode"
-                                   class="form-control"
-                                   placeholder="e.g. 673001"
-                                   maxlength="6"
+                                   class="form-control" placeholder="e.g. 673001" maxlength="6"
                                    oninput="this.value=this.value.replace(/\D/g,'').slice(0,6); validatePincode(this)"
                                    value="{{ form_data.delivery_pincode|default:'' }}">
                             <div class="invalid-feedback">Enter a valid 6-digit pincode.</div>
                         </div>
                     </div>
-
                     <div id="home-address-section" style="display:none;">
                         <label class="form-label">Delivery Address <span class="text-danger">*</span></label>
                         <textarea name="delivery_address" id="delivery_address" class="form-control" rows="2"
@@ -484,6 +496,15 @@
                                    oninput="updateTotal()">
                         </div>
                     </div>
+                    <!-- Fee rows — only visible when UPI is selected -->
+                    <div class="summary-row fee-row mt-1" id="sum-fee-row" style="display:none;">
+                        <span class="label"><i class="fa fa-info-circle me-1"></i>Gateway Fee (2%)</span>
+                        <span class="value" id="summary-gw-fee">₹0.00</span>
+                    </div>
+                    <div class="summary-row fee-row" id="sum-gst-row" style="display:none;">
+                        <span class="label"><i class="fa fa-info-circle me-1"></i>GST on Fee (18%)</span>
+                        <span class="value" id="summary-gw-gst">₹0.00</span>
+                    </div>
                     <div class="summary-row mt-1" id="media-summary-row" style="display:none;">
                         <span class="label">Media Attached</span>
                         <span class="value text-success" id="media-summary-count">0 files</span>
@@ -492,6 +513,11 @@
                         <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
                         <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
                     </div>
+                    <!-- Notice — only shown for UPI -->
+                    <!-- <div class="fee-notice" id="fee-notice">
+                        <i class="fa fa-circle-info" style="margin-top:1px;flex-shrink:0;"></i>
+                        <span>A 2% Razorpay gateway fee + 18% GST on that fee is added for UPI / card payments. No fee for cash.</span>
+                    </div> -->
                 </div>
 
                 <!-- ── PAYMENT SECTION ── -->
@@ -541,6 +567,19 @@
                     <!-- Payment Summary Box -->
                     <div class="payment-summary-box">
                         <div class="ps-row">
+                            <span class="ps-label">Services + Delivery</span>
+                            <span class="ps-value" id="ps-base-total">₹0.00</span>
+                        </div>
+                        <!-- Fee rows — hidden for cash, visible for UPI -->
+                        <div class="ps-row fee-sub" id="ps-fee-row">
+                            <span class="ps-label">Gateway Fee (2%)</span>
+                            <span class="ps-value" id="ps-gw-fee">₹0.00</span>
+                        </div>
+                        <div class="ps-row fee-sub" id="ps-gst-row">
+                            <span class="ps-label">GST on Fee (18%)</span>
+                            <span class="ps-value" id="ps-gw-gst">₹0.00</span>
+                        </div>
+                        <div class="ps-row">
                             <span class="ps-label">Order Total</span>
                             <span class="ps-value" id="ps-order-total">₹0.00</span>
                         </div>
@@ -588,7 +627,6 @@
     </form>
 </div>
 
-<!-- Razorpay SDK -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
@@ -603,15 +641,36 @@ const serviceData = {
 };
 
 const RAZORPAY_KEY = "{{ razorpay_key }}";
+const RZ_FEE_RATE  = 0.02;   // 2%
+const RZ_GST_RATE  = 0.18;   // 18% on fee
 
 let selectedServicePrice = 0;
-let grandTotal           = 0;
+let baseTotal            = 0;   // services + delivery (no fee)
+let grandTotal           = 0;   // depends on payMethod: cash = baseTotal, upi = baseTotal + fee
 let lookupTimer          = null;
 let currentMode          = 'new';
-let payMethod            = 'cash';
+let payMethod            = 'cash';   // 'cash' | 'upi'
 let payAmountType        = 'full';
 let paymentDone          = false;
-let createdOrderId       = null;
+
+/* ── Fee Calculator ─────────────────────────────────────────────────────── */
+function computeFees(base) {
+    const fee   = parseFloat((base * RZ_FEE_RATE).toFixed(2));
+    const gst   = parseFloat((fee  * RZ_GST_RATE).toFixed(2));
+    const total = parseFloat((base + fee + gst).toFixed(2));
+    return { fee, gst, total };
+}
+
+/* ── Toggle fee UI visibility ───────────────────────────────────────────── */
+function setFeeVisibility(show) {
+    // Summary card fee rows
+    document.getElementById('sum-fee-row').style.display  = show ? 'flex' : 'none';
+    document.getElementById('sum-gst-row').style.display  = show ? 'flex' : 'none';
+    document.getElementById('fee-notice').classList.toggle('visible', show);
+    // Payment box fee rows (CSS class fee-sub already sets display:none by default)
+    document.getElementById('ps-fee-row').style.display   = show ? 'flex' : 'none';
+    document.getElementById('ps-gst-row').style.display   = show ? 'flex' : 'none';
+}
 
 // ─── MEDIA UPLOAD ──────────────────────────────────────────────────────────────
 let mediaFiles = [];
@@ -642,7 +701,7 @@ function handleFiles(files) {
         if (isImage && pc >= MAX_PHOTOS) { alert(`Max ${MAX_PHOTOS} photos.`); return; }
         if (isVideo && vc >= MAX_VIDEOS)  { alert(`Max ${MAX_VIDEOS} videos.`); return; }
         if (isImage && file.size > 10*1024*1024)  { alert(`"${file.name}" > 10MB.`); return; }
-        if (isVideo && file.size > 25 * 1024 * 1024) { alert(`"${file.name}" exceeds the 25 MB limit.`); return; }
+        if (isVideo && file.size > 25*1024*1024)  { alert(`"${file.name}" exceeds the 25 MB limit.`); return; }
         const id=Date.now()+Math.random(), url=URL.createObjectURL(file), type=isImage?'photo':'video';
         const dt=new DataTransfer(); dt.items.add(file);
         const input=document.createElement('input');
@@ -716,8 +775,6 @@ function validateEmail(input) {
     const ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
     input.classList.toggle('is-valid',ok); input.classList.toggle('is-invalid',!ok); return ok;
 }
-
-// ─── Pincode Validation ────────────────────────────────────────────────────────
 function validatePincode(input) {
     const val = input.value.replace(/\D/g, '');
     if (!val) { input.classList.remove('is-valid', 'is-invalid'); return; }
@@ -768,11 +825,42 @@ function setDelivery(type) {
     document.getElementById('delivery_address').required=type==='home';
 }
 
+/* ── Core total calculator ──────────────────────────────────────────────── */
 function updateTotal() {
-    const charge=parseFloat(document.getElementById('delivery_charge').value)||0;
-    grandTotal=selectedServicePrice+charge;
-    document.getElementById('summary-total').innerText='₹'+grandTotal.toFixed(2);
-    document.getElementById('ps-order-total').innerText='₹'+grandTotal.toFixed(2);
+    const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
+    baseTotal    = selectedServicePrice + charge;
+
+    const isUpi = (payMethod === 'upi');
+
+    let fee = 0, gst = 0;
+    if (isUpi) {
+        const computed = computeFees(baseTotal);
+        fee  = computed.fee;
+        gst  = computed.gst;
+        grandTotal = computed.total;
+    } else {
+        grandTotal = baseTotal;
+    }
+
+    // Update hidden fields — zero out fee for cash
+    document.getElementById('hid_gateway_fee').value       = fee.toFixed(2);
+    document.getElementById('hid_gateway_gst').value       = gst.toFixed(2);
+    document.getElementById('hid_apply_gateway_fee').value = isUpi ? '1' : '0';
+
+    // Summary card
+    document.getElementById('summary-total').innerText    = '₹' + grandTotal.toFixed(2);
+    document.getElementById('summary-gw-fee').innerText   = '₹' + fee.toFixed(2);
+    document.getElementById('summary-gw-gst').innerText   = '₹' + gst.toFixed(2);
+
+    // Payment box
+    document.getElementById('ps-base-total').innerText    = '₹' + baseTotal.toFixed(2);
+    document.getElementById('ps-gw-fee').innerText        = '₹' + fee.toFixed(2);
+    document.getElementById('ps-gw-gst').innerText        = '₹' + gst.toFixed(2);
+    document.getElementById('ps-order-total').innerText   = '₹' + grandTotal.toFixed(2);
+
+    // Show/hide fee rows
+    setFeeVisibility(isUpi);
+
     updatePaymentSummary();
 }
 
@@ -781,6 +869,8 @@ function setPayMethod(method) {
     payMethod = method;
     document.getElementById('tab-cash').classList.toggle('active', method==='cash');
     document.getElementById('tab-upi').classList.toggle('active',  method==='upi');
+    // Recalculate totals — fee applies only for UPI
+    updateTotal();
     updatePayBtn();
     resetPaymentStatus();
 }
@@ -796,15 +886,15 @@ function setPayAmount(type) {
 }
 
 function updatePaymentSummary() {
-    const advRow=document.getElementById('ps-advance-row');
-    const balRow=document.getElementById('ps-balance-row');
-    const payingNow=document.getElementById('ps-paying-now');
+    const advRow    = document.getElementById('ps-advance-row');
+    const balRow    = document.getElementById('ps-balance-row');
+    const payingNow = document.getElementById('ps-paying-now');
     if(payAmountType==='full') {
         advRow.style.display='none'; balRow.style.display='none';
         payingNow.innerText='₹'+grandTotal.toFixed(2);
     } else {
-        const adv=parseFloat(document.getElementById('advance_amount_input').value)||0;
-        const bal=Math.max(grandTotal-adv,0);
+        const adv = parseFloat(document.getElementById('advance_amount_input').value)||0;
+        const bal = Math.max(grandTotal-adv,0);
         advRow.style.display='flex'; balRow.style.display='flex';
         document.getElementById('ps-advance-val').innerText='₹'+adv.toFixed(2);
         document.getElementById('ps-balance-val').innerText='₹'+bal.toFixed(2);
@@ -821,7 +911,8 @@ function updatePayBtn() {
     const btn=document.getElementById('pay-btn');
     if(payMethod==='cash') {
         btn.className='btn btn-success w-100 fw-bold py-2 mt-3';
-        btn.style.borderRadius='8px';btn.style.fontSize='15px';
+        btn.style.borderRadius='8px'; btn.style.fontSize='15px';
+        btn.style.background=''; btn.style.color=''; btn.style.border='';
         txt.innerText = payAmountType==='full' ? 'Record Cash Payment (Full)' : 'Record Cash Advance';
     } else {
         btn.className='btn w-100 fw-bold py-2 mt-3';
@@ -944,7 +1035,6 @@ document.getElementById('orderForm').addEventListener('submit', function(e) {
         const addr=document.getElementById('delivery_address').value.trim();
         if(!addr){document.getElementById('delivery_address').classList.add('is-invalid');valid=false;}
     }
-    // Validate pincode if filled
     const pincode=document.getElementById('delivery_pincode');
     if(pincode.value.trim() && pincode.value.trim().length !== 6){
         pincode.classList.add('is-invalid'); valid=false;
@@ -957,7 +1047,7 @@ document.getElementById('orderForm').addEventListener('submit', function(e) {
     }
 });
 
-// Init
+// Init — default is cash, so no fee on load
 updatePayBtn();
 setPayMethod('cash');
 </script>

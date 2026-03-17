@@ -21,7 +21,7 @@
             box-shadow: 0 24px 80px rgba(0,0,0,0.4);
         }
         .success-header {
-            background: linear-gradient(135deg, #10b981, #059669);
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
             padding: 40px 28px 32px; text-align: center; color: white;
         }
         .check-ring {
@@ -37,12 +37,12 @@
         .card-body { padding: 28px; }
 
         .order-box {
-            background: #f0fdf4; border-radius: 12px;
+            background: #eff6ff; border-radius: 12px;
             padding: 16px; margin-bottom: 20px;
-            border: 2px solid #d1fae5;
+            border: 2px solid #bfdbfe;
         }
         .order-box .label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
-        .order-box .order-id { font-size: 26px; font-weight: 900; color: #065f46; font-family: monospace; letter-spacing: 2px; }
+        .order-box .order-id { font-size: 26px; font-weight: 900; color: #1e3a8a; font-family: monospace; letter-spacing: 2px; }
         .order-box .customer { font-size: 14px; color: #1e293b; font-weight: 600; margin-top: 6px; }
 
         .items-list { margin-bottom: 20px; }
@@ -60,7 +60,7 @@
             font-size: 15px; font-weight: 700; text-decoration: none; border: none;
             cursor: pointer; margin-bottom: 10px;
         }
-        .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; }
         .btn-secondary { background: #f1f5f9; color: #475569; }
         .btn-secondary:hover { background: #e2e8f0; }
 
@@ -72,7 +72,7 @@
         .next-step:last-child { margin-bottom: 0; }
         .step-num {
             width: 20px; height: 20px; border-radius: 50%;
-            background: #10b981; color: white; font-size: 10px; font-weight: 700;
+            background: #2563eb; color: white; font-size: 10px; font-weight: 700;
             display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
     </style>
@@ -106,7 +106,7 @@
         </div>
 
         <a href="/cp-scan/{{ cp_code }}/" class="btn btn-primary">
-            <i class="fa fa-plus me-2"></i> Add Another Item
+            <i class="fa fa-plus" style="margin-right:8px;"></i> Add Another Item
         </a>
 
         <div class="next-steps">

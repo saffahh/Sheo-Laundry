@@ -139,3 +139,4 @@ RAZORPAY_KEY_SECRET = 'O3YsIZkA6vmd42YDAX10FQMQ'
 
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+

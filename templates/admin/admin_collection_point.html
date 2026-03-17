@@ -64,7 +64,7 @@
             <th class="sort align-middle" data-sort="location" style="min-width: 150px">LOCATION</th>
             <th class="sort align-middle" data-sort="pincode" style="min-width: 110px">PINCODE</th>
             <th class="sort align-middle" style="min-width: 100px">STATUS</th>
-            <th class="sort align-middle" style="min-width: 150px">CREDENTIALS</th>
+            <!-- <th class="sort align-middle" style="min-width: 150px">CREDENTIALS</th> -->
             <th class="sort align-middle" style="min-width: 100px">QR CODE</th>
             <th class="sort align-middle text-center pe-0" style="min-width: 150px">ACTIONS</th>
           </tr>
@@ -130,12 +130,12 @@
               {% endif %}
             </td>
 
-            <td class="align-middle white-space-nowrap py-3">
+            <!-- <td class="align-middle white-space-nowrap py-3">
               <button type="button" class="btn btn-sm btn-outline-primary"
                 onclick="copyCredentials('{{ cp.username }}', '{{ cp.password }}')">
                 Copy <i class="fas fa-copy ms-1"></i>
               </button>
-            </td>
+            </td> -->
 
             <td class="align-middle white-space-nowrap py-3">
               {% if cp.qr_code %}
