@@ -617,6 +617,8 @@ def store_orderss(request):
 # ─────────────────────────────────────────────
 # ORDER DETAIL  ← updated with transactions
 # ─────────────────────────────────────────────
+# Replace your existing store_order_detail view in store_views.py
+
 @store_login_required
 def store_order_detail(request, order_id):
     store_id = request.session.get("store_id")
@@ -630,21 +632,63 @@ def store_order_detail(request, order_id):
         "items__service",
         "items__service__category",
         "media",
-        "transactions",          # ← prefetch payment transactions
+        "transactions",
+        "sc_status_updates",
+        "status_logs",
     ).get(order_id=order_id, store=store)
 
-    # Calculate total paid from actual transaction records
-    total_paid_txn = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    # Handle Cancel Order POST
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+        if action == "cancel_order":
+            if order.order_status not in ("Delivered", "Cancelled", "Processing", "Shipped"):
+                order.order_status = "Cancelled"
+                order.save()
+                OrderStatusLog_db.objects.create(
+                    order          = order,
+                    order_status   = "Cancelled",
+                    payment_status = order.payment_status,
+                    note           = "Cancelled by store.",
+                    updated_by     = request.session.get("store_name", "Store"),
+                )
+                messages.success(request, f"Order {order.order_id} has been cancelled.")
+            else:
+                messages.error(request, f"Order cannot be cancelled — current status: {order.order_status}.")
+        return redirect("store_order_detail", order_id=order_id)
 
-    # Last transaction for footer method display (avoid negative indexing in template)
-    last_txn = order.transactions.order_by('transaction_no').last()
+    # ── Merge and sort all timeline events by created_at ─────────────────
+    timeline_events = []
+
+    for log in order.status_logs.all():
+        timeline_events.append({
+            'type':       'log',
+            'created_at': log.created_at,
+            'obj':        log,
+        })
+
+    for update in order.sc_status_updates.all():
+        timeline_events.append({
+            'type':       'sc',
+            'created_at': update.created_at,
+            'obj':        update,
+        })
+
+    # Sort newest first
+    timeline_events.sort(key=lambda x: x['created_at'], reverse=True)
+
+    total_paid_txn = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    last_txn       = order.transactions.order_by('transaction_no').last()
+
+    # Store can only edit/cancel if status is Pending
+    store_can_edit = order.order_status == 'Pending'
 
     return render(request, "store/store_order_detail.html", {
-        "order":           order,
-        "total_paid_txn":  total_paid_txn,
-        "last_txn":        last_txn,
+        "order":            order,
+        "total_paid_txn":   total_paid_txn,
+        "last_txn":         last_txn,
+        "timeline_events":  timeline_events,
+        "store_can_edit":   store_can_edit,
     })
-
 
 @store_login_required
 def store_update_order_status(request, order_id):
@@ -1409,7 +1453,7 @@ def store_edit_order(request, order_id):
 
         delivery_type    = request.POST.get('delivery_type', 'store')
         delivery_city    = request.POST.get('delivery_city', '').strip() or None
-        delivery_pincode = request.POST.get('delivery_pincode', '').strip() or None  # ← NEW
+        delivery_pincode = request.POST.get('delivery_pincode', '').strip() or None
         delivery_address = request.POST.get('delivery_address', '').strip() or None
 
         try:
@@ -1426,6 +1470,7 @@ def store_edit_order(request, order_id):
         uploaded_files   = request.FILES.getlist('product_media')
         delete_media_ids = request.POST.getlist('delete_media')
 
+        # ── Validation ────────────────────────────────────────────────────
         errors = []
 
         if not customer_name:
@@ -1443,7 +1488,7 @@ def store_edit_order(request, order_id):
         if not delivery_city:
             errors.append('City is required.')
         if delivery_pincode and (not delivery_pincode.isdigit() or len(delivery_pincode) != 6):
-            errors.append('Pincode must be exactly 6 digits.')               # ← NEW
+            errors.append('Pincode must be exactly 6 digits.')
         if delivery_type == 'home' and not delivery_address:
             errors.append('Delivery address is required for home delivery.')
 
@@ -1468,6 +1513,7 @@ def store_edit_order(request, order_id):
                 'services':             services,
                 'categories':           categories,
                 'selected_service_ids': [int(i) for i in service_ids],
+                'razorpay_key':         settings.RAZORPAY_KEY_ID,
             })
 
         selected_services = Service_db.objects.filter(id__in=service_ids)
@@ -1478,8 +1524,10 @@ def store_edit_order(request, order_id):
                 'services':             services,
                 'categories':           categories,
                 'selected_service_ids': current_service_ids,
+                'razorpay_key':         settings.RAZORPAY_KEY_ID,
             })
 
+        # ── Customer ──────────────────────────────────────────────────────
         customer = order.customer
         if customer.phone != phone:
             existing = Customer_db.objects.filter(
@@ -1492,13 +1540,15 @@ def store_edit_order(request, order_id):
                 customer.phone = phone
 
         customer.customer_name = customer_name
-        if email:    customer.email   = email
-        if address:  customer.address = address
+        if email:   customer.email   = email
+        if address: customer.address = address
         customer.save()
 
-        service_total = sum(float(s.service_price) for s in selected_services)
-        total_amount  = service_total + delivery_charge
+        # ── Recalculate total ─────────────────────────────────────────────
+        service_total = sum(Decimal(str(s.service_price)) for s in selected_services)
+        total_amount  = service_total + Decimal(str(delivery_charge))
 
+        # ── Save order fields ─────────────────────────────────────────────
         order.customer             = customer
         order.product_type         = product_type
         order.product_brand        = product_brand
@@ -1512,30 +1562,45 @@ def store_edit_order(request, order_id):
         order.delivery_date        = delivery_date
         order.delivery_type        = delivery_type
         order.delivery_city        = delivery_city
-        order.delivery_pincode     = delivery_pincode             # ← NEW
+        order.delivery_pincode     = delivery_pincode
         order.delivery_address     = delivery_address
-        order.delivery_charge      = delivery_charge
+        order.delivery_charge      = Decimal(str(delivery_charge))
         order.save()
 
-        # ── Payment update with transaction logging ────────────────
+        # ── Reconcile payment status against actual transactions ──────────
+        already_paid_sum = PaymentTransaction_db.objects.filter(
+            order=order
+        ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
+
+        if order.payment_status == 'Paid' and already_paid_sum < total_amount:
+            order.payment_status = 'Advance'
+            order.advance_amount = already_paid_sum
+            order.save(update_fields=['payment_status', 'advance_amount'])
+            messages.warning(
+                request,
+                f'Order total increased to ₹{total_amount:.2f}. '
+                f'₹{already_paid_sum:.2f} already collected — status changed to Advance. '
+                f'Balance due: ₹{(total_amount - already_paid_sum):.2f}.'
+            )
+
+        # ── Payment action (new payment recorded from the edit form) ──────
         rz_payment_id_post = request.POST.get('razorpay_payment_id', '').strip()
         upi_already_logged = bool(rz_payment_id_post)
 
         if payment_action == 'full':
-            already_paid = PaymentTransaction_db.objects.filter(
+            already_full = PaymentTransaction_db.objects.filter(
                 order=order, payment_type='full'
             ).exists()
-            if not already_paid:
+            if not already_full:
                 already_paid_sum = PaymentTransaction_db.objects.filter(
                     order=order
                 ).aggregate(t=Sum('amount'))['t'] or Decimal('0')
-                order_total = Decimal(str(order.total_amount))
-                balance_due = max(order_total - already_paid_sum, Decimal('0'))
-                txn_amount  = balance_due if balance_due > 0 else order_total
+                balance_due = max(total_amount - already_paid_sum, Decimal('0'))
+                txn_amount  = balance_due if balance_due > 0 else total_amount
 
                 order.payment_status = 'Paid'
-                order.advance_amount = order.total_amount
-                order.save()
+                order.advance_amount = total_amount
+                order.save(update_fields=['payment_status', 'advance_amount'])
 
                 if not upi_already_logged:
                     txn_count = PaymentTransaction_db.objects.filter(order=order).count()
@@ -1552,9 +1617,9 @@ def store_edit_order(request, order_id):
                 messages.info(request, f'Order {order.order_id} is already fully paid — no duplicate transaction logged.')
 
         elif payment_action == 'advance' and new_advance_amount > 0:
-            order.advance_amount = new_advance_amount
+            order.advance_amount = Decimal(str(new_advance_amount))
             order.payment_status = 'Advance'
-            order.save()
+            order.save(update_fields=['payment_status', 'advance_amount'])
 
             if not upi_already_logged:
                 txn_count = PaymentTransaction_db.objects.filter(order=order).count()
@@ -1568,12 +1633,14 @@ def store_edit_order(request, order_id):
                 )
             messages.success(request, f'Advance of ₹{new_advance_amount} recorded for order {order.order_id}.')
 
+        # ── Rebuild order items ───────────────────────────────────────────
         order.items.all().delete()
         for svc in selected_services:
             ServiceOrderItem_db.objects.create(
                 order=order, service=svc, price=svc.service_price,
             )
 
+        # ── Delete marked media ───────────────────────────────────────────
         if delete_media_ids:
             media_to_delete = ServiceOrderMedia_db.objects.filter(
                 id__in=delete_media_ids, order=order
@@ -1585,11 +1652,44 @@ def store_edit_order(request, order_id):
                         os.remove(media.file.path)
             media_to_delete.delete()
 
+        # ── Upload new media ──────────────────────────────────────────────
         for f in uploaded_files:
             media_type = 'photo' if f.content_type in allowed_image_types else 'video'
             ServiceOrderMedia_db.objects.create(
                 order=order, file=f, media_type=media_type,
             )
+
+        # ── Build descriptive timeline note ───────────────────────────────
+        change_parts = []
+
+        service_names = ', '.join(
+            svc.get_service_name_display() for svc in selected_services
+        )
+        change_parts.append(f'Services: {service_names}')
+
+        if delete_media_ids or uploaded_files:
+            media_parts = []
+            if delete_media_ids:
+                media_parts.append(f'{len(delete_media_ids)} file(s) removed')
+            if uploaded_files:
+                media_parts.append(f'{len(uploaded_files)} file(s) added')
+            change_parts.append('Media: ' + ', '.join(media_parts))
+
+        if payment_action == 'full':
+            change_parts.append(f'Payment: fully paid (₹{total_amount:.2f})')
+        elif payment_action == 'advance' and new_advance_amount > 0:
+            change_parts.append(f'Payment: advance recorded (₹{new_advance_amount:.2f})')
+
+        edit_note = ' | '.join(change_parts)
+
+        # ── Log edit in order timeline ────────────────────────────────────
+        OrderStatusLog_db.objects.create(
+            order          = order,
+            order_status   = order.order_status,
+            payment_status = order.payment_status,
+            note           = edit_note,
+            updated_by     = request.session.get('store_name', 'Store'),
+        )
 
         messages.success(request, f'Order {order.order_id} updated successfully.')
         return redirect('store_order_detail', order_id=order.order_id)
@@ -1599,8 +1699,8 @@ def store_edit_order(request, order_id):
         'services':             services,
         'categories':           categories,
         'selected_service_ids': current_service_ids,
+        'razorpay_key':         settings.RAZORPAY_KEY_ID,
     })
-
 @store_login_required
 def store_profile(request):
     store_id = request.session.get('store_id')

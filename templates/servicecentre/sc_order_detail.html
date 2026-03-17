@@ -40,58 +40,136 @@
                 {% else %}bg-secondary{% endif %}">
                 <i class="fa fa-box me-1"></i>{{ order.order_status }}
             </span>
+            {% if latest_sc_status %}
+            <span class="badge p-2 bg-dark">
+                <i class="fa fa-circle-check me-1"></i>{{ latest_sc_status.display_label }}
+            </span>
+            {% endif %}
         </div>
     </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} border-0 mb-3 alert-dismissible fade show">
+        <i class="fa fa-{% if message.tags == 'error' %}exclamation-triangle{% else %}check-circle{% endif %} me-2"></i>
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
 
     <div class="row g-4">
 
         <!-- LEFT COLUMN -->
         <div class="col-lg-8">
 
-            <!-- UPDATE STATUS -->
+            <!-- SC STATUS UPDATE -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
-                    <i class="fa fa-pen text-muted"></i>
-                    <h6 class="mb-0 fw-bold">Update Order</h6>
+                    <i class="fa fa-rotate text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Update Service Status</h6>
+                    <span class="ms-auto badge bg-secondary bg-opacity-10 text-secondary"
+                          style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none;">
+                        Service Centre Only
+                    </span>
                 </div>
                 <div class="card-body">
-                    <form method="POST">
+                    <form method="POST" id="scStatusForm">
                         {% csrf_token %}
-                        <input type="hidden" name="action" value="update_status">
+                        <input type="hidden" name="action" value="sc_status_update">
                         <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Payment Status</label>
-                                <select name="payment_status" class="form-select" id="payment_status_select">
-                                    {% for val, label in order.PAYMENT_STATUS_CHOICES %}
-                                    <option value="{{ val }}" {% if order.payment_status == val %}selected{% endif %}>{{ label }}</option>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Service Stage</label>
+                                <select name="sc_status" class="form-select" id="scStatusSelect"
+                                        onchange="toggleNoteField(this.value)">
+                                    <option value="" disabled selected>— Select stage —</option>
+                                    {% for val, label in sc_status_choices %}
+                                    <option value="{{ val }}">{{ label }}</option>
                                     {% endfor %}
                                 </select>
                             </div>
-                            <div class="col-md-6" id="advance_div" style="display:none;">
-                                <label class="form-label fw-semibold">Advance Amount (₹)</label>
-                                <input type="number" step="0.01" min="0" name="advance_amount"
-                                       class="form-control" value="{{ order.advance_amount|floatformat:2 }}" placeholder="0.00">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold">Order Status</label>
-                                <select name="order_status" class="form-select">
-                                    {% for val, label in order.STATUS_CHOICES %}
-                                    <option value="{{ val }}" {% if order.order_status == val %}selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
+                            <div class="col-12" id="scNoteWrap" style="display:none;">
+                                <label class="form-label fw-semibold">
+                                    Note <span class="text-danger">*</span>
+                                </label>
+                                <textarea name="sc_note" id="scNoteInput" class="form-control" rows="2"
+                                          placeholder="Describe the custom update…"></textarea>
                             </div>
                             <div class="col-12">
-                                <label class="form-label fw-semibold">Internal Notes</label>
-                                <textarea name="notes" class="form-control" rows="2"
-                                          placeholder="Optional note (saved with this update)…">{{ order.notes|default:'' }}</textarea>
-                            </div>
-                            <div class="col-12 text-end">
-                                <button type="submit" class="btn btn-dark px-5">
-                                    <i class="fa fa-save me-1"></i>Update
+                                <button type="submit" class="btn btn-dark fw-bold px-4">
+                                    <i class="fa fa-check me-1"></i>Save Status
                                 </button>
                             </div>
                         </div>
                     </form>
+                </div>
+            </div>
+
+            <!-- SC STATUS HISTORY TIMELINE -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <i class="fa fa-timeline text-muted"></i>
+                    <h6 class="mb-0 fw-bold">Service Progress Timeline</h6>
+                    <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
+                          style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0;">
+                        {{ sc_status_updates.count }} update{{ sc_status_updates.count|pluralize }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% if sc_status_updates %}
+                    <div class="sc-timeline">
+                        {% for update in sc_status_updates %}
+                        <div class="sc-timeline-item">
+                            <div class="sc-timeline-dot
+                                {% if update.status == 'delivered' %}dot-done
+                                {% elif update.status == 'other' %}dot-other
+                                {% else %}dot-active{% endif %}">
+                                {% if update.status == 'order_received' %}<i class="fa fa-inbox"></i>
+                                {% elif update.status == 'pickup_scheduled' %}<i class="fa fa-calendar-check"></i>
+                                {% elif update.status == 'shoes_collected' %}<i class="fa fa-box"></i>
+                                {% elif update.status == 'inspection' %}<i class="fa fa-magnifying-glass"></i>
+                                {% elif update.status == 'work_in_progress' %}<i class="fa fa-broom"></i>
+                                
+                                {% elif update.status == 'finishing_polishing' %}<i class="fa fa-star"></i>
+                                {% elif update.status == 'quality_check' %}<i class="fa fa-clipboard-check"></i>
+                                {% elif update.status == 'ready_for_delivery' %}<i class="fa fa-truck-ramp-box"></i>
+                                {% elif update.status == 'delivered' %}<i class="fa fa-check-double"></i>
+                                {% else %}<i class="fa fa-comment-dots"></i>
+                                {% endif %}
+                            </div>
+                            <div class="sc-timeline-content">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span class="fw-bold" style="font-size:14px; color:#1e293b;">
+                                        {{ update.display_label }}
+                                    </span>
+                                    {% if update.status == 'other' %}
+                                    <span class="badge rounded-pill bg-secondary bg-opacity-10 text-secondary"
+                                          style="font-size:10px;">Custom</span>
+                                    {% endif %}
+                                </div>
+                                {% if update.status != 'other' and update.note %}
+                                <div class="mt-1 small text-muted"
+                                     style="border-left:2px solid #e2e8f0; padding-left:8px;">
+                                    <i class="fa fa-note-sticky me-1 opacity-50"></i>{{ update.note }}
+                                </div>
+                                {% endif %}
+                                <div class="mt-1 small text-muted">
+                                    <i class="fa fa-clock me-1 opacity-50"></i>
+                                    {{ update.created_at|date:"d M Y, h:i A" }}
+                                    &nbsp;·&nbsp;
+                                    <i class="fa fa-user me-1 opacity-50"></i>
+                                    {{ update.updated_by }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fa fa-timeline fa-2x mb-3 d-block opacity-20"></i>
+                        <p class="mb-0 small">No service updates yet. Add the first stage above.</p>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
 
@@ -149,6 +227,16 @@
                         {% if delivery_charge > 0 %}
                         <div class="d-flex justify-content-between mb-2">
                             <span>Delivery Charge</span><span>₹{{ delivery_charge|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
+                        {% if order.gateway_fee > 0 %}
+                        <div class="d-flex justify-content-between mb-1 small text-muted">
+                            <span><i class="fa fa-bolt me-1"></i>Platform Fee (2%)</span>
+                            <span>₹{{ order.gateway_fee|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small text-muted">
+                            <span>GST on Fee (18%)</span>
+                            <span>₹{{ order.gateway_gst|floatformat:2 }}</span>
                         </div>
                         {% endif %}
                         <hr class="my-2">
@@ -260,11 +348,15 @@
             {% endif %}
             {% endwith %}
 
-            <!-- STATUS HISTORY -->
+            <!-- ADMIN STATUS HISTORY (read-only) -->
             <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-clock-rotate-left text-muted"></i>
-                    <h6 class="mb-0 fw-bold">Status History</h6>
+                    <h6 class="mb-0 fw-bold">Admin Order Status History</h6>
+                    <span class="ms-auto badge bg-secondary bg-opacity-10 text-secondary"
+                          style="font-size:10px; border-radius:20px; padding:3px 10px; text-transform:none;">
+                        View only
+                    </span>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -317,11 +409,10 @@
 
         </div><!-- /col-lg-8 -->
 
-
         <!-- RIGHT COLUMN -->
         <div class="col-lg-4">
 
-            <!-- ── STORE INFO ── -->
+            <!-- STORE INFO -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
@@ -337,7 +428,7 @@
                 </div>
             </div>
 
-            <!-- ── COLLECTION POINT INFO (only if CP order) ── -->
+            <!-- COLLECTION POINT INFO -->
             {% if order.collection_point %}
             <div class="card border-0 shadow-sm mb-4" style="border-left: 3px solid #6f42c1 !important;">
                 <div class="card-body">
@@ -346,31 +437,21 @@
                     </h6>
                     <p class="mb-1 fw-bold">{{ order.collection_point.collection_point_name }}</p>
                     {% if order.collection_point.collection_point_code %}
-                    <p class="mb-1 small text-muted">
-                        <i class="fa fa-id-badge me-2"></i>{{ order.collection_point.collection_point_code }}
-                    </p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-id-badge me-2"></i>{{ order.collection_point.collection_point_code }}</p>
                     {% endif %}
-                    <p class="mb-1 small text-muted">
-                        <i class="fa fa-phone me-2"></i>{{ order.collection_point.operator_phone }}
-                    </p>
-                    <p class="mb-1 small text-muted">
-                        <i class="fa fa-map-marker-alt me-2"></i>{{ order.collection_point.location }}
-                    </p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.collection_point.operator_phone }}</p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.collection_point.location }}</p>
                     {% if order.collection_point.pincode %}
-                    <p class="mb-1 small text-muted">
-                        <i class="fa fa-map-pin me-2"></i>Pincode: <strong class="text-dark">{{ order.collection_point.pincode }}</strong>
-                    </p>
+                    <p class="mb-1 small text-muted"><i class="fa fa-map-pin me-2"></i>Pincode: <strong class="text-dark">{{ order.collection_point.pincode }}</strong></p>
                     {% endif %}
                     {% if order.collection_point.address %}
-                    <p class="mb-0 small text-muted">
-                        <i class="fa fa-location-dot me-2"></i>{{ order.collection_point.address }}
-                    </p>
+                    <p class="mb-0 small text-muted"><i class="fa fa-location-dot me-2"></i>{{ order.collection_point.address }}</p>
                     {% endif %}
                 </div>
             </div>
             {% endif %}
 
-            <!-- ── CUSTOMER INFO ── -->
+            <!-- CUSTOMER INFO -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
@@ -398,7 +479,7 @@
                 </div>
             </div>
 
-            <!-- ── DELIVERY INFO ── -->
+            <!-- DELIVERY INFO -->
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
@@ -412,18 +493,13 @@
                     <p class="mb-1 small"><i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.delivery_city }}</p>
                     {% endif %}
                     {% if order.delivery_pincode %}
-                    <p class="mb-1 small">
-                        <i class="fa fa-map-pin me-2 text-muted"></i>Pincode: <strong class="text-dark">{{ order.delivery_pincode }}</strong>
-                    </p>
+                    <p class="mb-1 small"><i class="fa fa-map-pin me-2 text-muted"></i>Pincode: <strong class="text-dark">{{ order.delivery_pincode }}</strong></p>
                     {% endif %}
                     {% if order.delivery_address %}
                     <p class="mb-2 small text-muted ps-4">{{ order.delivery_address }}</p>
                     {% endif %}
                     {% if order.delivery_type == 'home' and order.delivery_charge > 0 %}
-                    <p class="mb-1 small">
-                        <i class="fa fa-indian-rupee-sign me-2 text-muted"></i>
-                        Delivery charge: <strong class="text-dark">₹{{ order.delivery_charge|floatformat:2 }}</strong>
-                    </p>
+                    <p class="mb-1 small"><i class="fa fa-indian-rupee-sign me-2 text-muted"></i>Delivery charge: <strong class="text-dark">₹{{ order.delivery_charge|floatformat:2 }}</strong></p>
                     {% endif %}
                     {% if order.pickup_date %}
                     <p class="mb-1 small"><i class="fa fa-calendar me-2 text-muted"></i>Pickup: <strong>{{ order.pickup_date|date:"d M Y" }}</strong></p>
@@ -639,7 +715,6 @@
     </div><!-- /row -->
 </div><!-- /container -->
 
-
 <!-- LIGHTBOX -->
 <div id="scLightbox" onclick="scCloseLightboxBackdrop(event)">
     <button class="sc-lb-close" onclick="scCloseLightbox()">&times;</button>
@@ -651,15 +726,42 @@
 
 <style>
     .card { border-radius: 10px; }
+
+    /* SC Timeline */
+    .sc-timeline { position: relative; }
+    .sc-timeline-item {
+        display: flex; gap: 14px; position: relative;
+        padding-bottom: 22px; align-items: flex-start;
+    }
+    .sc-timeline-item:last-child { padding-bottom: 0; }
+    .sc-timeline-item:not(:last-child)::before {
+        content: ''; position: absolute; left: 18px; top: 38px; bottom: 0;
+        width: 2px; background: #e2e8f0; z-index: 0;
+    }
+    .sc-timeline-dot {
+        width: 38px; height: 38px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0; font-size: 14px; z-index: 1; position: relative;
+    }
+    .dot-done   { background: #dcfce7; color: #16a34a; border: 2px solid #86efac; }
+    .dot-active { background: #dbeafe; color: #2563eb; border: 2px solid #bfdbfe; }
+    .dot-other  { background: #f1f5f9; color: #64748b; border: 2px solid #e2e8f0; }
+    .sc-timeline-content { flex: 1; padding-top: 6px; }
+
+    /* QR */
     .qr-wrapper { width:160px; height:160px; padding:10px; background:white; border:2px solid #e2e8f0; border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
     .qr-img { width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }
     .qr-placeholder { width:160px; height:160px; background:#f8fafc; border:2px dashed #e2e8f0; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+
+    /* Media */
     .sc-media-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; }
     .sc-media-thumb { position:relative; border-radius:10px; overflow:hidden; aspect-ratio:1; background:#f1f5f9; border:1.5px solid #e2e8f0; cursor:pointer; transition:transform 0.15s, box-shadow 0.15s; }
     .sc-media-thumb:hover { transform:scale(1.04); box-shadow:0 4px 16px rgba(0,0,0,0.13); }
     .sc-media-thumb img, .sc-media-thumb video { width:100%; height:100%; object-fit:cover; display:block; }
     .sc-media-badge { position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.55); color:white; font-size:10px; padding:2px 7px; border-radius:4px; font-weight:600; pointer-events:none; }
     .sc-video-play { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; color:rgba(255,255,255,0.9); pointer-events:none; }
+
+    /* Lightbox */
     #scLightbox { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.93); align-items:center; justify-content:center; flex-direction:column; }
     #scLightbox.open { display:flex; }
     #scLightbox img, #scLightbox video { max-width:92vw; max-height:82vh; border-radius:10px; object-fit:contain; box-shadow:0 8px 40px rgba(0,0,0,0.5); }
@@ -669,6 +771,8 @@
     .sc-lb-nav:hover { background:rgba(255,255,255,0.28); }
     .sc-lb-nav.prev { left:16px; } .sc-lb-nav.next { right:16px; }
     .sc-lb-counter { color:rgba(255,255,255,0.6); font-size:13px; margin-top:14px; }
+
+    /* Transactions */
     .txn-item { padding:14px 18px; border-bottom:1px solid #f1f5f9; transition:background 0.15s; }
     .txn-item:last-of-type { border-bottom:none; }
     .txn-item:hover { background:#fafcff; }
@@ -686,7 +790,8 @@
     .rz-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#94a3b8; display:flex; align-items:center; gap:4px; margin-bottom:2px; }
     .rz-value { font-weight:600; word-break:break-all; margin-bottom:6px; }
     .rz-value:last-child { margin-bottom:0; }
-    .rz-primary { color:#2563eb; font-size:12px; } .rz-secondary { color:#64748b; font-size:11px; }
+    .rz-primary { color:#2563eb; font-size:12px; }
+    .rz-secondary { color:#64748b; font-size:11px; }
     .txn-footer { padding:12px 18px; background:#f8fafc; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid #f1f5f9; }
     .txn-footer-item { display:flex; flex-direction:column; gap:1px; }
     .txn-footer-label { font-size:10px; color:#94a3b8; font-weight:600; text-transform:uppercase; letter-spacing:0.4px; }
@@ -695,56 +800,77 @@
 </style>
 
 <script>
-    (function () {
-        const sel = document.getElementById('payment_status_select');
-        const div = document.getElementById('advance_div');
-        function toggle() { div.style.display = sel.value === 'Advance' ? 'block' : 'none'; }
-        toggle();
-        sel.addEventListener('change', toggle);
-    })();
+/* ── Show note field only when "Other" is selected ── */
+function toggleNoteField(val) {
+    const wrap  = document.getElementById('scNoteWrap');
+    const input = document.getElementById('scNoteInput');
+    const show  = val === 'other';
+    wrap.style.display = show ? 'block' : 'none';
+    input.required     = show;
+    if (!show) input.value = '';
+}
 
-    const scMediaItems = Array.from(document.querySelectorAll('.sc-media-thumb')).map(el => ({
-        src: el.dataset.src, type: el.dataset.type
-    }));
-    let scCurrentIndex = 0;
+/* ── Validate before submit ── */
+document.getElementById('scStatusForm').addEventListener('submit', function (e) {
+    const select = document.getElementById('scStatusSelect');
+    if (!select.value) {
+        e.preventDefault();
+        alert('Please select a service stage first.');
+        return;
+    }
+    if (select.value === 'other') {
+        const note = document.getElementById('scNoteInput').value.trim();
+        if (!note) {
+            e.preventDefault();
+            alert('Please add a note when selecting "Other".');
+            document.getElementById('scNoteInput').focus();
+        }
+    }
+});
 
-    function scOpenLightbox(index) {
-        scCurrentIndex = index; scRenderLightbox();
-        document.getElementById('scLightbox').classList.add('open');
-        document.body.style.overflow = 'hidden';
-    }
-    function scCloseLightbox() {
-        const lb = document.getElementById('scLightbox');
-        lb.classList.remove('open'); document.body.style.overflow = '';
-        const vid = lb.querySelector('video'); if (vid) vid.pause();
-    }
-    function scCloseLightboxBackdrop(e) {
-        if (e.target === document.getElementById('scLightbox')) scCloseLightbox();
-    }
-    function scShiftLightbox(dir) {
-        scCurrentIndex = (scCurrentIndex + dir + scMediaItems.length) % scMediaItems.length;
-        scRenderLightbox();
-    }
-    function scRenderLightbox() {
-        const item = scMediaItems[scCurrentIndex];
-        const wrapper = document.getElementById('scLbMedia');
-        const counter = document.getElementById('scLbCounter');
-        const oldVid = wrapper.querySelector('video'); if (oldVid) oldVid.pause();
-        wrapper.innerHTML = item.type === 'photo'
-            ? `<img src="${item.src}" alt="media ${scCurrentIndex + 1}">`
-            : `<video src="${item.src}" controls autoplay style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
-        counter.textContent = `${scCurrentIndex + 1} / ${scMediaItems.length}`;
-        const showNav = scMediaItems.length > 1;
-        document.querySelector('.sc-lb-nav.prev').style.display = showNav ? '' : 'none';
-        document.querySelector('.sc-lb-nav.next').style.display = showNav ? '' : 'none';
-    }
-    document.addEventListener('keydown', (e) => {
-        const lb = document.getElementById('scLightbox');
-        if (!lb.classList.contains('open')) return;
-        if (e.key === 'ArrowLeft')  scShiftLightbox(-1);
-        if (e.key === 'ArrowRight') scShiftLightbox(1);
-        if (e.key === 'Escape')     scCloseLightbox();
-    });
+/* ── Media lightbox ── */
+const scMediaItems = Array.from(document.querySelectorAll('.sc-media-thumb')).map(el => ({
+    src: el.dataset.src, type: el.dataset.type
+}));
+let scCurrentIndex = 0;
+
+function scOpenLightbox(index) {
+    scCurrentIndex = index; scRenderLightbox();
+    document.getElementById('scLightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function scCloseLightbox() {
+    const lb = document.getElementById('scLightbox');
+    lb.classList.remove('open'); document.body.style.overflow = '';
+    const vid = lb.querySelector('video'); if (vid) vid.pause();
+}
+function scCloseLightboxBackdrop(e) {
+    if (e.target === document.getElementById('scLightbox')) scCloseLightbox();
+}
+function scShiftLightbox(dir) {
+    scCurrentIndex = (scCurrentIndex + dir + scMediaItems.length) % scMediaItems.length;
+    scRenderLightbox();
+}
+function scRenderLightbox() {
+    const item    = scMediaItems[scCurrentIndex];
+    const wrapper = document.getElementById('scLbMedia');
+    const counter = document.getElementById('scLbCounter');
+    const oldVid  = wrapper.querySelector('video'); if (oldVid) oldVid.pause();
+    wrapper.innerHTML = item.type === 'photo'
+        ? `<img src="${item.src}" alt="media ${scCurrentIndex + 1}">`
+        : `<video src="${item.src}" controls autoplay style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
+    counter.textContent = `${scCurrentIndex + 1} / ${scMediaItems.length}`;
+    const showNav = scMediaItems.length > 1;
+    document.querySelector('.sc-lb-nav.prev').style.display = showNav ? '' : 'none';
+    document.querySelector('.sc-lb-nav.next').style.display = showNav ? '' : 'none';
+}
+document.addEventListener('keydown', (e) => {
+    const lb = document.getElementById('scLightbox');
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'ArrowLeft')  scShiftLightbox(-1);
+    if (e.key === 'ArrowRight') scShiftLightbox(1);
+    if (e.key === 'Escape')     scCloseLightbox();
+});
 </script>
 
 {% endblock %}

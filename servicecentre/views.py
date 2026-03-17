@@ -7,19 +7,7 @@ import json
 from django.contrib import messages
 from decimal import Decimal
 
-from app.models import (
-    ServiceCentre_db,
-    Store_db,
-    CollectionPoint_db,
-    Customer_db,
-    ServiceOrder_db,
-    OrderStatusLog_db,
-    CallLog_db,
-    Service_db,
-    Scanner_db,
-    PaymentTransaction_db,
-    ServiceOrderItem_db
-)
+from app.models import *
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -769,10 +757,10 @@ def sc_order_detail(request, pk):
     sc = get_sc(request)
     if not sc:
         return redirect('sc_login')
-
+ 
     stores = _sc_stores(sc)
-    cps = _sc_collection_points(sc)
-
+    cps    = _sc_collection_points(sc)
+ 
     order = (
         ServiceOrder_db.objects
         .filter(
@@ -784,65 +772,69 @@ def sc_order_detail(request, pk):
             'items__service__category',
             'media',
             'transactions',
+            'sc_status_updates',
         )
         .first()
     )
     if not order:
         return redirect('sc_all_orders')
-
+ 
     scanner = Scanner_db.objects.filter(current_order=order).first()
     if not scanner and order.scanner_label_used:
         scanner = Scanner_db.objects.filter(scanner_label=order.scanner_label_used).first()
-
+ 
     if request.method == 'POST':
         action = request.POST.get('action', '')
-
-        if action == 'update_status':
-            new_order_status   = request.POST.get('order_status', '').strip()
-            new_payment_status = request.POST.get('payment_status', '').strip()
-            advance_amount     = request.POST.get('advance_amount', '0').strip() or '0'
-            notes              = request.POST.get('notes', '').strip()
-            if new_order_status in dict(ServiceOrder_db.STATUS_CHOICES):
-                order.order_status = new_order_status
-            if new_payment_status in dict(ServiceOrder_db.PAYMENT_STATUS_CHOICES):
-                order.payment_status = new_payment_status
-                if new_payment_status == 'Advance':
-                    try:
-                        order.advance_amount = float(advance_amount)
-                    except ValueError:
-                        pass
-            if notes:
-                order.notes = notes
-            order.save()
-            OrderStatusLog_db.objects.create(
-                order=order, order_status=order.order_status,
-                payment_status=order.payment_status,
-                note=notes or None,
-                updated_by=request.session.get('sc_name', 'Service Centre'),
-            )
-
+ 
+        # ── SC Status Update (new) ────────────────────────────────────────
+        if action == 'sc_status_update':
+            sc_status = request.POST.get('sc_status', '').strip()
+            note      = request.POST.get('sc_note', '').strip()
+ 
+            valid_statuses = dict(SCStatusUpdate_db.SC_STATUS_CHOICES).keys()
+            if sc_status in valid_statuses:
+                # Require a note if status is 'other'
+                if sc_status == 'other' and not note:
+                    messages.error(request, 'Please add a note when selecting "Other".')
+                    return redirect('sc_order_detail', pk=pk)
+ 
+                SCStatusUpdate_db.objects.create(
+                    order      = order,
+                    status     = sc_status,
+                    note       = note or None,
+                    updated_by = request.session.get('sc_name', 'Service Centre'),
+                )
+                messages.success(request, f'Status updated: {dict(SCStatusUpdate_db.SC_STATUS_CHOICES)[sc_status]}')
+            else:
+                messages.error(request, 'Invalid status selected.')
+ 
+        # ── Reset scanner ─────────────────────────────────────────────────
         elif action == 'reset_scanner':
             linked_scanner = Scanner_db.objects.filter(current_order=order).first()
             if linked_scanner:
                 label = linked_scanner.scanner_label
                 linked_scanner.reset()
                 OrderStatusLog_db.objects.create(
-                    order=order, order_status=order.order_status,
-                    payment_status=order.payment_status,
-                    note=f"Scanner tag {label} reset — now available for reuse.",
-                    updated_by=request.session.get('sc_name', 'Service Centre'),
+                    order          = order,
+                    order_status   = order.order_status,
+                    payment_status = order.payment_status,
+                    note           = f"Scanner tag {label} reset — now available for reuse.",
+                    updated_by     = request.session.get('sc_name', 'Service Centre'),
                 )
-
+ 
+        # ── Log call ─────────────────────────────────────────────────────
         elif action == 'log_call':
             call_status = request.POST.get('call_status', '').strip()
             if call_status in dict(CallLog_db.CALL_STATUS_CHOICES):
                 CallLog_db.objects.create(
-                    order=order, call_status=call_status,
-                    called_by=request.session.get('sc_name', 'Service Centre'),
+                    order       = order,
+                    call_status = call_status,
+                    called_by   = request.session.get('sc_name', 'Service Centre'),
                 )
-
+ 
         return redirect('sc_order_detail', pk=pk)
-
+ 
+    # ── Build order items ─────────────────────────────────────────────────
     order_items = list(order.items.select_related('service', 'service__category'))
     if not order_items:
         class _Item:
@@ -853,10 +845,16 @@ def sc_order_detail(request, pk):
                 self.total_price = o.total_amount
                 self.notes       = o.special_instructions
         order_items = [_Item(order)]
-
+ 
     total_paid_txn = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
     last_txn       = order.transactions.order_by('transaction_no').last()
-
+ 
+    # ── SC status updates (newest first) ─────────────────────────────────
+    sc_status_updates = order.sc_status_updates.order_by('-created_at')
+ 
+    # Latest SC status for display at top
+    latest_sc_status = sc_status_updates.first()
+ 
     return render(request, 'servicecentre/sc_order_detail.html', {
         'sc':                  sc,
         'order':               order,
@@ -872,8 +870,10 @@ def sc_order_detail(request, pk):
         'balance_due':         order.balance_due,
         'total_paid_txn':      total_paid_txn,
         'last_txn':            last_txn,
+        'sc_status_updates':   sc_status_updates,
+        'latest_sc_status':    latest_sc_status,
+        'sc_status_choices':   SCStatusUpdate_db.SC_STATUS_CHOICES,
     })
-
 # ─── Customers ────────────────────────────────────────────────────────────────
 
 @sc_login_required

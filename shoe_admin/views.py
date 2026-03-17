@@ -1189,40 +1189,8 @@ def admin_view_service_centre(request, centre_id):
         'completed_orders':   all_orders.filter(order_status='Delivered').order_by('-created_at')[:10],
     })
 
-def admin_order_detail(request, pk):
-    order = get_object_or_404(
-        ServiceOrder_db.objects
-        .select_related(
-            'customer', 'store', 'service', 'service__category',
-            'collection_point', 'scanner'
-        )
-        .prefetch_related('items__service__category', 'media', 'transactions', 'status_logs'),
-        pk=pk
-    )
 
-    order_items  = list(order.items.select_related('service', 'service__category'))
-    transactions = list(order.transactions.order_by('transaction_no'))
-    status_logs  = list(order.status_logs.order_by('created_at'))
 
-    # Service subtotal (items, or fall back to total_amount minus delivery)
-    if order_items:
-        service_subtotal = sum(item.price for item in order_items)
-    else:
-        delivery = order.delivery_charge or Decimal('0')
-        service_subtotal = Decimal(str(order.total_amount)) - delivery
-
-    total_paid   = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
-    balance_due  = max(Decimal(str(order.total_amount)) - total_paid, Decimal('0'))
-
-    return render(request, 'admin/admin_order_detail.html', {
-        'order':            order,
-        'order_items':      order_items,
-        'transactions':     transactions,
-        'status_logs':      status_logs,
-        'service_subtotal': service_subtotal,
-        'total_paid':       total_paid,
-        'balance_due':      balance_due,
-    })
 
 def admin_customer_detail(request, customer_id):
     from django.db.models import Sum, Count
@@ -2306,3 +2274,194 @@ def enquiry_delete(request):
     request.session['saved_message'] = f'Enquiry from "{name}" deleted.'
     return redirect('admin_enquiries')
 
+
+def admin_order_detail(request, pk):
+    order = get_object_or_404(
+        ServiceOrder_db.objects.select_related(
+            'customer',
+            'service',
+            'service__category',
+            'store',
+            'collection_point',
+            'scanner',
+        ).prefetch_related(
+            'items__service__category',
+            'media',
+            'transactions',
+            'status_logs',
+            'sc_status_updates',
+            'refunds',
+        ),
+        pk=pk,
+    )
+
+    # ── Handle POST: status update ────────────────────────────────────────
+    if request.method == 'POST':
+        new_order_status   = request.POST.get('order_status', '').strip()
+        new_payment_status = request.POST.get('payment_status', '').strip()
+        note               = request.POST.get('note', '').strip() or None
+
+        valid_order_statuses   = [c[0] for c in ServiceOrder_db.STATUS_CHOICES]
+        valid_payment_statuses = [c[0] for c in ServiceOrder_db.PAYMENT_STATUS_CHOICES]
+
+        if new_order_status not in valid_order_statuses:
+            messages.error(request, 'Invalid order status.')
+            return redirect('admin_order_detail', pk=pk)
+
+        if new_payment_status not in valid_payment_statuses:
+            messages.error(request, 'Invalid payment status.')
+            return redirect('admin_order_detail', pk=pk)
+
+        order.order_status   = new_order_status
+        order.payment_status = new_payment_status
+        order.save()
+
+        OrderStatusLog_db.objects.create(
+            order          = order,
+            order_status   = new_order_status,
+            payment_status = new_payment_status,
+            note           = note,
+            updated_by     = request.session.get('manager_name', 'Admin'),
+        )
+
+        messages.success(request, f'Order #{order.order_id} status updated successfully.')
+        return redirect('admin_order_detail', pk=pk)
+
+    # ── Service items & subtotal ──────────────────────────────────────────
+    order_items = order.items.select_related('service__category').all()
+
+    if order_items.exists():
+        service_subtotal = sum(item.price for item in order_items)
+    elif order.service:
+        service_subtotal = order.total_amount
+        order_items      = []
+    else:
+        service_subtotal = Decimal('0')
+        order_items      = []
+
+    # ── Payment totals ────────────────────────────────────────────────────
+    total_paid  = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+    balance_due = max(Decimal(str(order.total_amount)) - total_paid, Decimal('0'))
+
+    # ── Refunds ───────────────────────────────────────────────────────────
+    refunds = order.refunds.all()
+
+    # ── Unified timeline (newest first) ───────────────────────────────────
+    timeline_events = []
+
+    for log in order.status_logs.all():
+        timeline_events.append({
+            'type':       'log',
+            'created_at': log.created_at,
+            'obj':        log,
+        })
+
+    for update in order.sc_status_updates.all():
+        timeline_events.append({
+            'type':       'sc',
+            'created_at': update.created_at,
+            'obj':        update,
+        })
+
+    timeline_events.sort(key=lambda x: x['created_at'], reverse=True)
+
+    # ── Transactions ──────────────────────────────────────────────────────
+    transactions = order.transactions.order_by('transaction_no')
+
+    return render(request, 'admin/admin_order_detail.html', {
+        'order':            order,
+        'order_items':      order_items,
+        'service_subtotal': service_subtotal,
+        'total_paid':       total_paid,
+        'balance_due':      balance_due,
+        'refunds':          refunds,
+        'transactions':     transactions,
+        'timeline_events':  timeline_events,
+    })
+
+
+def process_refund(request, pk):
+    if request.method != 'POST':
+        return redirect('admin_order_detail', pk=pk)
+
+    order = get_object_or_404(ServiceOrder_db, pk=pk)
+
+    refund_amount_raw     = request.POST.get('refund_amount', '0')
+    refund_payment_method = request.POST.get('refund_payment_method', 'cash')
+    refund_note           = request.POST.get('refund_note', '').strip() or None
+
+    try:
+        refund_amount = Decimal(str(refund_amount_raw))
+    except Exception:
+        refund_amount = Decimal('0')
+
+    if refund_amount <= 0:
+        messages.error(request, 'Invalid refund amount.')
+        return redirect('admin_order_detail', pk=pk)
+
+    # ── Create refund record ──────────────────────────────────────────────
+    OrderRefund_db.objects.create(
+        order          = order,
+        amount         = refund_amount,
+        payment_method = refund_payment_method,
+        refunded_by    = request.session.get('manager_name', 'Admin'),
+        refunded_to    = order.customer.customer_name,
+        note           = refund_note,
+    )
+
+    # ── Update order payment status ───────────────────────────────────────
+    order.payment_status = 'Refunded'
+    order.save()
+
+    # ── Log in timeline ───────────────────────────────────────────────────
+    method_display = refund_payment_method.replace('_', ' ').title()
+    log_note = (
+        f'Refund of ₹{refund_amount} processed via {method_display}.'
+        + (f' Note: {refund_note}' if refund_note else '')
+    )
+
+    OrderStatusLog_db.objects.create(
+        order          = order,
+        order_status   = order.order_status,
+        payment_status = 'Refunded',
+        note           = log_note,
+        updated_by     = request.session.get('manager_name', 'Admin'),
+    )
+
+    messages.success(
+        request,
+        f'Refund of ₹{refund_amount} processed successfully for order #{order.order_id}.'
+    )
+    return redirect('admin_order_detail', pk=pk)
+
+
+def admin_update_order_status(request, pk):
+    if request.method != 'POST':
+        return redirect('admin_order_detail', pk=pk)
+
+    order              = get_object_or_404(ServiceOrder_db, pk=pk)
+    new_order_status   = request.POST.get('order_status', '').strip()
+    new_payment_status = request.POST.get('payment_status', '').strip()
+    note               = request.POST.get('note', '').strip() or None
+
+    valid_order   = [c[0] for c in ServiceOrder_db.STATUS_CHOICES]
+    valid_payment = [c[0] for c in ServiceOrder_db.PAYMENT_STATUS_CHOICES]
+
+    if new_order_status not in valid_order or new_payment_status not in valid_payment:
+        messages.error(request, 'Invalid status value.')
+        return redirect('admin_order_detail', pk=pk)
+
+    order.order_status   = new_order_status
+    order.payment_status = new_payment_status
+    order.save()
+
+    OrderStatusLog_db.objects.create(
+        order          = order,
+        order_status   = new_order_status,
+        payment_status = new_payment_status,
+        note           = note,
+        updated_by     = request.session.get('manager_name', 'Admin'),
+    )
+
+    messages.success(request, f'Order #{order.order_id} status updated successfully.')
+    return redirect('admin_order_detail', pk=pk)

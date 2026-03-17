@@ -66,8 +66,8 @@ urlpatterns = [
     path('settings/',         views.admin_settings, name='admin_settings'),
     
     path('admin/update-password/', views.update_password, name='update_password'),
-
-
+    path('orders/<int:pk>/refund/',        views.process_refund,            name='process_refund'),
+    path('orders/<int:pk>/update-status/', views.admin_update_order_status, name='admin_update_order_status'),
     path('admin/reports/sales/', views.admin_sales_report, name='admin_sales_report'),
     path('admin/reports/best-service/', views.admin_best_service_report, name='admin_best_service_report'),
     path('admin/reports/invoices/', views.admin_invoice_report, name='admin_invoice_report'),

@@ -27,6 +27,7 @@
     }
     .detail-card-header i { color: #3b82f6; }
     .detail-card-body { padding: 20px; }
+
     .info-row {
         display: flex;
         justify-content: space-between;
@@ -36,26 +37,9 @@
         font-size: 14px;
     }
     .info-row:last-child { border-bottom: none; }
-    .info-label { color: #94a3b8; font-weight: 500; min-width: 140px; }
+    .info-label { color: #94a3b8; font-weight: 500; min-width: 100px; }
     .info-value { color: #1e293b; font-weight: 600; text-align: right; }
     .badge-status { font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 20px; }
-
-    .timeline-item {
-        display: flex; gap: 14px; position: relative; padding-bottom: 20px;
-    }
-    .timeline-item:last-child { padding-bottom: 0; }
-    .timeline-item:not(:last-child)::before {
-        content: ''; position: absolute; left: 15px; top: 32px; bottom: 0;
-        width: 2px; background: #e2e8f0;
-    }
-    .timeline-dot {
-        width: 32px; height: 32px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        flex-shrink: 0; font-size: 13px; z-index: 1;
-    }
-    .timeline-dot.done    { background: #dcfce7; color: #16a34a; }
-    .timeline-dot.active  { background: #dbeafe; color: #2563eb; }
-    .timeline-dot.pending { background: #f1f5f9; color: #94a3b8; }
 
     .delivery-type-badge {
         display: inline-flex; align-items: center; gap: 6px;
@@ -65,6 +49,17 @@
     .delivery-type-badge.home  { background: #f0fdf4; color: #16a34a; }
 
     .billing-divider { border: none; border-top: 1.5px dashed #e2e8f0; margin: 12px 0; }
+
+    /* Customer Card */
+    .customer-avatar {
+        width: 48px; height: 48px; border-radius: 50%;
+        background: linear-gradient(135deg, #3b82f6, #6366f1);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 18px; font-weight: 700; color: white;
+        flex-shrink: 0;
+    }
+    .customer-name { font-size: 15px; font-weight: 700; color: #1e293b; }
+    .customer-phone { font-size: 13px; color: #64748b; margin-top: 2px; }
 
     /* Media Gallery */
     .media-gallery-grid {
@@ -156,77 +151,68 @@
 
     /* Scanner Tag Card */
     .scanner-tag-card {
-        border-radius: 12px;
-        border: none;
+        border-radius: 12px; border: none;
         box-shadow: 0 1px 4px rgba(0,0,0,0.07);
-        margin-bottom: 20px;
-        overflow: hidden;
-        background: white;
+        margin-bottom: 20px; overflow: hidden; background: white;
     }
     .scanner-tag-header {
-        padding: 16px 20px;
-        border-bottom: 1px solid #f1f5f9;
-        font-size: 13px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.7px;
-        color: #64748b;
-        display: flex;
-        align-items: center;
-        gap: 8px;
+        padding: 16px 20px; border-bottom: 1px solid #f1f5f9;
+        font-size: 13px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.7px; color: #64748b; display: flex; align-items: center; gap: 8px;
     }
     .scanner-tag-header i { color: #3b82f6; }
-    .scanner-qr-wrap {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 20px;
-        gap: 14px;
-    }
-    .scanner-qr-img {
-        width: 160px; height: 160px;
-        border-radius: 12px;
-        border: 2px solid #e2e8f0;
-        object-fit: contain;
-        background: #f8fafc;
-        padding: 8px;
-    }
-    .scanner-qr-placeholder {
-        width: 160px; height: 160px;
-        border-radius: 12px;
-        border: 2px dashed #e2e8f0;
-        display: flex; align-items: center; justify-content: center;
-        color: #94a3b8; font-size: 40px; background: #f8fafc;
-    }
-    .scanner-tag-label {
-        display: inline-flex; align-items: center; gap: 8px;
-        background: #f1f5f9; border-radius: 20px;
-        padding: 6px 16px; font-size: 14px; font-weight: 700; color: #374151;
-    }
+    .scanner-qr-wrap { display: flex; flex-direction: column; align-items: center; padding: 20px; gap: 14px; }
+    .scanner-qr-img { width: 160px; height: 160px; border-radius: 12px; border: 2px solid #e2e8f0; object-fit: contain; background: #f8fafc; padding: 8px; }
+    .scanner-qr-placeholder { width: 160px; height: 160px; border-radius: 12px; border: 2px dashed #e2e8f0; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 40px; background: #f8fafc; }
+    .scanner-tag-label { display: inline-flex; align-items: center; gap: 8px; background: #f1f5f9; border-radius: 20px; padding: 6px 16px; font-size: 14px; font-weight: 700; color: #374151; }
     .scanner-tag-label i { color: #64748b; font-size: 12px; }
-    .scanner-status-badge {
-        display: inline-flex; align-items: center; gap: 6px;
-        font-size: 12px; font-weight: 700; border-radius: 20px; padding: 4px 12px;
-    }
-    .scanner-status-badge.in-use     { background: #fff7ed; color: #ea580c; border: 1.5px solid #fed7aa; }
-    .scanner-status-badge.available  { background: #f0fdf4; color: #16a34a; border: 1.5px solid #86efac; }
-    .scanner-status-badge.completed  { background: #eff6ff; color: #2563eb; border: 1.5px solid #bfdbfe; }
-    .scanner-reset-btn {
-        width: 100%; padding: 11px 16px;
-        border: 1.5px solid #ef4444; background: white;
-        color: #ef4444; border-radius: 10px;
-        font-size: 13px; font-weight: 700;
-        cursor: pointer; transition: all 0.2s;
-        display: flex; align-items: center; justify-content: center; gap: 8px;
-    }
+    .scanner-status-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; border-radius: 20px; padding: 4px 12px; }
+    .scanner-status-badge.in-use    { background: #fff7ed; color: #ea580c; border: 1.5px solid #fed7aa; }
+    .scanner-status-badge.available { background: #f0fdf4; color: #16a34a; border: 1.5px solid #86efac; }
+    .scanner-reset-btn { width: 100%; padding: 11px 16px; border: 1.5px solid #ef4444; background: white; color: #ef4444; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .scanner-reset-btn:hover { background: #fef2f2; border-color: #dc2626; color: #dc2626; }
-    .scanner-reset-hint {
-        font-size: 11px; color: #94a3b8; text-align: center; margin-top: 6px; line-height: 1.5;
+    .scanner-reset-hint { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 6px; line-height: 1.5; }
+    .scanner-released-box { text-align: center; padding: 20px; color: #94a3b8; font-size: 13px; }
+
+    /* ── Unified Timeline ── */
+    .unified-timeline { position: relative; }
+    .tl-item {
+        display: flex; gap: 14px; position: relative;
+        padding-bottom: 22px; align-items: flex-start;
     }
-    .scanner-released-box {
-        text-align: center; padding: 20px;
-        color: #94a3b8; font-size: 13px;
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-item:not(:last-child)::before {
+        content: ''; position: absolute; left: 18px;
+        top: 38px; bottom: 0;
+        width: 2px; background: #e2e8f0; z-index: 0;
     }
+    .tl-dot {
+        width: 38px; height: 38px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0; font-size: 13px; z-index: 1; position: relative;
+    }
+    .tl-dot.admin  { background: #dbeafe; color: #2563eb; border: 2px solid #bfdbfe; }
+    .tl-dot.sc     { background: #ccfbf1; color: #0d9488; border: 2px solid #99f6e4; }
+    .tl-dot.store  { background: #fef3c7; color: #d97706; border: 2px solid #fde68a; }
+    .tl-dot.done   { background: #dcfce7; color: #16a34a; border: 2px solid #86efac; }
+    .tl-dot.cancel { background: #fee2e2; color: #dc2626; border: 2px solid #fca5a5; }
+    .tl-dot.other  { background: #f1f5f9; color: #64748b; border: 2px solid #e2e8f0; }
+    .tl-dot.placed { background: #ede9fe; color: #7c3aed; border: 2px solid #ddd6fe; }
+    .tl-dot.edit   { background: #fff7ed; color: #ea580c; border: 2px solid #fed7aa; }
+
+    .tl-content { flex: 1; padding-top: 6px; }
+    .tl-title { font-weight: 600; font-size: 13.5px; color: #1e293b; }
+    .tl-source-badge {
+        display: inline-flex; align-items: center; gap: 4px;
+        font-size: 10px; font-weight: 600; border-radius: 4px;
+        padding: 2px 7px; margin-left: 6px; vertical-align: middle;
+    }
+    .tl-source-badge.admin { background: #dbeafe; color: #2563eb; }
+    .tl-source-badge.sc    { background: #ccfbf1; color: #0d9488; }
+    .tl-source-badge.store { background: #fef3c7; color: #d97706; }
+    .tl-note { font-size: 12px; color: #64748b; margin-top: 3px; border-left: 2px solid #e2e8f0; padding-left: 8px; }
+    .tl-time { font-size: 11.5px; color: #94a3b8; margin-top: 3px; }
+    .tl-empty { text-align: center; padding: 30px 20px; color: #94a3b8; font-size: 13px; border: 2px dashed #e2e8f0; border-radius: 10px; }
 </style>
 
 <!-- Header -->
@@ -253,13 +239,23 @@
         </h1>
         <div class="text-muted fs-13px mt-1">Placed on {{ order.created_at|date:"d M Y, h:i A" }}</div>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
         <a href="{% url 'store_orders' %}" class="btn btn-light fw-600 fs-13px">
             <i class="fa fa-arrow-left me-2"></i> Back
         </a>
+        {% if store_can_edit %}
         <a href="{% url 'store_edit_order' order.order_id %}" class="btn btn-warning fw-600 fs-13px">
             <i class="fa fa-pen me-2"></i> Edit Order
         </a>
+        <form method="POST" style="display:inline;"
+              onsubmit="return confirm('Cancel order {{ order.order_id }}? This cannot be undone.')">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="cancel_order">
+            <button type="submit" class="btn btn-danger fw-600 fs-13px">
+                <i class="fa fa-times-circle me-2"></i> Cancel Order
+            </button>
+        </form>
+        {% endif %}
     </div>
 </div>
 
@@ -276,26 +272,126 @@
     <!-- LEFT COLUMN -->
     <div class="col-xl-8">
 
-        <!-- Customer Info -->
+        <!-- ── ORDER TIMELINE ── -->
         <div class="detail-card">
-            <div class="detail-card-header"><i class="fa fa-user"></i> Customer Information</div>
+            <div class="detail-card-header">
+                <i class="fa fa-timeline"></i> Order Timeline
+                <span class="ms-auto d-flex gap-2">
+                    <span style="font-size:10px; background:#ede9fe; color:#7c3aed; border-radius:4px; padding:2px 7px; font-weight:600;">Order</span>
+                    <span style="font-size:10px; background:#dbeafe; color:#2563eb; border-radius:4px; padding:2px 7px; font-weight:600;">Admin</span>
+                    <span style="font-size:10px; background:#ccfbf1; color:#0d9488; border-radius:4px; padding:2px 7px; font-weight:600;">Service Centre</span>
+                    <span style="font-size:10px; background:#fef3c7; color:#d97706; border-radius:4px; padding:2px 7px; font-weight:600;">Store</span>
+                </span>
+            </div>
             <div class="detail-card-body">
-                <div class="info-row">
-                    <span class="info-label">Full Name</span>
-                    <span class="info-value">{{ order.customer.customer_name }}</span>
+                {% if timeline_events %}
+                <div class="unified-timeline">
+
+                    {% for event in timeline_events %}
+
+                        {% if event.type == 'log' %}
+                        {% with log=event.obj %}
+                        <div class="tl-item">
+                            <div class="tl-dot
+                                {% if log.order_status == 'Delivered' %}done
+                                {% elif log.order_status == 'Cancelled' %}cancel
+                                {% elif log.updated_by == request.session.store_name %}store
+                                {% else %}admin{% endif %}">
+                                {% if log.order_status == 'Delivered' %}<i class="fa fa-check-double"></i>
+                                {% elif log.order_status == 'Cancelled' %}<i class="fa fa-times"></i>
+                                {% elif log.order_status == 'Shipped' %}<i class="fa fa-truck"></i>
+                                {% elif log.order_status == 'Processing' %}<i class="fa fa-gear"></i>
+                                {% elif log.note and 'updated' in log.note|lower %}<i class="fa fa-pen"></i>
+                                {% else %}<i class="fa fa-circle-info"></i>
+                                {% endif %}
+                            </div>
+                            <div class="tl-content">
+                                <div class="tl-title">
+                                    {% if log.note and 'updated' in log.note|lower %}
+                                        Order Updated
+                                    {% else %}
+                                        {{ log.order_status }}
+                                    {% endif %}
+                                    {% if log.updated_by == request.session.store_name %}
+                                        <span class="tl-source-badge store">Store</span>
+                                    {% else %}
+                                        <span class="tl-source-badge admin">Admin</span>
+                                    {% endif %}
+                                </div>
+                                {% if log.note %}
+                                <div class="tl-note">{{ log.note }}</div>
+                                {% endif %}
+                                <div class="tl-time">
+                                    <i class="fa fa-clock me-1 opacity-50"></i>
+                                    {{ log.created_at|date:"d M Y, h:i A" }}
+                                    &nbsp;·&nbsp;{{ log.updated_by }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endwith %}
+
+                        {% elif event.type == 'sc' %}
+                        {% with update=event.obj %}
+                        <div class="tl-item">
+                            <div class="tl-dot
+                                {% if update.status == 'delivered' %}done
+                                {% elif update.status == 'other' %}other
+                                {% else %}sc{% endif %}">
+                                {% if update.status == 'order_received' %}<i class="fa fa-inbox"></i>
+                                {% elif update.status == 'pickup_scheduled' %}<i class="fa fa-calendar-check"></i>
+                                {% elif update.status == 'shoes_collected' %}<i class="fa fa-box"></i>
+                                {% elif update.status == 'inspection' %}<i class="fa fa-magnifying-glass"></i>
+                                {% elif update.status == 'work_in_progress' %}<i class="fa fa-screwdriver-wrench"></i>
+                                {% elif update.status == 'finishing_polishing' %}<i class="fa fa-star"></i>
+                                {% elif update.status == 'quality_check' %}<i class="fa fa-clipboard-check"></i>
+                                {% elif update.status == 'ready_for_delivery' %}<i class="fa fa-truck-ramp-box"></i>
+                                {% elif update.status == 'delivered' %}<i class="fa fa-check-double"></i>
+                                {% else %}<i class="fa fa-comment-dots"></i>
+                                {% endif %}
+                            </div>
+                            <div class="tl-content">
+                                <div class="tl-title">
+                                    {{ update.display_label }}
+                                    <span class="tl-source-badge sc">Service Centre</span>
+                                </div>
+                                {% if update.status != 'other' and update.note %}
+                                <div class="tl-note">{{ update.note }}</div>
+                                {% endif %}
+                                <div class="tl-time">
+                                    <i class="fa fa-clock me-1 opacity-50"></i>
+                                    {{ update.created_at|date:"d M Y, h:i A" }}
+                                    &nbsp;·&nbsp;{{ update.updated_by }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endwith %}
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                    <!-- Order Placed — always at the bottom -->
+                    <div class="tl-item">
+                        <div class="tl-dot placed"><i class="fa fa-file-circle-plus"></i></div>
+                        <div class="tl-content">
+                            <div class="tl-title">
+                                Order Placed
+                                <span class="tl-source-badge store">Store</span>
+                            </div>
+                            <div class="tl-time">
+                                <i class="fa fa-clock me-1 opacity-50"></i>
+                                {{ order.created_at|date:"d M Y, h:i A" }}
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
-                <div class="info-row">
-                    <span class="info-label">Phone</span>
-                    <span class="info-value">{{ order.customer.phone }}</span>
+                {% else %}
+                <div class="tl-empty">
+                    <i class="fa fa-timeline fa-2x mb-2 d-block opacity-20"></i>
+                    No updates yet.
                 </div>
-                <div class="info-row">
-                    <span class="info-label">Email</span>
-                    <span class="info-value">{{ order.customer.email|default:"—" }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Address</span>
-                    <span class="info-value">{{ order.customer.address|default:"—" }}</span>
-                </div>
+                {% endif %}
             </div>
         </div>
 
@@ -407,7 +503,7 @@
         </div>
 
         <!-- Delivery Info -->
-        <div class="detail-card">
+        {% comment %} <div class="detail-card">
             <div class="detail-card-header"><i class="fa fa-truck"></i> Delivery Information</div>
             <div class="detail-card-body">
                 <div class="info-row">
@@ -435,7 +531,7 @@
                 </div>
                 {% endif %}
             </div>
-        </div>
+        </div> {% endcomment %}
 
         <!-- Billing Summary -->
         <div class="detail-card">
@@ -475,36 +571,36 @@
                 {% endif %}
 
                 <div class="info-row">
-    <span class="info-label">Delivery Charge</span>
-    <span class="info-value">
-        {% if order.delivery_charge %}
-            &#8377;{{ order.delivery_charge|floatformat:2 }}
-        {% else %}
-            <span class="text-muted fw-500">Free</span>
-        {% endif %}
-    </span>
-</div>
+                    <span class="info-label">Delivery Charge</span>
+                    <span class="info-value">
+                        {% if order.delivery_charge %}
+                            &#8377;{{ order.delivery_charge|floatformat:2 }}
+                        {% else %}
+                            <span class="text-muted fw-500">Free</span>
+                        {% endif %}
+                    </span>
+                </div>
 
-{% if order.gateway_fee > 0 %}
-<div class="info-row">
-    <span class="info-label" style="color:#7c3aed; font-size:13px;">
-        <i class="fa fa-bolt me-1" style="font-size:11px;"></i> Platform Fee (2%)
-    </span>
-    <span class="info-value" style="color:#7c3aed;">
-        &#8377;{{ order.gateway_fee|floatformat:2 }}
-    </span>
-</div>
-<div class="info-row">
-    <span class="info-label" style="color:#9e78f0; font-size:12px; padding-left:16px;">
-        GST on Fee (18%)
-    </span>
-    <span class="info-value" style="color:#9e78f0; font-size:12px;">
-        &#8377;{{ order.gateway_gst|floatformat:2 }}
-    </span>
-</div>
-{% endif %}
+                {% if order.gateway_fee > 0 %}
+                <div class="info-row">
+                    <span class="info-label" style="color:#7c3aed; font-size:13px;">
+                        <i class="fa fa-bolt me-1" style="font-size:11px;"></i> Platform Fee (2%)
+                    </span>
+                    <span class="info-value" style="color:#7c3aed;">
+                        &#8377;{{ order.gateway_fee|floatformat:2 }}
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label" style="color:#9e78f0; font-size:12px; padding-left:16px;">
+                        GST on Fee (18%)
+                    </span>
+                    <span class="info-value" style="color:#9e78f0; font-size:12px;">
+                        &#8377;{{ order.gateway_gst|floatformat:2 }}
+                    </span>
+                </div>
+                {% endif %}
 
-<hr class="billing-divider">
+                <hr class="billing-divider">
 
                 <div class="d-flex justify-content-between align-items-center mt-2">
                     <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
@@ -540,55 +636,82 @@
             </div>
         </div>
 
-    </div>
+    </div><!-- /col-xl-8 -->
 
     <!-- RIGHT COLUMN -->
     <div class="col-xl-4">
 
-        <!-- Order Progress Timeline -->
+        <!-- ── CUSTOMER INFORMATION ── -->
         <div class="detail-card">
-            <div class="detail-card-header"><i class="fa fa-list-check"></i> Order Progress</div>
+            <div class="detail-card-header"><i class="fa fa-user"></i> Customer</div>
             <div class="detail-card-body">
-                {% with s=order.order_status %}
-                <div class="timeline-item">
-                    <div class="timeline-dot done"><i class="fa fa-check"></i></div>
-                    <div>
-                        <div class="fw-bold fs-14px">Order Placed</div>
-                        <div class="text-muted fs-12px">{{ order.created_at|date:"d M Y, h:i A" }}</div>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot {% if s == 'Processing' or s == 'Shipped' or s == 'Delivered' %}done{% elif s == 'Pending' %}active{% else %}pending{% endif %}">
-                        <i class="fa {% if s == 'Processing' or s == 'Shipped' or s == 'Delivered' %}fa-check{% else %}fa-clock{% endif %}"></i>
+                <!-- Avatar + name row -->
+                <div class="d-flex align-items-center gap-3 mb-3 pb-3" style="border-bottom:1px solid #f1f5f9;">
+                    <div class="customer-avatar">
+                        {{ order.customer.customer_name|first|upper }}
                     </div>
                     <div>
-                        <div class="fw-bold fs-14px">Processing</div>
-                        <div class="text-muted fs-12px">Item being serviced</div>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot {% if s == 'Shipped' or s == 'Delivered' %}done{% elif s == 'Processing' %}active{% else %}pending{% endif %}">
-                        <i class="fa {% if s == 'Shipped' or s == 'Delivered' %}fa-check{% else %}fa-box{% endif %}"></i>
-                    </div>
-                    <div>
-                        <div class="fw-bold fs-14px">Shipped</div>
-                        <div class="text-muted fs-12px">Service completed</div>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot {% if s == 'Delivered' %}done{% elif s == 'Shipped' %}active{% else %}pending{% endif %}">
-                        <i class="fa {% if s == 'Delivered' %}fa-check{% else %}fa-truck{% endif %}"></i>
-                    </div>
-                    <div>
-                        <div class="fw-bold fs-14px">Delivered</div>
-                        <div class="text-muted fs-12px">
-                            {% if s == 'Delivered' %}Completed{% else %}Pending{% endif %}
+                        <div class="customer-name">{{ order.customer.customer_name }}</div>
+                        <div class="customer-phone">
+                            <i class="fa fa-phone me-1 opacity-50"></i>{{ order.customer.phone }}
                         </div>
                     </div>
                 </div>
-                {% endwith %}
+                {% if order.customer.email %}
+                <div class="info-row">
+                    <span class="info-label"><i class="fa fa-envelope me-1 opacity-40"></i> Email</span>
+                    <span class="info-value" style="font-size:13px;">{{ order.customer.email }}</span>
+                </div>
+                {% endif %}
+                {% if order.customer.address %}
+                <div class="info-row">
+                    <span class="info-label"><i class="fa fa-map-marker-alt me-1 opacity-40"></i> Address</span>
+                    <span class="info-value" style="font-size:13px; max-width:180px;">{{ order.customer.address }}</span>
+                </div>
+                {% endif %}
+                {% if not order.customer.email and not order.customer.address %}
+                <div style="font-size:13px; color:#94a3b8; text-align:center; padding:8px 0;">
+                    No additional contact info.
+                </div>
+                {% endif %}
             </div>
         </div>
+
+
+
+
+        <div class="detail-card">
+            <div class="detail-card-header"><i class="fa fa-truck"></i> Delivery Information</div>
+            <div class="detail-card-body">
+                <div class="info-row">
+                    <span class="info-label">Delivery Type</span>
+                    <span class="info-value">
+                        {% if order.delivery_type == 'home' %}
+                            <span class="delivery-type-badge home"><i class="fa fa-home"></i> Home Delivery</span>
+                        {% else %}
+                            <span class="delivery-type-badge store"><i class="fa fa-store"></i> Store Pickup</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">City</span>
+                    <span class="info-value">{{ order.delivery_city|default:"—" }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Pincode</span>
+                    <span class="info-value">{{ order.delivery_pincode|default:"—" }}</span>
+                </div>
+                {% if order.delivery_type == 'home' %}
+                <div class="info-row">
+                    <span class="info-label">Delivery Address</span>
+                    <span class="info-value" style="max-width:260px;">{{ order.delivery_address|default:"—" }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+
+
 
         <!-- Scanner Tag Card -->
         <div class="scanner-tag-card">
@@ -613,7 +736,6 @@
 
             {% if order.scanner or order.scanner_label_used %}
             <div class="scanner-qr-wrap">
-
                 {% if order.scanner and order.scanner.qr_code %}
                     <img src="{{ order.scanner.qr_code.url }}" class="scanner-qr-img" alt="QR Code">
                 {% elif order.scanner %}
@@ -655,7 +777,6 @@
                         </div>
                     </div>
                 {% endif %}
-
             </div>
             {% else %}
             <div class="scanner-released-box" style="padding:30px 20px;">
@@ -742,7 +863,7 @@
         </div>
         {% endwith %}
 
-    </div>
+    </div><!-- /col-xl-4 -->
 </div>
 
 <!-- Lightbox -->
