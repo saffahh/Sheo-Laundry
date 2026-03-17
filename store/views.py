@@ -1313,6 +1313,8 @@ def store_order_form(request):
             delivery_pincode     = delivery_pincode,
             delivery_address     = delivery_address,
             delivery_charge      = delivery_charge,
+            gateway_fee          = gw_fee,       # already calculated above
+            gateway_gst          = gw_gst,
             payment_status       = payment_status,
             order_status         = 'Pending',
             order_type           = 'store',
@@ -1368,7 +1370,7 @@ def store_order_form(request):
         'razorpay_key':         settings.RAZORPAY_KEY_ID,
     })
  
- 
+
 @store_login_required
 def store_edit_order(request, order_id):
     store_id   = request.session.get('store_id')

@@ -475,17 +475,36 @@
                 {% endif %}
 
                 <div class="info-row">
-                    <span class="info-label">Delivery Charge</span>
-                    <span class="info-value">
-                        {% if order.delivery_charge %}
-                            &#8377;{{ order.delivery_charge|floatformat:2 }}
-                        {% else %}
-                            <span class="text-muted fw-500">Free</span>
-                        {% endif %}
-                    </span>
-                </div>
+    <span class="info-label">Delivery Charge</span>
+    <span class="info-value">
+        {% if order.delivery_charge %}
+            &#8377;{{ order.delivery_charge|floatformat:2 }}
+        {% else %}
+            <span class="text-muted fw-500">Free</span>
+        {% endif %}
+    </span>
+</div>
 
-                <hr class="billing-divider">
+{% if order.gateway_fee > 0 %}
+<div class="info-row">
+    <span class="info-label" style="color:#7c3aed; font-size:13px;">
+        <i class="fa fa-bolt me-1" style="font-size:11px;"></i> Platform Fee (2%)
+    </span>
+    <span class="info-value" style="color:#7c3aed;">
+        &#8377;{{ order.gateway_fee|floatformat:2 }}
+    </span>
+</div>
+<div class="info-row">
+    <span class="info-label" style="color:#9e78f0; font-size:12px; padding-left:16px;">
+        GST on Fee (18%)
+    </span>
+    <span class="info-value" style="color:#9e78f0; font-size:12px;">
+        &#8377;{{ order.gateway_gst|floatformat:2 }}
+    </span>
+</div>
+{% endif %}
+
+<hr class="billing-divider">
 
                 <div class="d-flex justify-content-between align-items-center mt-2">
                     <span class="fw-700 text-dark" style="font-size:15px;">Total</span>

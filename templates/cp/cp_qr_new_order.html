@@ -31,13 +31,9 @@
         .field textarea { resize: vertical; min-height: 70px; }
         .required { color: #ef4444; }
         .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-        /* Fixed delivery display */
         .delivery-fixed { display: flex; align-items: center; gap: 10px; background: #eff6ff; border: 2px solid #bfdbfe; border-radius: 10px; padding: 11px 14px; }
         .delivery-fixed .amount { font-size: 16px; font-weight: 800; color: #1e3a8a; }
         .delivery-fixed .note { font-size: 11px; color: #6b7280; }
-
-        /* Phone lookup */
         .phone-wrap { position: relative; }
         .phone-spin { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 15px; display: none; pointer-events: none; }
         .customer-card { border-radius: 12px; padding: 13px 15px; margin-top: 10px; display: none; font-size: 13px; border: 1.5px solid; }
@@ -46,8 +42,6 @@
         .customer-card .cname { font-weight: 800; font-size: 15px; margin-bottom: 3px; }
         .customer-card .cmeta { font-size: 12px; opacity: 0.8; }
         .autofilled { border-color: #2563eb !important; background: #eff6ff !important; }
-
-        /* Services */
         .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
         .service-item { display: none; }
         .service-label { display: flex; flex-direction: column; padding: 11px 13px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; transition: all 0.15s; background: #fafafa; }
@@ -56,13 +50,9 @@
         .svc-name { font-weight: 700; font-size: 13px; }
         .svc-price { font-size: 11px; color: #64748b; margin-top: 2px; }
         .service-item:checked + .service-label .svc-price { color: #2563eb; font-weight: 700; }
-
-        /* Delivery */
         .delivery-tabs { display: flex; background: #f1f5f9; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
         .delivery-tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: #64748b; border: none; background: none; }
         .delivery-tab.active { background: white; color: #2563eb; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-
-        /* Media */
         .media-pick-btns { display: flex; gap: 8px; margin-bottom: 12px; }
         .media-pick-btn { flex: 1; padding: 11px 8px; border: 2px solid #e5e7eb; border-radius: 10px; background: white; font-size: 13px; font-weight: 700; color: #374151; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.15s; }
         .media-pick-btn:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
@@ -77,20 +67,25 @@
         .prev-item .type-tag { position: absolute; bottom: 3px; left: 3px; background: rgba(0,0,0,0.55); color: white; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: 700; }
         .prev-item .rm-btn { position: absolute; top: 3px; right: 3px; background: rgba(220,38,38,0.85); color: white; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
         .media-hint { font-size: 11px; color: #94a3b8; margin-top: 6px; display: none; }
-
-        /* Summary */
         .price-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; color: #374151; }
         .price-row.fee-row { font-size: 11px; color: #94a3b8; padding: 3px 0; }
         .price-row.total { font-weight: 800; font-size: 16px; border-top: 2px dashed #e5e7eb; margin-top: 6px; padding-top: 10px; color: #1e293b; }
-        .fee-info-box { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 9px 13px; margin-bottom: 10px; font-size: 11px; color: #1e3a8a; display: flex; gap: 7px; align-items: flex-start; }
-
-        /* Payment */
         .online-notice { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #1e3a8a; margin-bottom: 16px; display: flex; gap: 8px; align-items: flex-start; }
         .pay-type-row { display: flex; gap: 8px; margin-bottom: 14px; }
         .pay-type-btn { flex: 1; padding: 12px 8px; border: 2px solid #e5e7eb; border-radius: 12px; background: #fafafa; cursor: pointer; text-align: center; font-size: 13px; font-weight: 700; color: #64748b; transition: all 0.15s; }
         .pay-type-btn i { display: block; font-size: 20px; margin-bottom: 5px; }
         .pay-type-btn.active { border-color: #2563eb; background: #eff6ff; color: #1e3a8a; }
         .advance-wrap { display: none; margin-bottom: 14px; }
+
+        /* Advance input with live hint */
+        .advance-input-group { position: relative; }
+        .advance-min-hint {
+            font-size: 11px; margin-top: 5px; padding: 6px 10px;
+            border-radius: 7px; display: none;
+        }
+        .advance-min-hint.ok  { background: #f0fdf4; color: #15803d; }
+        .advance-min-hint.err { background: #fee2e2; color: #b91c1c; }
+
         .pay-summary { background: #f8fafc; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
         .pay-sum-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
         .pay-sum-row.fee-sub { font-size: 11px; color: #94a3b8; }
@@ -101,8 +96,6 @@
         .rz-note { text-align: center; font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
         .pay-btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; box-shadow: 0 4px 14px rgba(37,99,235,0.35); transition: all 0.2s; }
         .pay-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
-
-        /* Processing overlay */
         .processing-overlay { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.8); flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
         .processing-overlay.show { display: flex; }
         .processing-card { background: white; border-radius: 20px; padding: 36px 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 280px; }
@@ -114,7 +107,6 @@
 </head>
 <body>
 
-<!-- Auto-submit overlay -->
 <div class="processing-overlay" id="processing-overlay">
     <div class="processing-card">
         <i class="fa fa-circle-notch spin-icon"></i>
@@ -345,10 +337,10 @@
         <!-- ── 7. PAYMENT ──────────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-credit-card"></i> Online Payment</div>
-            <div class="online-notice">
+            <!-- <div class="online-notice">
                 <i class="fa fa-shield-alt" style="margin-top:1px;flex-shrink:0;"></i>
                 <span>Only online payment accepted. No cash / COD. Pay full or an advance — balance can be settled at the service centre.</span>
-            </div>
+            </div> -->
             <div class="pay-type-row">
                 <div class="pay-type-btn active" id="btn-full" onclick="setPayType('full')">
                     <i class="fa fa-circle-check"></i>Full Payment
@@ -360,8 +352,13 @@
             <div class="advance-wrap" id="advance-wrap">
                 <div class="field">
                     <label>Advance Amount (₹) <span class="required">*</span></label>
-                    <input type="number" id="advance-amount-input" min="1" step="1"
-                           placeholder="Enter amount to pay now" oninput="updatePaySummary()">
+                    <div class="advance-input-group">
+                        <input type="number" id="advance-amount-input" min="1" step="1"
+                               placeholder="Minimum 50% of total required"
+                               oninput="onAdvanceInput()">
+                        <!-- live feedback shown below the input -->
+                        <div class="advance-min-hint" id="advance-min-hint"></div>
+                    </div>
                 </div>
             </div>
             <div class="pay-summary">
@@ -392,12 +389,13 @@
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
-const RAZORPAY_KEY      = "{{ razorpay_key }}";
-const PAY_URL           = '/cp-scan/payment/create/';
-const LOOKUP_URL        = '/cp-scan/customer-lookup/';
-const DELIVERY_CHARGE   = 150;
-const RZ_FEE_RATE       = 0.02;
-const RZ_GST_RATE       = 0.18;
+const RAZORPAY_KEY    = "{{ razorpay_key }}";
+const PAY_URL         = '/cp-scan/payment/create/';
+const LOOKUP_URL      = '/cp-scan/customer-lookup/';
+const DELIVERY_CHARGE = 150;
+const RZ_FEE_RATE     = 0.02;
+const RZ_GST_RATE     = 0.18;
+const MIN_ADVANCE_PCT = 0.50;   // 50% minimum advance
 
 let grandTotal = DELIVERY_CHARGE, payType = 'full';
 let servicesSubtotal = 0;
@@ -491,6 +489,11 @@ function computeFees(baseAmount) {
     return { fee, gst, total };
 }
 
+/* ── minimum advance helper ──────────────────────── */
+function minAdvance() {
+    return parseFloat((grandTotal * MIN_ADVANCE_PCT).toFixed(2));
+}
+
 /* ── TOTALS ─────────────────────────────────────── */
 function calcTotal() {
     servicesSubtotal = 0;
@@ -505,7 +508,15 @@ function calcTotal() {
     document.getElementById('sum-rz-fee').textContent   = '₹' + fee.toFixed(2);
     document.getElementById('sum-rz-gst').textContent   = '₹' + gst.toFixed(2);
     document.getElementById('sum-total').textContent    = '₹' + grandTotal.toFixed(2);
+
+    // Update advance input placeholder to reflect new minimum
+    const inp = document.getElementById('advance-amount-input');
+    inp.placeholder = 'Minimum ₹' + minAdvance().toFixed(2) + ' (50%)';
+    inp.min = minAdvance();
+
     updatePaySummary();
+    // Re-validate the advance input if already filled
+    if (payType === 'advance' && inp.value) onAdvanceInput();
 }
 
 function updatePaySummary() {
@@ -529,12 +540,42 @@ function updatePaySummary() {
     document.getElementById('ps-paying-now').textContent = '₹' + payNow.toFixed(2);
 }
 
+/* ── ADVANCE INPUT LIVE VALIDATION ───────────────── */
+function onAdvanceInput() {
+    updatePaySummary();
+
+    const amt  = parseFloat(document.getElementById('advance-amount-input').value || 0);
+    const min  = minAdvance();
+    const hint = document.getElementById('advance-min-hint');
+
+    if (amt <= 0) {
+        hint.style.display = 'none';
+        return;
+    }
+
+    hint.style.display = 'block';
+    if (amt < min) {
+        hint.className = 'advance-min-hint err';
+        hint.innerHTML = `<i class="fa fa-times-circle me-1"></i> Minimum advance is ₹${min.toFixed(2)} (50% of ₹${grandTotal.toFixed(2)})`;
+    } else if (amt > grandTotal) {
+        hint.className = 'advance-min-hint err';
+        hint.innerHTML = `<i class="fa fa-times-circle me-1"></i> Cannot exceed order total ₹${grandTotal.toFixed(2)}`;
+    } else {
+        hint.className = 'advance-min-hint ok';
+        hint.innerHTML = `<i class="fa fa-check-circle me-1"></i> ₹${(grandTotal - amt).toFixed(2)} balance remaining`;
+    }
+}
+
 /* ── UI HELPERS ───────────────────────────────────── */
 function setPayType(type) {
     payType = type;
     document.getElementById('btn-full').classList.toggle('active',    type === 'full');
     document.getElementById('btn-advance').classList.toggle('active', type === 'advance');
     document.getElementById('advance-wrap').style.display = type === 'advance' ? 'block' : 'none';
+    // Reset hint when switching
+    if (type === 'full') {
+        document.getElementById('advance-min-hint').style.display = 'none';
+    }
     updatePaySummary();
 }
 function setDelivery(type) {
@@ -553,12 +594,28 @@ function showStatus(type, msg) {
 /* ── RAZORPAY ─────────────────────────────────────── */
 async function initiatePayment() {
     if (grandTotal <= 0) { alert('Please select at least one service first.'); return; }
+
     let amt = grandTotal;
+
     if (payType === 'advance') {
         amt = parseFloat(document.getElementById('advance-amount-input').value || 0);
-        if (amt <= 0)         { alert('Please enter a valid advance amount.'); return; }
-        if (amt > grandTotal) { alert('Advance cannot exceed ₹' + grandTotal.toFixed(2) + '.'); return; }
+        const min = minAdvance();
+
+        if (amt <= 0) {
+            alert('Please enter an advance amount.');
+            return;
+        }
+        if (amt < min) {
+            alert(`Minimum advance is ₹${min.toFixed(2)} (50% of ₹${grandTotal.toFixed(2)}). Please increase the amount.`);
+            document.getElementById('advance-amount-input').focus();
+            return;
+        }
+        if (amt > grandTotal) {
+            alert('Advance cannot exceed ₹' + grandTotal.toFixed(2) + '.');
+            return;
+        }
     }
+
     showStatus('loading', 'Creating payment…');
     document.getElementById('pay-btn').disabled = true;
     try {

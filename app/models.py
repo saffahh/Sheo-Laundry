@@ -281,6 +281,8 @@ class ServiceOrder_db(models.Model):
     delivery_pincode = models.CharField(max_length=10, blank=True, null=True)
     delivery_address = models.TextField(blank=True, null=True)
     delivery_charge  = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    gateway_fee      = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    gateway_gst      = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
 
     # ── CHANGE 1: scanner_code_used was UUIDField — changed to CharField ──────
     # Your scanner_code is a plain string (same as scanner_label, e.g. "TAG-001"),

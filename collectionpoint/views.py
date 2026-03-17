@@ -200,13 +200,12 @@ def cp_qr_new_order(request, cp_code):
     if not cp:
         return render(request, 'cp/cp_qr_invalid.html', {'cp_code': cp_code})
 
-    store      = cp.store  # may be None for independent CPs
+    store      = cp.store
     services   = Service_db.objects.filter(status=True).select_related('category')
     categories = Category_db.objects.filter(status='active').order_by('category_name')
     tag_code   = request.GET.get('tag', '').strip() or request.POST.get('tag_code', '').strip()
 
     if request.method == 'POST':
-        # ── Form data ──────────────────────────────────────────────────────────
         customer_name        = request.POST.get('customer_name', '').strip()
         phone                = request.POST.get('phone', '').strip()
         email                = request.POST.get('email', '').strip() or None
@@ -223,7 +222,6 @@ def cp_qr_new_order(request, cp_code):
         delivery_pincode     = request.POST.get('delivery_pincode', '').strip() or None
         tag_code_post        = request.POST.get('tag_code', '').strip()
 
-        # ── Payment fields ─────────────────────────────────────────────────────
         payment_done   = request.POST.get('hid_payment_done', '0') == '1'
         payment_type_p = request.POST.get('hid_payment_type', 'full')
         advance_amount = request.POST.get('hid_advance_amount', '0')
@@ -309,13 +307,34 @@ def cp_qr_new_order(request, cp_code):
 
         rz_fee, rz_gst, grand_total = calculate_razorpay_fee(base_total)
 
-        # ── Determine paid_now ────────────────────────────────────────────────
+        # ── Parse paid_now & enforce 50% minimum for advance ──────────────────
         try:
             paid_now = Decimal(str(round(float(advance_amount), 2)))
         except Exception:
             paid_now = grand_total
 
-        paid_now   = min(paid_now, grand_total)
+        paid_now = min(paid_now, grand_total)
+
+        # ── SERVER-SIDE MINIMUM ADVANCE CHECK ─────────────────────────────────
+        if payment_type_p == 'advance':
+            min_advance = (grand_total * Decimal('0.50')).quantize(
+                Decimal('0.01'), rounding=ROUND_HALF_UP
+            )
+            if paid_now < min_advance:
+                messages.error(
+                    request,
+                    f'Advance payment must be at least ₹{min_advance} '
+                    f'(50% of ₹{grand_total}). You submitted ₹{paid_now}.'
+                )
+                return render(request, 'cp/cp_qr_new_order.html', {
+                    'cp': cp, 'cp_code': cp_code, 'store': store,
+                    'services': services, 'categories': categories,
+                    'form_data': request.POST,
+                    'selected_service_ids': [int(s) for s in service_ids if s.isdigit()],
+                    'tag_code': tag_code_post,
+                    'razorpay_key': settings.RAZORPAY_KEY_ID,
+                })
+
         pay_status = 'Paid' if payment_type_p == 'full' or paid_now >= grand_total else 'Advance'
 
         # ── Create order ──────────────────────────────────────────────────────
@@ -330,7 +349,6 @@ def cp_qr_new_order(request, cp_code):
             product_condition=product_condition,
             service=selected_services.first(),
             special_instructions=special_instructions,
-            # Store the fee breakdown in notes for audit
             notes=(
                 f'Services: ₹{services_subtotal} | Delivery: ₹{delivery_charge} | '
                 f'Gateway Fee (2%): ₹{rz_fee} | GST on Fee (18%): ₹{rz_gst}'
@@ -346,13 +364,11 @@ def cp_qr_new_order(request, cp_code):
             delivery_charge=delivery_charge,
         )
 
-        # ── Order items ───────────────────────────────────────────────────────
         for svc in selected_services:
             ServiceOrderItem_db.objects.create(
                 order=order, service=svc, price=svc.service_price, quantity=1
             )
 
-        # ── Link scanner ──────────────────────────────────────────────────────
         if tag_code_post:
             sc_tag = Scanner_db.objects.filter(scanner_label=tag_code_post).first()
             if not sc_tag:
@@ -370,7 +386,6 @@ def cp_qr_new_order(request, cp_code):
             order.scanner_code_used  = sc_tag.scanner_code
             order.save()
 
-        # ── Payment transaction ───────────────────────────────────────────────
         PaymentTransaction_db.objects.create(
             order=order,
             transaction_no=1,
@@ -382,13 +397,11 @@ def cp_qr_new_order(request, cp_code):
             paid_by=customer_name,
         )
 
-        # ── Media uploads ─────────────────────────────────────────────────────
         for f in request.FILES.getlist('photos'):
             ServiceOrderMedia_db.objects.create(order=order, file=f, media_type='photo')
         for f in request.FILES.getlist('videos'):
             ServiceOrderMedia_db.objects.create(order=order, file=f, media_type='video')
 
-        # ── Status log ────────────────────────────────────────────────────────
         OrderStatusLog_db.objects.create(
             order=order,
             order_status='Pending',
@@ -405,7 +418,6 @@ def cp_qr_new_order(request, cp_code):
         messages.success(request, f'Order {order.order_id} created & payment confirmed!')
         return redirect(f'/cp-scan/{cp_code}/order/{order.pk}/success/')
 
-    # ── GET ───────────────────────────────────────────────────────────────────
     return render(request, 'cp/cp_qr_new_order.html', {
         'cp':           cp,
         'cp_code':      cp_code,
@@ -415,7 +427,6 @@ def cp_qr_new_order(request, cp_code):
         'tag_code':     tag_code,
         'razorpay_key': settings.RAZORPAY_KEY_ID,
     })
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 6. EDIT ORDER  — /cp-scan/<cp_code>/order/<pk>/edit/
@@ -442,13 +453,11 @@ def cp_qr_edit_order(request, cp_code, pk):
     balance_due = max(order.grand_total - total_paid, Decimal('0'))
 
     if request.method == 'POST':
-        payment_done   = request.POST.get('hid_payment_done', '0') == '1'
-        payment_type_p = request.POST.get('hid_payment_type', 'full')
-        advance_amount = request.POST.get('hid_advance_amount', '0')
-        rz_payment_id  = request.POST.get('razorpay_payment_id', '').strip()
-        rz_order_id    = request.POST.get('razorpay_order_id', '').strip()
-        rz_signature   = request.POST.get('razorpay_signature', '').strip()
-        skip_payment   = request.POST.get('hid_skip_payment', '0') == '1'
+        payment_done  = request.POST.get('hid_payment_done', '0') == '1'
+        rz_payment_id = request.POST.get('razorpay_payment_id', '').strip()
+        rz_order_id   = request.POST.get('razorpay_order_id', '').strip()
+        rz_signature  = request.POST.get('razorpay_signature', '').strip()
+        skip_payment  = request.POST.get('hid_skip_payment', '0') == '1'
 
         # ── Update customer ────────────────────────────────────────────────────
         customer               = order.customer
@@ -468,9 +477,7 @@ def cp_qr_edit_order(request, cp_code, pk):
         order.delivery_city        = request.POST.get('delivery_city', '').strip() or order.delivery_city
         order.delivery_address     = request.POST.get('delivery_address', '').strip() or None
         order.delivery_pincode     = request.POST.get('delivery_pincode', '').strip() or None
-
-        # ── Delivery charge always fixed ───────────────────────────────────────
-        order.delivery_charge = Decimal('150.00')
+        order.delivery_charge      = Decimal('150.00')
 
         # ── Update services & recalculate total with Razorpay fee ─────────────
         new_service_ids = request.POST.getlist('service_id')
@@ -479,7 +486,6 @@ def cp_qr_edit_order(request, cp_code, pk):
             new_services      = Service_db.objects.filter(id__in=new_service_ids)
             services_subtotal = sum(Decimal(str(s.service_price)) for s in new_services)
             base_total        = services_subtotal + order.delivery_charge
-
             rz_fee, rz_gst, grand_total = calculate_razorpay_fee(base_total)
             order.total_amount = grand_total
             order.service      = new_services.first()
@@ -487,13 +493,11 @@ def cp_qr_edit_order(request, cp_code, pk):
                 f'Services: ₹{services_subtotal} | Delivery: ₹{order.delivery_charge} | '
                 f'Gateway Fee (2%): ₹{rz_fee} | GST on Fee (18%): ₹{rz_gst}'
             )
-
             for svc in new_services:
                 ServiceOrderItem_db.objects.create(
                     order=order, service=svc, price=svc.service_price, quantity=1
                 )
         else:
-            # No service change — recalculate fee on existing subtotal
             existing_subtotal = order.items.aggregate(t=Sum('price'))['t'] or Decimal('0')
             base_total        = existing_subtotal + order.delivery_charge
             rz_fee, rz_gst, grand_total = calculate_razorpay_fee(base_total)
@@ -503,7 +507,8 @@ def cp_qr_edit_order(request, cp_code, pk):
                 f'Gateway Fee (2%): ₹{rz_fee} | GST on Fee (18%): ₹{rz_gst}'
             )
 
-        # ── Handle additional payment ──────────────────────────────────────────
+        # ── Handle full balance payment ────────────────────────────────────────
+        # Only 'full' payment type is accepted on the edit page.
         note_payment = ''
         if not skip_payment and payment_done and rz_payment_id:
             if not verify_razorpay_signature(rz_order_id, rz_payment_id, rz_signature):
@@ -512,26 +517,25 @@ def cp_qr_edit_order(request, cp_code, pk):
                     'Payment verification failed. Order details saved but payment not recorded.'
                 )
             else:
-                try:
-                    paid_now = Decimal(str(round(float(advance_amount), 2)))
-                except Exception:
-                    paid_now = Decimal('0')
+                # Recalculate current balance before recording the transaction
+                current_paid    = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
+                current_balance = max(order.total_amount - current_paid, Decimal('0'))
 
-                if paid_now > 0:
+                if current_balance > Decimal('0'):
                     txn_no = order.transactions.count() + 1
                     PaymentTransaction_db.objects.create(
-                        order=order,
-                        transaction_no=txn_no,
-                        payment_type=payment_type_p,
-                        payment_method='upi',
-                        amount=paid_now,
-                        razorpay_payment_id=rz_payment_id,
-                        razorpay_order_id=rz_order_id,
-                        paid_by=customer.customer_name,
+                        order               = order,
+                        transaction_no      = txn_no,
+                        payment_type        = 'full',
+                        payment_method      = 'upi',
+                        amount              = current_balance,
+                        razorpay_payment_id = rz_payment_id,
+                        razorpay_order_id   = rz_order_id,
+                        paid_by             = customer.customer_name,
                     )
-                    note_payment = f' | Payment: ₹{paid_now} via Razorpay ({rz_payment_id})'
+                    note_payment = f' | Full balance ₹{current_balance} paid via Razorpay ({rz_payment_id})'
 
-        # ── Recalculate payment status from ALL transactions ───────────────────
+        # ── Recalculate payment status ─────────────────────────────────────────
         new_total_paid = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
         new_balance    = max(order.total_amount - new_total_paid, Decimal('0'))
 
@@ -541,7 +545,6 @@ def cp_qr_edit_order(request, cp_code, pk):
         elif new_total_paid > Decimal('0'):
             order.payment_status = 'Advance'
             order.advance_amount = new_total_paid
-        # else: keep existing status if no payment made
 
         order.save()
 
@@ -553,14 +556,14 @@ def cp_qr_edit_order(request, cp_code, pk):
 
         # ── Status log ─────────────────────────────────────────────────────────
         OrderStatusLog_db.objects.create(
-            order=order,
-            order_status=order.order_status,
-            payment_status=order.payment_status,
-            note=(
+            order          = order,
+            order_status   = order.order_status,
+            payment_status = order.payment_status,
+            note           = (
                 f'Order updated via CP QR scan ({cp.collection_point_name}){note_payment}. '
                 f'Total recalculated with gateway fee.'
             ),
-            updated_by=cp.collection_point_name,
+            updated_by     = cp.collection_point_name,
         )
 
         messages.success(request, f'Order {order.order_id} updated successfully!')

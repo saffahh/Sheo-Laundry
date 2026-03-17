@@ -139,12 +139,6 @@
         display: flex; justify-content: space-between; align-items: center;
         margin-top: 10px; padding-top: 12px; border-top: 2px solid #f1f5f9;
     }
-    .fee-notice {
-        background: #fffbeb; border: 1.5px solid #fde68a;
-        border-radius: 8px; padding: 8px 12px; font-size: 11px;
-        color: #92400e; margin-top: 10px; display: none; gap: 6px; align-items: flex-start;
-    }
-    .fee-notice.visible { display: flex; }
     #summary-services-list { list-style: none; padding: 0; margin: 0; }
     #summary-services-list li {
         display: flex; justify-content: space-between;
@@ -154,7 +148,7 @@
     #summary-services-list .svc-name  { color: #374151; font-weight: 500; }
     #summary-services-list .svc-price { color: #2563eb; font-weight: 600; }
 
-    /* ── Payment Section ── */
+    /* Payment Section */
     .payment-method-tabs { display: flex; gap: 10px; margin-bottom: 18px; }
     .pay-tab {
         flex: 1; padding: 12px 14px; border-radius: 10px;
@@ -188,14 +182,8 @@
     .payment-summary-box .ps-row .ps-value { font-weight: 600; color: #1e293b; }
     .payment-summary-box .ps-row.fee-sub .ps-label { font-size: 11px; color: #b0b8c4; }
     .payment-summary-box .ps-row.fee-sub .ps-value { font-size: 11px; color: #b0b8c4; font-weight: 500; }
-    .payment-summary-box .ps-row.fee-sub { display: none; }  /* hidden for cash, shown for upi */
+    .payment-summary-box .ps-row.fee-sub { display: none; }
     .payment-summary-box .ps-row.total .ps-value { color: #2563eb; font-size: 16px; }
-
-    .skip-payment-link {
-        font-size: 12px; color: #94a3b8; text-decoration: none;
-        display: block; text-align: center; margin-top: 10px;
-    }
-    .skip-payment-link:hover { color: #64748b; }
 
     .razorpay-badge {
         display: inline-flex; align-items: center; gap: 6px;
@@ -250,16 +238,14 @@
         <input type="hidden" name="advance_amount"      id="hid_advance_amount"   value="0">
         <input type="hidden" name="payment_done"        id="hid_payment_done"     value="0">
         <input type="hidden" name="razorpay_payment_id" id="hid_rz_payment_id"    value="">
-        <!-- fee breakdown — only populated when payMethod === 'upi' -->
         <input type="hidden" name="gateway_fee"         id="hid_gateway_fee"      value="0">
         <input type="hidden" name="gateway_gst"         id="hid_gateway_gst"      value="0">
-        <!-- flag so backend knows whether fee applies -->
         <input type="hidden" name="apply_gateway_fee"   id="hid_apply_gateway_fee" value="0">
 
         <div class="row g-3">
             <div class="col-xl-8">
 
-                <!-- ── CUSTOMER INFORMATION ── -->
+                <!-- CUSTOMER INFORMATION -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-user"></i> Customer Information</div>
                     <div class="customer-mode-toggle">
@@ -313,7 +299,7 @@
                     </div>
                 </div>
 
-                <!-- ── PRODUCT DETAILS ── -->
+                <!-- PRODUCT DETAILS -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-shoe-prints"></i> Product Details</div>
                     <div class="row g-3">
@@ -357,7 +343,7 @@
                     </div>
                 </div>
 
-                <!-- ── PRODUCT MEDIA UPLOAD ── -->
+                <!-- PRODUCT MEDIA UPLOAD -->
                 <div class="form-section">
                     <div class="form-section-title">
                         <i class="fa fa-images"></i> Product Photos & Videos
@@ -387,7 +373,7 @@
                     <div id="media-count-badge" style="display:none;"></div>
                 </div>
 
-                <!-- ── SERVICE SELECTION ── -->
+                <!-- SERVICE SELECTION -->
                 <div class="form-section">
                     <div class="form-section-title">
                         <i class="fa fa-concierge-bell"></i> Select Services
@@ -433,7 +419,7 @@
                     </div>
                 </div>
 
-                <!-- ── DELIVERY SECTION ── -->
+                <!-- DELIVERY SECTION -->
                 <div class="form-section">
                     <div class="form-section-title"><i class="fa fa-truck"></i> Delivery Details</div>
                     <div class="delivery-type-wrap">
@@ -469,7 +455,7 @@
 
             </div>
 
-            <!-- ── RIGHT COLUMN ── -->
+            <!-- RIGHT COLUMN -->
             <div class="col-xl-4">
 
                 <!-- Order Summary -->
@@ -496,7 +482,6 @@
                                    oninput="updateTotal()">
                         </div>
                     </div>
-                    <!-- Fee rows — only visible when UPI is selected -->
                     <div class="summary-row fee-row mt-1" id="sum-fee-row" style="display:none;">
                         <span class="label"><i class="fa fa-info-circle me-1"></i>Gateway Fee (2%)</span>
                         <span class="value" id="summary-gw-fee">₹0.00</span>
@@ -513,14 +498,9 @@
                         <span class="fw-700 text-dark" style="font-size:15px;">Total</span>
                         <span class="fw-800 text-primary" style="font-size:22px;" id="summary-total">₹0.00</span>
                     </div>
-                    <!-- Notice — only shown for UPI -->
-                    <!-- <div class="fee-notice" id="fee-notice">
-                        <i class="fa fa-circle-info" style="margin-top:1px;flex-shrink:0;"></i>
-                        <span>A 2% Razorpay gateway fee + 18% GST on that fee is added for UPI / card payments. No fee for cash.</span>
-                    </div> -->
                 </div>
 
-                <!-- ── PAYMENT SECTION ── -->
+                <!-- PAYMENT SECTION -->
                 <div class="form-section" id="payment-section">
                     <div class="form-section-title">
                         <i class="fa fa-credit-card"></i> Payment
@@ -558,9 +538,11 @@
                     <div id="advance-input-wrap" style="display:none;" class="mb-3">
                         <label class="form-label">Advance Amount (₹) <span class="text-danger">*</span></label>
                         <input type="number" id="advance_amount_input" class="form-control"
-                               placeholder="Enter advance amount" min="1" step="0.01">
+                               placeholder="Enter advance amount" min="1" step="0.01"
+                               oninput="updatePaymentSummary()">
                         <div style="font-size:12px; color:#94a3b8; margin-top:4px;">
-                            Balance due will be collected at delivery.
+                            Minimum: <strong id="min-advance-hint" style="color:#3b82f6;">₹0.00</strong>
+                            &nbsp;&bull;&nbsp; Balance due will be collected at delivery.
                         </div>
                     </div>
 
@@ -570,7 +552,6 @@
                             <span class="ps-label">Services + Delivery</span>
                             <span class="ps-value" id="ps-base-total">₹0.00</span>
                         </div>
-                        <!-- Fee rows — hidden for cash, visible for UPI -->
                         <div class="ps-row fee-sub" id="ps-fee-row">
                             <span class="ps-label">Gateway Fee (2%)</span>
                             <span class="ps-value" id="ps-gw-fee">₹0.00</span>
@@ -607,19 +588,6 @@
                         <i class="fa fa-lock me-2"></i>
                         <span id="pay-btn-text">Record Cash Payment</span>
                     </button>
-
-                    <a href="#" class="skip-payment-link" onclick="skipPayment(event)">
-                        <i class="fa fa-clock me-1"></i> Skip — collect payment later
-                    </a>
-                </div>
-
-                <!-- Submit -->
-                <div class="form-section">
-                    <button type="submit" id="place-order-btn" class="btn btn-primary w-100 fw-bold py-2"
-                            style="border-radius:8px; font-size:15px;">
-                        <i class="fa fa-check-circle me-2"></i> Place Order
-                    </button>
-                    <a href="{% url 'store_home' %}" class="btn btn-light w-100 mt-2 fw-600">Cancel</a>
                 </div>
 
             </div>
@@ -640,20 +608,20 @@ const serviceData = {
     {% endfor %}
 };
 
-const RAZORPAY_KEY = "{{ razorpay_key }}";
-const RZ_FEE_RATE  = 0.02;   // 2%
-const RZ_GST_RATE  = 0.18;   // 18% on fee
+const RAZORPAY_KEY    = "{{ razorpay_key }}";
+const RZ_FEE_RATE     = 0.02;
+const RZ_GST_RATE     = 0.18;
+const ADVANCE_MIN_PCT = 0.50;
 
 let selectedServicePrice = 0;
-let baseTotal            = 0;   // services + delivery (no fee)
-let grandTotal           = 0;   // depends on payMethod: cash = baseTotal, upi = baseTotal + fee
+let baseTotal            = 0;
+let grandTotal           = 0;
 let lookupTimer          = null;
 let currentMode          = 'new';
-let payMethod            = 'cash';   // 'cash' | 'upi'
+let payMethod            = 'cash';
 let payAmountType        = 'full';
 let paymentDone          = false;
 
-/* ── Fee Calculator ─────────────────────────────────────────────────────── */
 function computeFees(base) {
     const fee   = parseFloat((base * RZ_FEE_RATE).toFixed(2));
     const gst   = parseFloat((fee  * RZ_GST_RATE).toFixed(2));
@@ -661,18 +629,14 @@ function computeFees(base) {
     return { fee, gst, total };
 }
 
-/* ── Toggle fee UI visibility ───────────────────────────────────────────── */
 function setFeeVisibility(show) {
-    // Summary card fee rows
-    document.getElementById('sum-fee-row').style.display  = show ? 'flex' : 'none';
-    document.getElementById('sum-gst-row').style.display  = show ? 'flex' : 'none';
-    document.getElementById('fee-notice').classList.toggle('visible', show);
-    // Payment box fee rows (CSS class fee-sub already sets display:none by default)
-    document.getElementById('ps-fee-row').style.display   = show ? 'flex' : 'none';
-    document.getElementById('ps-gst-row').style.display   = show ? 'flex' : 'none';
+    document.getElementById('sum-fee-row').style.display = show ? 'flex' : 'none';
+    document.getElementById('sum-gst-row').style.display = show ? 'flex' : 'none';
+    document.getElementById('ps-fee-row').style.display  = show ? 'flex' : 'none';
+    document.getElementById('ps-gst-row').style.display  = show ? 'flex' : 'none';
 }
 
-// ─── MEDIA UPLOAD ──────────────────────────────────────────────────────────────
+// MEDIA UPLOAD
 let mediaFiles = [];
 const pickerInput    = document.getElementById('mediaPickerInput');
 const previewGrid    = document.getElementById('media-preview-grid');
@@ -736,7 +700,7 @@ function updateMediaSummary() {
     document.getElementById('media-summary-count').textContent=label;
 }
 
-// ─── Customer Mode ─────────────────────────────────────────────────────────────
+// Customer Mode
 function setMode(mode) {
     currentMode = mode;
     document.getElementById('btn-new').classList.toggle('active', mode==='new');
@@ -783,7 +747,7 @@ function validatePincode(input) {
     input.classList.toggle('is-invalid', !ok);
 }
 
-// ─── Service Selection ─────────────────────────────────────────────────────────
+// Service Selection
 function updateSummary() {
     const checked=document.querySelectorAll('input[name="service_id"]:checked');
     const listEl=document.getElementById('summary-services-list');
@@ -816,7 +780,7 @@ document.querySelectorAll('input[name="service_id"]').forEach(cb=>{
 });
 updateSummary();
 
-// ─── Delivery ──────────────────────────────────────────────────────────────────
+// Delivery
 function setDelivery(type) {
     document.getElementById('input_delivery_type').value=type;
     document.getElementById('delivery-store').classList.toggle('active',type==='store');
@@ -825,54 +789,45 @@ function setDelivery(type) {
     document.getElementById('delivery_address').required=type==='home';
 }
 
-/* ── Core total calculator ──────────────────────────────────────────────── */
 function updateTotal() {
     const charge = parseFloat(document.getElementById('delivery_charge').value) || 0;
     baseTotal    = selectedServicePrice + charge;
-
-    const isUpi = (payMethod === 'upi');
-
+    const isUpi  = (payMethod === 'upi');
     let fee = 0, gst = 0;
     if (isUpi) {
         const computed = computeFees(baseTotal);
-        fee  = computed.fee;
-        gst  = computed.gst;
-        grandTotal = computed.total;
+        fee = computed.fee; gst = computed.gst; grandTotal = computed.total;
     } else {
         grandTotal = baseTotal;
     }
-
-    // Update hidden fields — zero out fee for cash
     document.getElementById('hid_gateway_fee').value       = fee.toFixed(2);
     document.getElementById('hid_gateway_gst').value       = gst.toFixed(2);
     document.getElementById('hid_apply_gateway_fee').value = isUpi ? '1' : '0';
-
-    // Summary card
     document.getElementById('summary-total').innerText    = '₹' + grandTotal.toFixed(2);
     document.getElementById('summary-gw-fee').innerText   = '₹' + fee.toFixed(2);
     document.getElementById('summary-gw-gst').innerText   = '₹' + gst.toFixed(2);
-
-    // Payment box
     document.getElementById('ps-base-total').innerText    = '₹' + baseTotal.toFixed(2);
     document.getElementById('ps-gw-fee').innerText        = '₹' + fee.toFixed(2);
     document.getElementById('ps-gw-gst').innerText        = '₹' + gst.toFixed(2);
     document.getElementById('ps-order-total').innerText   = '₹' + grandTotal.toFixed(2);
-
-    // Show/hide fee rows
     setFeeVisibility(isUpi);
-
+    if (payAmountType === 'advance') refreshMinAdvance();
     updatePaymentSummary();
 }
 
-// ─── PAYMENT LOGIC ─────────────────────────────────────────────────────────────
+function refreshMinAdvance() {
+    const minAdv = parseFloat((grandTotal * ADVANCE_MIN_PCT).toFixed(2));
+    document.getElementById('min-advance-hint').textContent = '₹' + minAdv.toFixed(2);
+    const inp = document.getElementById('advance_amount_input');
+    if (!inp.value || parseFloat(inp.value) < minAdv) inp.value = minAdv.toFixed(2);
+}
+
+// PAYMENT LOGIC
 function setPayMethod(method) {
     payMethod = method;
     document.getElementById('tab-cash').classList.toggle('active', method==='cash');
     document.getElementById('tab-upi').classList.toggle('active',  method==='upi');
-    // Recalculate totals — fee applies only for UPI
-    updateTotal();
-    updatePayBtn();
-    resetPaymentStatus();
+    updateTotal(); updatePayBtn(); resetPaymentStatus();
 }
 
 function setPayAmount(type) {
@@ -880,9 +835,13 @@ function setPayAmount(type) {
     document.getElementById('amt-full').classList.toggle('active',    type==='full');
     document.getElementById('amt-advance').classList.toggle('active', type==='advance');
     document.getElementById('advance-input-wrap').style.display = type==='advance' ? 'block' : 'none';
-    updatePaymentSummary();
-    updatePayBtn();
-    resetPaymentStatus();
+    if (type === 'advance') {
+        const minAdv = parseFloat((grandTotal * ADVANCE_MIN_PCT).toFixed(2));
+        document.getElementById('min-advance-hint').textContent = '₹' + minAdv.toFixed(2);
+        const inp = document.getElementById('advance_amount_input');
+        if (!inp.value || parseFloat(inp.value) < minAdv) inp.value = minAdv.toFixed(2);
+    }
+    updatePaymentSummary(); updatePayBtn(); resetPaymentStatus();
 }
 
 function updatePaymentSummary() {
@@ -902,17 +861,12 @@ function updatePaymentSummary() {
     }
 }
 
-document.getElementById('advance_amount_input').addEventListener('input', ()=>{
-    updatePaymentSummary();
-});
-
 function updatePayBtn() {
     const txt=document.getElementById('pay-btn-text');
     const btn=document.getElementById('pay-btn');
     if(payMethod==='cash') {
         btn.className='btn btn-success w-100 fw-bold py-2 mt-3';
-        btn.style.borderRadius='8px'; btn.style.fontSize='15px';
-        btn.style.background=''; btn.style.color=''; btn.style.border='';
+        btn.style.cssText='border-radius:8px;font-size:15px;';
         txt.innerText = payAmountType==='full' ? 'Record Cash Payment (Full)' : 'Record Cash Advance';
     } else {
         btn.className='btn w-100 fw-bold py-2 mt-3';
@@ -933,55 +887,79 @@ function showPayStatus(type, msg) {
     ind.innerHTML=`<i class="fa ${icons[type]} me-2"></i> ${msg}`;
 }
 
-function skipPayment(e) {
-    e.preventDefault();
-    document.getElementById('hid_payment_method').value='pending';
-    document.getElementById('hid_payment_type').value='pending';
-    document.getElementById('hid_payment_done').value='0';
-    paymentDone=true;
-    document.getElementById('payment-done-badge').style.display='none';
-    showPayStatus('loading','Payment skipped — will collect later.');
-    setTimeout(()=>{ resetPaymentStatus(); },1500);
+/* ── validate form fields before submit ── */
+function validateForm() {
+    let valid = true;
+    const phone = document.getElementById('field-phone');
+    if (phone.value.replace(/\D/g,'').length !== 10) { phone.classList.add('is-invalid'); valid = false; }
+    const email = document.getElementById('field-email');
+    if (email.value.trim() && !validateEmail(email)) valid = false;
+    if (!document.querySelector('input[name="service_id"]:checked')) {
+        document.getElementById('service-error').classList.add('visible');
+        document.getElementById('service-error').scrollIntoView({behavior:'smooth', block:'center'});
+        valid = false;
+    }
+    if (document.getElementById('input_delivery_type').value === 'home') {
+        const addr = document.getElementById('delivery_address').value.trim();
+        if (!addr) { document.getElementById('delivery_address').classList.add('is-invalid'); valid = false; }
+    }
+    const pincode = document.getElementById('delivery_pincode');
+    if (pincode.value.trim() && pincode.value.trim().length !== 6) {
+        pincode.classList.add('is-invalid'); valid = false;
+    }
+    return valid;
 }
 
 async function initiatePayment() {
-    let amountToPay = grandTotal;
-    if(payAmountType==='advance') {
-        amountToPay=parseFloat(document.getElementById('advance_amount_input').value)||0;
-        if(amountToPay<=0){ alert('Please enter a valid advance amount.'); return; }
-        if(amountToPay>grandTotal){ alert('Advance cannot exceed order total.'); return; }
-    }
-    if(grandTotal<=0){ alert('Please select at least one service first.'); return; }
+    /* validate first — same checks as the old submit listener */
+    if (!validateForm()) return;
 
-    if(payMethod==='cash') {
-        document.getElementById('hid_payment_method').value='cash';
-        document.getElementById('hid_payment_type').value=payAmountType;
-        document.getElementById('hid_advance_amount').value=amountToPay;
-        document.getElementById('hid_payment_done').value='1';
-        paymentDone=true;
-        document.getElementById('payment-done-badge').style.display='block';
-        showPayStatus('success', payAmountType==='full'
-            ? `Cash payment of ₹${grandTotal.toFixed(2)} recorded.`
-            : `Cash advance of ₹${amountToPay.toFixed(2)} recorded.`);
-        document.getElementById('pay-btn').disabled=true;
+    let amountToPay = grandTotal;
+    if (payAmountType === 'advance') {
+        amountToPay = parseFloat(document.getElementById('advance_amount_input').value) || 0;
+        const MIN_ADVANCE = parseFloat((grandTotal * ADVANCE_MIN_PCT).toFixed(2));
+        if (amountToPay < MIN_ADVANCE) {
+            alert(`Minimum advance amount is ₹${MIN_ADVANCE.toFixed(2)} (50% of total).`);
+            document.getElementById('advance_amount_input').value = MIN_ADVANCE.toFixed(2);
+            updatePaymentSummary(); return;
+        }
+        if (amountToPay > grandTotal) { alert('Advance cannot exceed order total.'); return; }
+    }
+    if (grandTotal <= 0) { alert('Please select at least one service first.'); return; }
+
+    if (payMethod === 'cash') {
+        document.getElementById('hid_payment_method').value = 'cash';
+        document.getElementById('hid_payment_type').value   = payAmountType;
+        document.getElementById('hid_advance_amount').value = amountToPay;
+        document.getElementById('hid_payment_done').value   = '1';
+        paymentDone = true;
+        document.getElementById('payment-done-badge').style.display = 'block';
+        document.getElementById('pay-btn').disabled = true;
+        showPayStatus('success', payAmountType === 'full'
+            ? `Cash payment of ₹${grandTotal.toFixed(2)} recorded. Placing order...`
+            : `Cash advance of ₹${amountToPay.toFixed(2)} recorded. Placing order...`);
+        setTimeout(() => {
+            showPayStatus('loading', 'Placing your order...');
+            document.getElementById('orderForm').submit();
+        }, 900);
 
     } else {
-        showPayStatus('loading','Creating payment order...');
+        showPayStatus('loading', 'Creating payment order...');
         try {
             const resp = await fetch('/store/payment/create-order/', {
                 method: 'POST',
-                headers: {'Content-Type':'application/json','X-CSRFToken': getCsrfToken()},
+                headers: {'Content-Type':'application/json', 'X-CSRFToken': getCsrfToken()},
                 body: JSON.stringify({ amount: Math.round(amountToPay * 100), receipt: 'PENDING' })
             });
             const rzOrder = await resp.json();
-            if(rzOrder.error) { showPayStatus('error', rzOrder.error); return; }
+            if (rzOrder.error) { showPayStatus('error', rzOrder.error); return; }
             resetPaymentStatus();
             const options = {
                 key:         rzOrder.key,
                 amount:      rzOrder.amount,
                 currency:    rzOrder.currency,
                 name:        'Shoe Laundry',
-                description: payAmountType==='full' ? 'Full Payment' : 'Advance Payment',
+                description: payAmountType === 'full' ? 'Full Payment' : 'Advance Payment',
                 order_id:    rzOrder.id,
                 prefill: {
                     name:    document.getElementById('field-name').value,
@@ -990,25 +968,28 @@ async function initiatePayment() {
                 },
                 theme: { color: '#7c3aed' },
                 handler: function(response) {
-                    document.getElementById('hid_payment_method').value='upi';
-                    document.getElementById('hid_payment_type').value=payAmountType;
-                    document.getElementById('hid_advance_amount').value=amountToPay;
-                    document.getElementById('hid_payment_done').value='1';
-                    document.getElementById('hid_rz_payment_id').value=response.razorpay_payment_id;
+                    document.getElementById('hid_payment_method').value = 'upi';
+                    document.getElementById('hid_payment_type').value   = payAmountType;
+                    document.getElementById('hid_advance_amount').value = amountToPay;
+                    document.getElementById('hid_payment_done').value   = '1';
+                    document.getElementById('hid_rz_payment_id').value  = response.razorpay_payment_id;
                     sessionStorage.setItem('rz_order_id',    response.razorpay_order_id);
                     sessionStorage.setItem('rz_payment_id',  response.razorpay_payment_id);
                     sessionStorage.setItem('rz_signature',   response.razorpay_signature);
                     sessionStorage.setItem('rz_amount_paid', amountToPay);
                     sessionStorage.setItem('rz_pay_type',    payAmountType);
-                    paymentDone=true;
-                    document.getElementById('payment-done-badge').style.display='block';
+                    paymentDone = true;
+                    document.getElementById('payment-done-badge').style.display = 'block';
                     showPayStatus('success', `Payment of ₹${amountToPay.toFixed(2)} successful! ID: ${response.razorpay_payment_id}`);
-                    document.getElementById('pay-btn').disabled=true;
+                    document.getElementById('pay-btn').disabled = true;
+                    setTimeout(() => {
+                        showPayStatus('loading', 'Placing your order...');
+                        document.getElementById('orderForm').submit();
+                    }, 900);
                 },
-                modal: { ondismiss: function() { showPayStatus('error','Payment cancelled. You can try again or skip.'); } }
+                modal: { ondismiss: function() { showPayStatus('error', 'Payment cancelled. You can try again.'); } }
             };
-            const rzp = new Razorpay(options);
-            rzp.open();
+            new Razorpay(options).open();
         } catch(err) {
             showPayStatus('error', 'Payment failed: ' + err.message);
         }
@@ -1019,35 +1000,7 @@ function getCsrfToken() {
     return document.querySelector('[name=csrfmiddlewaretoken]').value;
 }
 
-// ─── Form Submit ───────────────────────────────────────────────────────────────
-document.getElementById('orderForm').addEventListener('submit', function(e) {
-    let valid=true;
-    const phone=document.getElementById('field-phone');
-    if(phone.value.replace(/\D/g,'').length!==10){phone.classList.add('is-invalid');valid=false;}
-    const email=document.getElementById('field-email');
-    if(email.value.trim()&&!validateEmail(email)) valid=false;
-    if(!document.querySelector('input[name="service_id"]:checked')){
-        document.getElementById('service-error').classList.add('visible');
-        document.getElementById('service-error').scrollIntoView({behavior:'smooth',block:'center'});
-        valid=false;
-    }
-    if(document.getElementById('input_delivery_type').value==='home'){
-        const addr=document.getElementById('delivery_address').value.trim();
-        if(!addr){document.getElementById('delivery_address').classList.add('is-invalid');valid=false;}
-    }
-    const pincode=document.getElementById('delivery_pincode');
-    if(pincode.value.trim() && pincode.value.trim().length !== 6){
-        pincode.classList.add('is-invalid'); valid=false;
-    }
-    if(!valid){e.preventDefault();return;}
-    if(!paymentDone) {
-        if(!confirm('No payment recorded. Place order and collect payment later?')) {
-            e.preventDefault();
-        }
-    }
-});
-
-// Init — default is cash, so no fee on load
+// Init
 updatePayBtn();
 setPayMethod('cash');
 </script>
