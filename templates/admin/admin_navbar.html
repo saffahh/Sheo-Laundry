@@ -2363,7 +2363,7 @@ function confirmSignOutNav() {
                         </div>
                       </div>
                     </div>
-                    <div class="px-2 px-sm-3 py-3 notification-card position-relative unread border-bottom">
+                    {% comment %} <div class="px-2 px-sm-3 py-3 notification-card position-relative unread border-bottom">
                       <div class="d-flex align-items-center justify-content-between position-relative">
                         <div class="d-flex">
                           <div class="avatar avatar-m status-online me-3"><img class="rounded-circle avatar-placeholder"
@@ -2453,7 +2453,7 @@ function confirmSignOutNav() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </div> {% endcomment %}
                 <div class="card-footer p-0 border-top border-translucent border-0">
                   <div class="my-2 text-center fw-bold fs-10 text-body-tertiary text-opactity-85"><a class="fw-bolder"
                       href="pages/notifications.html">Notification history</a></div>
@@ -2461,7 +2461,7 @@ function confirmSignOutNav() {
               </div>
             </div>
           </li>
-          <li class="nav-item dropdown">
+          {% comment %} <li class="nav-item dropdown">
             <a class="nav-link" id="navbarDropdownNindeDots" href="#" role="button" data-bs-toggle="dropdown"
               aria-haspopup="true" data-bs-auto-close="outside" aria-expanded="false"><svg width="16" height="16"
                 viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2554,7 +2554,7 @@ function confirmSignOutNav() {
                 </div>
               </div>
             </div>
-          </li>
+          </li> {% endcomment %}
           <li class="nav-item dropdown"><a class="nav-link lh-1 pe-0" id="navbarDropdownUser" href="#!" role="button"
               data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="true" aria-expanded="false">
               <div class="avatar avatar-l ">
@@ -2632,10 +2632,10 @@ function confirmSignOutNav() {
               data-bs-target="#searchBoxModal"><span class="d-inline-block" style="height:12px;width:12px;"><span
                   data-feather="search" style="height:12px;width:12px;"></span></span></a></li>
           <li class="nav-item dropdown">
-            <a class="nav-link" id="navbarDropdownNotification" href="#" role="button" data-bs-toggle="dropdown"
+            {% comment %} <a class="nav-link" id="navbarDropdownNotification" href="#" role="button" data-bs-toggle="dropdown"
               data-bs-auto-close="outside" aria-haspopup="true" aria-expanded="false"><span class="d-inline-block"
                 style="height:12px;width:12px;"><span data-feather="bell"
-                  style="height:12px;width:12px;"></span></span></a>
+                  style="height:12px;width:12px;"></span></span></a> {% endcomment %}
             <div
               class="dropdown-menu dropdown-menu-end notification-dropdown-menu py-0 shadow border navbar-dropdown-caret"
               id="navbarDropdownNotfication" aria-labelledby="navbarDropdownNotfication">
@@ -2792,7 +2792,7 @@ function confirmSignOutNav() {
             </div>
           </li>
           <li class="nav-item dropdown">
-            <a class="nav-link" id="navbarDropdownNindeDots" href="#" role="button" data-bs-toggle="dropdown"
+            {% comment %} <a class="nav-link" id="navbarDropdownNindeDots" href="#" role="button" data-bs-toggle="dropdown"
               aria-haspopup="true" data-bs-auto-close="outside" aria-expanded="false"><svg width="10" height="10"
                 viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="2" cy="2" r="2" fill="currentColor"></circle>
@@ -2804,8 +2804,8 @@ function confirmSignOutNav() {
                 <circle cx="14" cy="14" r="2" fill="currentColor"></circle>
                 <circle cx="8" cy="2" r="2" fill="currentColor"></circle>
                 <circle cx="14" cy="2" r="2" fill="currentColor"></circle>
-              </svg></a>
-            <div class="dropdown-menu dropdown-menu-end navbar-dropdown-caret py-0 dropdown-nine-dots shadow border"
+              </svg></a> {% endcomment %}
+            {% comment %} <div class="dropdown-menu dropdown-menu-end navbar-dropdown-caret py-0 dropdown-nine-dots shadow border"
               aria-labelledby="navbarDropdownNindeDots">
               <div class="card bg-body-emphasis position-relative border-0">
                 <div class="card-body pt-3 px-3 pb-0 overflow-auto scrollbar" style="height: 20rem;">
@@ -2883,7 +2883,7 @@ function confirmSignOutNav() {
                   </div>
                 </div>
               </div>
-            </div>
+            </div> {% endcomment %}
           </li>
           <li class="nav-item dropdown"><a class="nav-link lh-1 pe-0 white-space-nowrap" id="navbarDropdownUser"
               href="#!" role="button" data-bs-toggle="dropdown" aria-haspopup="true" data-bs-auto-close="outside"
@@ -3429,10 +3429,10 @@ function confirmSignOutNav() {
                     </a></li>
                 </ul>
               </li>
-              <li><a class="dropdown-item" href="pages/notifications.html">
+              {% comment %} <li><a class="dropdown-item" href="pages/notifications.html">
                   <div class="dropdown-item-wrapper"><span class="me-2 uil" data-feather="bell"></span>Notifications
                   </div>
-                </a></li>
+                </a></li> {% endcomment %}
               <li><a class="dropdown-item" href="pages/members.html">
                   <div class="dropdown-item-wrapper"><span class="me-2 uil" data-feather="users"></span>Members</div>
                 </a></li>
@@ -3801,10 +3801,10 @@ function confirmSignOutNav() {
               class="d-block" style="height:20px;width:20px;"><span data-feather="search"
                 style="height:19px;width:19px;margin-bottom: 2px;"></span></span></a></li>
         <li class="nav-item dropdown">
-          <a class="nav-link" href="#" style="min-width: 2.25rem" role="button" data-bs-toggle="dropdown"
+          {% comment %} <a class="nav-link" href="#" style="min-width: 2.25rem" role="button" data-bs-toggle="dropdown"
             aria-haspopup="true" aria-expanded="false" data-bs-auto-close="outside"><span class="d-block"
               style="height:20px;width:20px;"><span data-feather="bell"
-                style="height:20px;width:20px;"></span></span></a>
+                style="height:20px;width:20px;"></span></span></a> {% endcomment %}
           <div
             class="dropdown-menu dropdown-menu-end notification-dropdown-menu py-0 shadow border navbar-dropdown-caret"
             id="navbarDropdownNotfication" aria-labelledby="navbarDropdownNotfication">
@@ -4968,10 +4968,10 @@ function confirmSignOutNav() {
               class="d-inline-block" style="height:12px;width:12px;"><span data-feather="search"
                 style="height:12px;width:12px;"></span></span></a></li>
         <li class="nav-item dropdown">
-          <a class="nav-link" id="navbarDropdownNotification" href="#" role="button" data-bs-toggle="dropdown"
+          {% comment %} <a class="nav-link" id="navbarDropdownNotification" href="#" role="button" data-bs-toggle="dropdown"
             data-bs-auto-close="outside" aria-haspopup="true" aria-expanded="false"><span class="d-inline-block"
               style="height:12px;width:12px;"><span data-feather="bell"
-                style="height:12px;width:12px;"></span></span></a>
+                style="height:12px;width:12px;"></span></span></a> {% endcomment %}
           <div
             class="dropdown-menu dropdown-menu-end notification-dropdown-menu py-0 shadow border navbar-dropdown-caret"
             id="navbarDropdownNotfication" aria-labelledby="navbarDropdownNotfication">
@@ -5763,10 +5763,10 @@ function confirmSignOutNav() {
                     </a></li>
                 </ul>
               </li>
-              <li><a class="dropdown-item" href="pages/notifications.html">
+              {% comment %} <li><a class="dropdown-item" href="pages/notifications.html">
                   <div class="dropdown-item-wrapper"><span class="me-2 uil" data-feather="bell"></span>Notifications
                   </div>
-                </a></li>
+                </a></li> {% endcomment %}
               <li><a class="dropdown-item" href="pages/members.html">
                   <div class="dropdown-item-wrapper"><span class="me-2 uil" data-feather="users"></span>Members</div>
                 </a></li>
@@ -6135,10 +6135,10 @@ function confirmSignOutNav() {
               class="d-block" style="height:20px;width:20px;"><span data-feather="search"
                 style="height:19px;width:19px;margin-bottom: 2px;"></span></span></a></li>
         <li class="nav-item dropdown">
-          <a class="nav-link" href="#" style="min-width: 2.25rem" role="button" data-bs-toggle="dropdown"
+          {% comment %} <a class="nav-link" href="#" style="min-width: 2.25rem" role="button" data-bs-toggle="dropdown"
             aria-haspopup="true" aria-expanded="false" data-bs-auto-close="outside"><span class="d-block"
               style="height:20px;width:20px;"><span data-feather="bell"
-                style="height:20px;width:20px;"></span></span></a>
+                style="height:20px;width:20px;"></span></span></a> {% endcomment %}
           <div
             class="dropdown-menu dropdown-menu-end notification-dropdown-menu py-0 shadow border navbar-dropdown-caret"
             id="navbarDropdownNotfication" aria-labelledby="navbarDropdownNotfication">
@@ -7961,11 +7961,11 @@ function confirmSignOutNav() {
                 <div class="card bg-body-emphasis position-relative border-0">
                   <div class="card-body pt-3 px-3 pb-0 overflow-auto scrollbar" style="height: 20rem;">
                     <div class="row text-center align-items-center gx-0 gy-0">
-                      <div class="col-4"><a
+                      {% comment %} <div class="col-4"><a
                           class="d-block bg-body-secondary-hover p-2 rounded-3 text-center text-decoration-none mb-3"
                           href="#!"><img src="{% static 'admin/images/behance.webp' %}" alt="" width="30">
                           <p class="mb-0 text-body-emphasis text-truncate fs-10 mt-1 pt-1">Behance</p>
-                        </a></div>
+                        </a></div> {% endcomment %}
                       <div class="col-4"><a
                           class="d-block bg-body-secondary-hover p-2 rounded-3 text-center text-decoration-none mb-3"
                           href="#!"><img src="{% static 'admin/images/google-cloud.webp' %}" alt="" width="30">

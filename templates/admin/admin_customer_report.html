@@ -133,8 +133,8 @@
                     <th>Email</th>
                     <th>Store</th>
                     <th>Orders</th>
-                    <th>Total Spent</th>
-                    <th>Balance Due</th>
+                    <th>Total Amount</th>
+                    {% comment %} <th>Balance Due</th> {% endcomment %}
                     <th>Joined</th>
                 </tr>
             </thead>
@@ -156,13 +156,13 @@
                         </span>
                     </td>
                     <td class="fw-bold text-success">₹{{ c.total_spent|floatformat:2|default:"0.00" }}</td>
-                    <td>
+                    {% comment %} <td>
                         {% if c.balance_due and c.balance_due > 0 %}
                             <span class="fw-bold text-danger">₹{{ c.balance_due|floatformat:2 }}</span>
                         {% else %}
                             <span class="text-muted">₹0.00</span>
                         {% endif %}
-                    </td>
+                    </td> {% endcomment %}
                     <td class="text-nowrap text-muted" style="font-size:11px;">{{ c.created_at|date:"d M Y" }}</td>
                 </tr>
                 {% empty %}

@@ -235,6 +235,7 @@ class ServiceOrder_db(models.Model):
     ]
     STATUS_CHOICES = [
         ('Pending',    'Pending'),
+        ('verified','Verified'),
         ('Processing', 'Processing'),
         ('Shipped',      'Shipped'),
         ('Delivered',  'Delivered'),
@@ -246,7 +247,6 @@ class ServiceOrder_db(models.Model):
     ]
 
     order_id = models.CharField(max_length=50, unique=True, blank=True)
-
     store    = models.ForeignKey(Store_db,    on_delete=models.CASCADE, related_name='orders')
     customer = models.ForeignKey(Customer_db, on_delete=models.CASCADE, related_name='orders')
 
@@ -512,7 +512,7 @@ class SCStatusUpdate_db(models.Model):
     SC_STATUS_CHOICES = [
         ('order_received',       'Order Received'),
         ('pickup_scheduled',     'Pickup Scheduled'),
-        ('shoes_collected',      'Shoes Collected'),
+        ('item_collected',      'Item Collected'),
         ('inspection',           'Inspection'),
         ('work_in_progress',     'Work In Progress'),
         ('finishing_polishing',  'Finishing / Polishing'),

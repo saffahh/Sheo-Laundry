@@ -69,13 +69,13 @@
             <!-- BEGIN menu -->
             <div class="menu">
                 <form class="menu-search" method="GET" name="header_search_form">
-                    <div class="menu-search-icon"><i class="fa fa-search"></i></div>
-                    <div class="menu-search-input">
+                    {% comment %} <div class="menu-search-icon"><i class="fa fa-search"></i></div> {% endcomment %}
+                    {% comment %} <div class="menu-search-input">
                         <input type="text" class="form-control" placeholder="Search menu...">
-                    </div>
+                    </div> {% endcomment %}
                 </form>
 
-                <div class="menu-item dropdown">
+                {% comment %} <div class="menu-item dropdown">
                     <a href="#" data-bs-toggle="dropdown" data-display="static" class="menu-link">
                         <div class="menu-icon"><i class="fa fa-bell nav-icon"></i></div>
                         <div class="menu-label">3</div>
@@ -98,7 +98,7 @@
                             <a href="#" class="text-body-emphasis text-opacity-50 text-decoration-none">See all</a>
                         </div>
                     </div>
-                </div>
+                </div> {% endcomment %}
 
                 <div class="menu-item dropdown">
                     <a href="#" data-bs-toggle="dropdown" data-display="static" class="menu-link">
@@ -108,7 +108,7 @@
                         <div class="menu-text">{{ request.session.owner_name|default:"Store Owner" }}</div>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end me-lg-3">
-                        <a class="dropdown-item d-flex align-items-center" href="{}">
+                        <a class="dropdown-item d-flex align-items-center" href="{% url 'store_profile' %}">
                             Edit Profile <i class="fa fa-user-circle fa-fw ms-auto text-body text-opacity-50"></i>
                         </a>
                         <div class="dropdown-divider"></div>

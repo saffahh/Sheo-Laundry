@@ -206,10 +206,10 @@
                                 <th class="ps-3">Order ID</th>
                                 <th>Customer</th>
                                 <th>Payment</th>
-                                <th class="text-end">Total</th>
+                                {% comment %} <th class="text-end">Total</th> {% endcomment %}
                                 <th class="text-end">Paid</th>
                                 <th class="text-end">Balance</th>
-                                <th class="text-center pe-3">Date</th>
+                                {% comment %} <th class="text-center pe-3">Date</th> {% endcomment %}
                             </tr>
                         </thead>
                         <tbody>
@@ -231,10 +231,10 @@
                                         <span class="badge bg-danger bg-opacity-15 text-danger">Unpaid</span>
                                     {% endif %}
                                 </td>
-                                <td class="text-end fw-semibold">₹{{ order.total|floatformat:2 }}</td>
+                                {% comment %} <td class="text-end fw-semibold">₹{{ order.total|floatformat:2 }}</td> {% endcomment %}
                                 <td class="text-end text-success">₹{{ order.amount_paid|floatformat:2 }}</td>
                                 <td class="text-end text-danger">₹{{ order.balance_due|floatformat:2 }}</td>
-                                <td class="text-center text-muted pe-3">{{ order.date|date:"d M Y" }}</td>
+                                {% comment %} <td class="text-center text-muted pe-3">{{ order.date|date:"d M Y" }}</td> {% endcomment %}
                             </tr>
                             {% empty %}
                             <tr>

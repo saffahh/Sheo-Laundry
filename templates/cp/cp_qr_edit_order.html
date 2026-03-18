@@ -9,7 +9,6 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #eff6ff; min-height: 100vh; padding-bottom: 40px; }
-
         :root {
             --brand:        #2563eb;
             --brand-dark:   #1d4ed8;
@@ -17,7 +16,6 @@
             --brand-border: #93c5fd;
             --brand-text:   #1e3a8a;
         }
-
         .top-bar { background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: white; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
         .top-bar .back { color: white; text-decoration: none; font-size: 18px; opacity: 0.9; }
         .top-bar h1 { font-size: 18px; font-weight: 700; flex: 1; }
@@ -28,7 +26,9 @@
         .order-strip .order-meta { font-size: 12px; color: #64748b; margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
         .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
         .badge-pending    { background: #fef9c3; color: #854d0e; }
+        .badge-verified   { background: #dcfce7; color: #15803d; }
         .badge-processing { background: #dbeafe; color: #1d4ed8; }
+        .badge-shipped    { background: #e0f2fe; color: #0369a1; }
         .badge-delivered  { background: #dcfce7; color: #15803d; }
         .badge-cancelled  { background: #fee2e2; color: #b91c1c; }
         .badge-paid       { background: #dcfce7; color: #15803d; }
@@ -38,6 +38,22 @@
         .finance-box { background: white; border-radius: 12px; padding: 12px; text-align: center; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
         .finance-box .val { font-size: 16px; font-weight: 800; color: #1e293b; }
         .finance-box .lbl { font-size: 10px; color: #94a3b8; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+        /* ── BLOCKED CARD ── */
+        .blocked-card { background: white; border-radius: 16px; padding: 36px 24px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 16px; }
+        .blocked-icon { width: 72px; height: 72px; border-radius: 50%; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 16px; }
+        .blocked-title { font-size: 18px; font-weight: 800; color: #1e293b; margin-bottom: 8px; }
+        .blocked-msg { font-size: 13px; color: #64748b; line-height: 1.6; margin-bottom: 16px; }
+        .blocked-status-chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-bottom: 20px; }
+        .blocked-status-chip.processing { background: #dbeafe; color: #1d4ed8; }
+        .blocked-status-chip.shipped    { background: #e0f2fe; color: #0369a1; }
+        .blocked-status-chip.delivered  { background: #dcfce7; color: #15803d; }
+        .blocked-status-chip.cancelled  { background: #fee2e2; color: #b91c1c; }
+        .blocked-status-chip.other      { background: #f1f5f9; color: #475569; }
+        .blocked-info-box { background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px; padding: 12px 16px; font-size: 12px; color: #92400e; text-align: left; margin-bottom: 20px; line-height: 1.6; }
+        .blocked-info-box strong { display: block; margin-bottom: 4px; font-size: 13px; }
+        .blocked-back { display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; border-radius: 12px; background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: white; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+
         .info-note { background: var(--brand-light); border: 1.5px solid var(--brand-border); border-radius: 10px; padding: 10px 14px; font-size: 12px; color: var(--brand-text); margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start; }
         .section { background: white; border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
         .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--brand); margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
@@ -144,17 +160,70 @@
     </div>
     {% endif %}
 
+    <!-- Order strip — always visible -->
     <div class="order-strip">
         <div class="order-id">{{ order.order_id }}</div>
         <div class="order-meta">
             <span>{{ order.created_at|date:"d M Y, h:i A" }}</span>
-            <span class="badge badge-{{ order.order_status|lower }}">{{ order.order_status }}</span>
-            <span class="badge badge-{% if order.payment_status == 'Paid' %}paid{% elif order.payment_status == 'Advance' %}advance{% else %}unpaid{% endif %}">{{ order.payment_status }}</span>
+            <span class="badge badge-{{ order.order_status|lower }}">
+                {% if order.order_status == 'verified' %}Verified
+                {% else %}{{ order.order_status }}{% endif %}
+            </span>
+            <span class="badge badge-{% if order.payment_status == 'Paid' %}paid{% elif order.payment_status == 'Advance' %}advance{% else %}unpaid{% endif %}">
+                {{ order.payment_status }}
+            </span>
             {% if order.scanner_label_used %}
             <span><i class="fa fa-qrcode" style="font-size:10px;"></i> {{ order.scanner_label_used }}</span>
             {% endif %}
         </div>
     </div>
+
+    {% if edit_blocked %}
+    <!-- ══ EDIT BLOCKED ══ -->
+    <div class="blocked-card">
+        <div class="blocked-icon">
+            <i class="fa fa-lock"></i>
+        </div>
+        <div class="blocked-title">Order Cannot Be Edited</div>
+        <div class="blocked-msg">
+            This order is currently being handled by the service centre and can no longer be edited from here.
+            Editing is only allowed when the order is <strong>Pending</strong> or <strong>Verified</strong>.
+        </div>
+
+        <!-- Current status chip -->
+        <div class="blocked-status-chip
+            {% if order.order_status == 'Processing' %}processing
+            {% elif order.order_status == 'Shipped' %}shipped
+            {% elif order.order_status == 'Delivered' %}delivered
+            {% elif order.order_status == 'Cancelled' %}cancelled
+            {% else %}other{% endif %}">
+            {% if order.order_status == 'Processing' %}
+                <i class="fa fa-gear fa-spin"></i> Currently Being Processed
+            {% elif order.order_status == 'Shipped' %}
+                <i class="fa fa-truck"></i> Shipped — On Its Way
+            {% elif order.order_status == 'Delivered' %}
+                <i class="fa fa-check-double"></i> Delivered Successfully
+            {% elif order.order_status == 'Cancelled' %}
+                <i class="fa fa-times-circle"></i> Order Cancelled
+            {% else %}
+                <i class="fa fa-circle-info"></i> {{ order.order_status }}
+            {% endif %}
+        </div>
+
+        <!-- Info box -->
+        <div class="blocked-info-box">
+            <strong><i class="fa fa-circle-info" style="margin-right:5px;"></i>What can you do?</strong>
+            If you need to make changes, please contact the service centre directly.
+            You can view your order details and payment status on the confirmation page.
+        </div>
+
+        <a href="/cp-scan/{{ cp_code }}/" class="blocked-back">
+            <i class="fa fa-arrow-left"></i> Back to Scanner
+        </a>
+    </div>
+
+    {% else %}
+    <!-- ══ EDIT FORM ══ -->
 
     <div class="finance-row">
         <div class="finance-box">
@@ -171,11 +240,6 @@
             </div>
             <div class="lbl">Balance</div>
         </div>
-    </div>
-
-    <div class="info-note">
-        <i class="fa fa-circle-info" style="margin-top:1px;"></i>
-        <span>Update customer info, item details, services and delivery below. Order/payment status is managed by the service centre.</span>
     </div>
 
     <form method="POST" enctype="multipart/form-data" id="editForm">
@@ -383,9 +447,7 @@
         <!-- ── 7. PAYMENT ──────────────────── -->
         <div class="section">
             <div class="section-title"><i class="fa fa-credit-card"></i> Payment</div>
-
             {% if balance_due == 0 %}
-            <!-- Fully paid — nothing to do -->
             <div class="pay-already-paid">
                 <i class="fa fa-check-circle fa-lg"></i>
                 <div>
@@ -395,9 +457,7 @@
                     </div>
                 </div>
             </div>
-
             {% else %}
-            <!-- Balance outstanding — only full balance payment allowed -->
             <div class="balance-notice">
                 <i class="fa fa-info-circle" style="margin-top:1px;flex-shrink:0;"></i>
                 <span>
@@ -406,8 +466,6 @@
                     or save changes without payment.
                 </span>
             </div>
-
-            <!-- Payment summary box -->
             <div class="pay-summary">
                 <div class="pay-sum-row">
                     <span>Already Paid</span>
@@ -430,7 +488,6 @@
                     <span id="eps-paying-now">₹{{ balance_due|floatformat:2 }}</span>
                 </div>
             </div>
-
             <div class="pay-status-box" id="epay-status-box"></div>
             <p class="rz-note"><i class="fa fa-lock" style="margin-right:4px;"></i>Secured by Razorpay · UPI · Cards · Net Banking · Wallets</p>
             <button type="button" class="pay-btn" id="epay-btn" onclick="initiatePayment()">
@@ -448,10 +505,14 @@
         </button>
         {% endif %}
     </form>
+
+    {% endif %}{# end edit_blocked #}
+
 </div>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
+{% if not edit_blocked %}
 const RAZORPAY_KEY    = "{{ razorpay_key }}";
 const PAY_URL         = '/cp-scan/payment/create/';
 const LOOKUP_URL      = '/cp-scan/customer-lookup/';
@@ -459,12 +520,10 @@ const BALANCE_DUE     = {{ balance_due|floatformat:2 }};
 const DELIVERY_CHARGE = 150;
 const RZ_FEE_RATE     = 0.02;
 const RZ_GST_RATE     = 0.18;
-
 let grandTotal = 0, servicesSubtotal = 0;
 let mediaFiles = [];
-
-/* ── PHONE LOOKUP ─────────────────────────────────── */
 let lookupTimer = null;
+
 function onPhoneInput(el) {
     el.value = el.value.replace(/\D/g, '').slice(0, 10);
     const phone = el.value;
@@ -497,7 +556,6 @@ function onPhoneInput(el) {
 function autoFill(id, val) { const el = document.getElementById(id); if (!el) return; el.value = val; el.classList.toggle('autofilled', !!val); }
 function clearFill(id)     { const el = document.getElementById(id); if (!el) return; el.value = ''; el.classList.remove('autofilled'); }
 
-/* ── MEDIA ────────────────────────────────────────── */
 function handleFiles(fileList) {
     Array.from(fileList).forEach(file => {
         const isImg = file.type.startsWith('image/'), isVid = file.type.startsWith('video/');
@@ -534,16 +592,12 @@ function updateMediaHint() {
     hint.textContent = [p > 0 ? p + ' photo' + (p > 1 ? 's' : '') : '', v > 0 ? v + ' video' + (v > 1 ? 's' : '') : ''].filter(Boolean).join(', ') + ' to add';
     hint.style.display = 'block';
 }
-
-/* ── FEE CALCULATION ─────────────────────────────── */
 function computeFees(baseAmount) {
     const fee   = parseFloat((baseAmount * RZ_FEE_RATE).toFixed(2));
     const gst   = parseFloat((fee * RZ_GST_RATE).toFixed(2));
     const total = parseFloat((baseAmount + fee + gst).toFixed(2));
     return { fee, gst, total };
 }
-
-/* ── TOTALS (summary card only) ─────────────────── */
 function calcTotal() {
     servicesSubtotal = 0;
     document.querySelectorAll('input[name="service_id"]:checked').forEach(cb => {
@@ -552,23 +606,17 @@ function calcTotal() {
     const baseTotal           = servicesSubtotal + DELIVERY_CHARGE;
     const { fee, gst, total } = computeFees(baseTotal);
     grandTotal = total;
-
     document.getElementById('esum-services').textContent = '₹' + servicesSubtotal.toFixed(2);
     document.getElementById('esum-rz-fee').textContent   = '₹' + fee.toFixed(2);
     document.getElementById('esum-rz-gst').textContent   = '₹' + gst.toFixed(2);
     document.getElementById('esum-total').textContent    = '₹' + grandTotal.toFixed(2);
-
-    // Also update the payment summary fee rows (fee is calculated on BALANCE_DUE)
     updatePaymentFeeDisplay();
 }
-
-/* ── Show fee breakdown on the balance amount ────── */
 function updatePaymentFeeDisplay() {
     const feeEl = document.getElementById('eps-rz-fee');
     const gstEl = document.getElementById('eps-rz-gst');
     const nowEl = document.getElementById('eps-paying-now');
-    if (!feeEl) return;   // balance_due == 0, elements not rendered
-
+    if (!feeEl) return;
     if (BALANCE_DUE > 0) {
         const { fee, gst } = computeFees(BALANCE_DUE);
         feeEl.textContent = '₹' + fee.toFixed(2);
@@ -576,8 +624,6 @@ function updatePaymentFeeDisplay() {
         nowEl.textContent = '₹' + BALANCE_DUE.toFixed(2);
     }
 }
-
-/* ── UI HELPERS ───────────────────────────────────── */
 function setDelivery(type) {
     document.getElementById('edelivery-type').value = type;
     document.getElementById('etab-store').classList.toggle('active', type === 'store');
@@ -594,14 +640,10 @@ function skipPayment() {
     document.getElementById('hid_skip_payment').value = '1';
     document.getElementById('editForm').submit();
 }
-
-/* ── RAZORPAY — full balance only ────────────────── */
 async function initiatePayment() {
     if (BALANCE_DUE <= 0) { alert('No balance due.'); return; }
-
     showStatus('loading', 'Creating payment…');
     document.getElementById('epay-btn').disabled = true;
-
     try {
         const resp    = await fetch(PAY_URL, {
             method: 'POST',
@@ -649,13 +691,12 @@ async function initiatePayment() {
         document.getElementById('epay-btn').disabled = false;
     }
 }
-
 function getCsrf() { return document.querySelector('[name=csrfmiddlewaretoken]').value; }
-
 document.addEventListener('DOMContentLoaded', () => {
     calcTotal();
     updatePaymentFeeDisplay();
 });
+{% endif %}
 </script>
 </body>
 </html>

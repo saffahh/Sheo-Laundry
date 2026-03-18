@@ -37,25 +37,9 @@
         Order Timeline
       </h6>
       <div class="d-flex align-items-center gap-2 flex-wrap">
-        <span class="badge rounded-pill px-2 py-1"
-              style="font-size:9px;background:#ede9fe;color:#7c3aed;border:1px solid #ddd6fe;">
-          ● Order
-        </span>
-        <span class="badge rounded-pill px-2 py-1"
-              style="font-size:9px;background:#dbeafe;color:#2563eb;border:1px solid #bfdbfe;">
-          ● Admin
-        </span>
-        <span class="badge rounded-pill px-2 py-1"
-              style="font-size:9px;background:#ccfbf1;color:#0d9488;border:1px solid #99f6e4;">
-          ● Service Centre
-        </span>
-        <span class="badge rounded-pill px-2 py-1"
-              style="font-size:9px;background:#fef3c7;color:#d97706;border:1px solid #fde68a;">
-          ● Store
-        </span>
         <span class="badge rounded-pill px-2 py-1 bg-light text-secondary border"
               style="font-size:10px;">
-          {{ timeline_events|length|add:1 }} event{{ timeline_events|length|add:1|pluralize }}
+          {{ timeline_events|length }} event{{ timeline_events|length|pluralize }}
         </span>
       </div>
     </div>
@@ -85,7 +69,15 @@
             <div style="flex-shrink:0;width:32px;z-index:1;">
               <div class="rounded-circle d-flex align-items-center justify-content-center"
                    style="width:30px;height:30px;
-                   {% if log.order_status == 'Delivered' %}
+                   {% if log.order_status == 'Order Placed' %}
+                     background:#ede9fe;color:#7c3aed;border:2px solid #ddd6fe;
+                   {% elif log.order_status == 'Order Edited' %}
+                     background:#fff7ed;color:#ea580c;border:2px solid #fed7aa;
+                   {% elif log.order_status == 'verified' %}
+                     background:#ecfdf5;color:#059669;border:2px solid #6ee7b7;
+                   {% elif log.payment_status == 'Refunded' %}
+                     background:#fef2f2;color:#dc2626;border:2px solid #fecaca;
+                   {% elif log.order_status == 'Delivered' %}
                      background:#f0fdf4;color:#16a34a;border:2px solid #bbf7d0;
                    {% elif log.order_status == 'Cancelled' %}
                      background:#fef2f2;color:#dc2626;border:2px solid #fecaca;
@@ -98,7 +90,15 @@
                    {% else %}
                      background:#dbeafe;color:#2563eb;border:2px solid #bfdbfe;
                    {% endif %}">
-                {% if log.order_status == 'Delivered' %}
+                {% if log.order_status == 'Order Placed' %}
+                  <i class="fas fa-file-circle-plus" style="font-size:11px;"></i>
+                {% elif log.order_status == 'Order Edited' %}
+                  <i class="fas fa-pen" style="font-size:11px;"></i>
+                {% elif log.order_status == 'verified' %}
+                  <i class="fas fa-badge-check" style="font-size:11px;"></i>
+                {% elif log.payment_status == 'Refunded' %}
+                  <i class="fas fa-rotate-left" style="font-size:11px;"></i>
+                {% elif log.order_status == 'Delivered' %}
                   <i class="fas fa-check-double" style="font-size:11px;"></i>
                 {% elif log.order_status == 'Cancelled' %}
                   <i class="fas fa-times" style="font-size:11px;"></i>
@@ -106,30 +106,58 @@
                   <i class="fas fa-truck" style="font-size:11px;"></i>
                 {% elif log.order_status == 'Processing' %}
                   <i class="fas fa-gear" style="font-size:11px;"></i>
-                {% elif log.note and 'updated' in log.note|lower %}
-                  <i class="fas fa-pen" style="font-size:11px;"></i>
                 {% else %}
                   <i class="fas fa-circle-info" style="font-size:11px;"></i>
                 {% endif %}
               </div>
             </div>
+
             <div class="flex-grow-1">
               <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
                 <div class="flex-grow-1">
                   <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+
+                    <!-- Title -->
                     <span class="fw-semibold" style="font-size:13px;
-                      {% if log.order_status == 'Delivered' %}color:#16a34a;
+                      {% if log.order_status == 'Order Placed' %}color:#7c3aed;
+                      {% elif log.order_status == 'Order Edited' %}color:#ea580c;
+                      {% elif log.order_status == 'verified' %}color:#059669;
+                      {% elif log.payment_status == 'Refunded' %}color:#dc2626;
+                      {% elif log.order_status == 'Delivered' %}color:#16a34a;
                       {% elif log.order_status == 'Cancelled' %}color:#dc2626;
                       {% elif log.order_status == 'Shipped' %}color:#0ea5e9;
                       {% elif log.order_status == 'Processing' %}color:#d97706;
                       {% else %}color:#1e293b;{% endif %}">
-                      {% if log.note and 'updated' in log.note|lower %}
-                        Order Updated
+                      {% if log.order_status == 'Order Placed' %}
+                        Order Placed Successfully 
+                      {% elif log.order_status == 'Order Edited' %}
+                        Order Edited by {{ log.updated_by }}
+                      {% elif log.order_status == 'verified' %}
+                        Order Verified 
+                      {% elif log.payment_status == 'Refunded' %}
+                        Payment Refunded
+                      {% elif log.order_status == 'Pending' %}
+                        Order is Pending
+                      {% elif log.order_status == 'Processing' %}
+                        Order is being Processed
+                      {% elif log.order_status == 'Shipped' %}
+                        Order has been Shipped
+                      {% elif log.order_status == 'Delivered' %}
+                        Order Delivered Successfully 
+                      {% elif log.order_status == 'Cancelled' %}
+                        Order Cancelled
                       {% else %}
                         {{ log.order_status }}
                       {% endif %}
                     </span>
-                    {% if log.updated_by == order.store.store_name %}
+
+                    <!-- Source badge -->
+                    {% if order.collection_point and log.updated_by == order.collection_point.collection_point_name %}
+                      <span class="badge rounded-pill px-2 py-1"
+                            style="font-size:9px;background:#ccfbf1;color:#0d9488;border:1px solid #99f6e4;">
+                        <i class="fas fa-building" style="font-size:8px;"></i> Collection Point
+                      </span>
+                    {% elif log.updated_by == order.store.store_name %}
                       <span class="badge rounded-pill px-2 py-1"
                             style="font-size:9px;background:#fef3c7;color:#d97706;border:1px solid #fde68a;">
                         <i class="fas fa-store" style="font-size:8px;"></i> Store
@@ -140,6 +168,9 @@
                         <i class="fas fa-user-shield" style="font-size:8px;"></i> Admin
                       </span>
                     {% endif %}
+
+                    <!-- Payment status pill — hide for Order Placed / Order Edited -->
+                    {% if log.order_status != 'Order Placed' and log.order_status != 'Order Edited' %}
                     <span class="badge rounded-pill px-2 py-1" style="font-size:9px;
                       {% if log.payment_status == 'Paid' %}
                         background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;
@@ -153,15 +184,44 @@
                       <i class="fas fa-credit-card" style="font-size:8px;"></i>
                       {{ log.payment_status }}
                     </span>
+                    {% endif %}
+
                   </div>
+
+                  <!-- Status subtitle -->
+                  <p class="mb-0 mt-1" style="font-size:11px;color:#94a3b8;">
+                    {% if log.order_status == 'Order Placed' %}
+                      order has been received and is awaiting verification.
+                    {% elif log.order_status == 'Order Edited' %}
+                      Order details were updated by {{ log.updated_by }}.
+                    {% elif log.order_status == 'verified' %}
+                      Order has been verified by admin and is ready to process.
+                    {% elif log.payment_status == 'Refunded' %}
+                      Payment has been refunded to the customer.
+                    {% elif log.order_status == 'Pending' %}
+                      Order is waiting to be processed.
+                    {% elif log.order_status == 'Processing' %}
+                      Order is currently being worked on at the service centre.
+                    {% elif log.order_status == 'Shipped' %}
+                      Order has been dispatched and is on its way.
+                    {% elif log.order_status == 'Delivered' %}
+                      Order has been successfully delivered to the customer.
+                    {% elif log.order_status == 'Cancelled' %}
+                      This order has been cancelled.
+                    {% else %}
+                      Order status updated.
+                    {% endif %}
+                  </p>
+
                   {% if log.note %}
                   <p class="mb-0 text-muted"
                      style="font-size:12px;line-height:1.5;border-left:2px solid #e2e8f0;
-                            padding-left:8px;margin-top:4px;">
+                            padding-left:8px;margin-top:6px;">
                     {{ log.note }}
                   </p>
                   {% endif %}
                 </div>
+
                 <div class="text-end flex-shrink-0">
                   <div style="font-size:11px;color:#64748b;white-space:nowrap;">
                     {{ log.created_at|date:"d M Y" }}
@@ -263,43 +323,6 @@
           No timeline events yet.
         </div>
         {% endfor %}
-
-        <!-- ORDER PLACED — always at the bottom -->
-        <div class="d-flex gap-3" style="position:relative;">
-          <div style="flex-shrink:0;width:32px;z-index:1;">
-            <div class="rounded-circle d-flex align-items-center justify-content-center"
-                 style="width:30px;height:30px;background:#ede9fe;color:#7c3aed;border:2px solid #ddd6fe;">
-              <i class="fas fa-file-circle-plus" style="font-size:11px;"></i>
-            </div>
-          </div>
-          <div class="flex-grow-1">
-            <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
-              <div>
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <span class="fw-semibold" style="font-size:13px;color:#7c3aed;">Order Placed</span>
-                  <span class="badge rounded-pill px-2 py-1"
-                        style="font-size:9px;background:#fef3c7;color:#d97706;border:1px solid #fde68a;">
-                    <i class="fas fa-store" style="font-size:8px;"></i> Store
-                  </span>
-                </div>
-                <p class="mb-0 text-muted" style="font-size:12px;">
-                  {{ order.store.store_name }}
-                  {% if order.collection_point %}
-                    via {{ order.collection_point.collection_point_name }}
-                  {% endif %}
-                </p>
-              </div>
-              <div class="text-end flex-shrink-0">
-                <div style="font-size:11px;color:#64748b;white-space:nowrap;">
-                  {{ order.created_at|date:"d M Y" }}
-                </div>
-                <div style="font-size:11px;color:#94a3b8;white-space:nowrap;">
-                  {{ order.created_at|date:"h:i A" }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
         <!-- ORDER PLACED footer label -->
         <div class="d-flex align-items-center gap-2 mt-4">
@@ -632,10 +655,11 @@
                 </span>
                 <span class="badge badge-phoenix fs-10
                   {% if order.order_status == 'Delivered' %}badge-phoenix-success
+                  {% elif order.order_status == 'verified' %}badge-phoenix-success
                   {% elif order.order_status == 'Processing' or order.order_status == 'Shipped' %}badge-phoenix-warning
                   {% elif order.order_status == 'Cancelled' %}badge-phoenix-danger
                   {% else %}badge-phoenix-secondary{% endif %}">
-                  {{ order.order_status }}
+                  {% if order.order_status == 'verified' %}Verified{% else %}{{ order.order_status }}{% endif %}
                 </span>
               </div>
 
@@ -686,7 +710,7 @@
               </form>
 
               <!-- Refund Button -->
-             {% if order.order_status == 'Cancelled' and order.payment_status != 'Refunded' and total_paid > 0 %}
+              {% if order.order_status == 'Cancelled' and order.payment_status != 'Refunded' and total_paid > 0 %}
               <div class="mt-3">
                 <button class="btn btn-sm w-100"
                         style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;"
@@ -701,7 +725,12 @@
               <div class="mt-3 p-2 rounded-2 d-flex align-items-center gap-2"
                    style="background:#fef2f2;border:1px solid #fecaca;">
                 <i class="fas fa-check-circle" style="color:#dc2626;font-size:14px;"></i>
-                <span style="font-size:12px;color:#dc2626;font-weight:600;">Refund Processed</span>
+                <div>
+                  <div style="font-size:12px;color:#dc2626;font-weight:600;">Refund Processed</div>
+                  <div style="font-size:11px;color:#ef4444;">
+                    ₹{{ total_paid|floatformat:2 }} refunded to {{ order.customer.customer_name }}
+                  </div>
+                </div>
               </div>
               {% endif %}
 
@@ -792,12 +821,10 @@
           <div class="card mb-3">
             <div class="card-body">
               <h3 class="card-title mb-4">Summary</h3>
-
               <div class="d-flex justify-content-between mb-2">
                 <p class="text-body fw-semibold mb-0">Services :</p>
                 <p class="text-body-emphasis fw-bold mb-0">₹{{ service_subtotal|floatformat:2 }}</p>
               </div>
-
               {% if order.delivery_charge %}
               <div class="d-flex justify-content-between mb-2">
                 <p class="text-body fw-semibold mb-0">Delivery charge :</p>
@@ -806,7 +833,6 @@
                 </p>
               </div>
               {% endif %}
-
               {% if order.gateway_fee > 0 %}
               <div class="d-flex justify-content-between mb-2">
                 <p class="text-body fw-semibold mb-0" style="color:#7c3aed;">
@@ -825,12 +851,15 @@
                 </p>
               </div>
               {% endif %}
-
               {% if total_paid > 0 %}
               <div class="d-flex justify-content-between mb-2">
                 <p class="text-body fw-semibold mb-0">Amount paid :</p>
                 <p class="text-success fw-semibold mb-0">
-                  {% if balance_due == 0 %}Fully Paid{% else %}₹{{ total_paid|floatformat:2 }}{% endif %}
+                  {% if balance_due == 0 and order.payment_status != 'Refunded' %}
+                    Fully Paid
+                  {% else %}
+                    ₹{{ total_paid|floatformat:2 }}
+                  {% endif %}
                 </p>
               </div>
               {% if balance_due > 0 %}
@@ -840,17 +869,15 @@
               </div>
               {% endif %}
               {% endif %}
-
               {% if order.payment_status == 'Refunded' %}
               <div class="d-flex justify-content-between align-items-center mt-3 pt-3
                           border-top border-translucent border-dashed">
                 <p class="fw-semibold mb-0" style="color:#dc2626;">
                   <i class="fas fa-rotate-left me-1"></i>Refunded :
                 </p>
-               <p class="fw-bold mb-0" style="color:#dc2626;">₹{{ total_paid|floatformat:2 }}</p>
+                <p class="fw-bold mb-0" style="color:#dc2626;">₹{{ total_paid|floatformat:2 }}</p>
               </div>
               {% endif %}
-
               <div class="d-flex justify-content-between
                           border-top border-translucent border-dashed pt-3 mt-3">
                 <h4 class="mb-0">Total :</h4>
@@ -872,12 +899,10 @@
               <span class="badge bg-primary rounded-pill">{{ transactions|length }}</span>
               {% endif %}
             </div>
-
             <div class="card-body p-0">
               {% if transactions %}
                 {% for txn in transactions %}
                 <div class="p-3 {% if not forloop.last %}border-bottom border-translucent{% endif %}">
-
                   <div class="d-flex align-items-center justify-content-between mb-2">
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                       <span class="fw-bold text-dark fs-10">
@@ -901,13 +926,11 @@
                     </div>
                     <span class="fw-bold text-success fs-9">₹{{ txn.amount|floatformat:2 }}</span>
                   </div>
-
                   <div class="text-body-tertiary mb-2 fs-10">
                     <i class="fas fa-clock me-1" style="font-size:10px;"></i>
                     {{ txn.created_at|date:"d M Y, h:i A" }}
                     {% if txn.paid_by %}&nbsp;·&nbsp; {{ txn.paid_by }}{% endif %}
                   </div>
-
                   {% if txn.razorpay_payment_id %}
                   <div class="mb-2">
                     <div class="text-body-tertiary fw-bold fs-10 text-uppercase mb-1"
@@ -920,7 +943,6 @@
                     </div>
                   </div>
                   {% endif %}
-
                   {% if txn.razorpay_order_id %}
                   <div>
                     <div class="text-body-tertiary fw-bold fs-10 text-uppercase mb-1"
@@ -933,14 +955,12 @@
                     </div>
                   </div>
                   {% endif %}
-
                   {% if not txn.razorpay_payment_id and not txn.razorpay_order_id %}
                   <div class="text-body-tertiary fs-10">
                     <i class="fas fa-money-bill me-1" style="font-size:10px;"></i>
                     Offline / Cash payment — no gateway ID
                   </div>
                   {% endif %}
-
                 </div>
                 {% endfor %}
               {% else %}
@@ -950,7 +970,6 @@
               </div>
               {% endif %}
             </div>
-
             <div class="card-footer bg-light py-2 px-3">
               <div class="d-flex justify-content-between align-items-center">
                 <span class="text-body-tertiary fs-10">Total Paid</span>
@@ -962,8 +981,18 @@
                 <span class="fw-bold text-danger fs-9">₹{{ balance_due|floatformat:2 }}</span>
               </div>
               {% endif %}
+              {% if order.payment_status == 'Refunded' %}
+              <div class="d-flex justify-content-between align-items-center mt-1 pt-1"
+                   style="border-top:1px solid #fecaca;">
+                <span style="font-size:11px;color:#dc2626;font-weight:600;">
+                  <i class="fas fa-rotate-left me-1"></i>Refunded
+                </span>
+                <span class="fw-bold" style="font-size:13px;color:#dc2626;">
+                  ₹{{ total_paid|floatformat:2 }}
+                </span>
+              </div>
+              {% endif %}
             </div>
-
           </div>
         </div>
 
@@ -976,7 +1005,7 @@
 
 
 <!-- ════ REFUND MODAL ════ -->
-{% if order.order_status == 'Cancelled' and order.payment_status != 'Refunded' and order.amount_paid > 0 %}
+{% if order.order_status == 'Cancelled' and order.payment_status != 'Refunded' and total_paid > 0 %}
 <div class="modal fade" id="refundModal" tabindex="-1"
      aria-labelledby="refundModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -1001,8 +1030,6 @@
       <form method="POST" action="{% url 'process_refund' order.pk %}">
         {% csrf_token %}
         <div class="modal-body p-4">
-
-          <!-- Refund Amount -->
           <div class="mb-4 p-3 rounded-2" style="background:#f8fafc;border:1px solid #e2e8f0;">
             <div class="d-flex align-items-center justify-content-between">
               <div>
@@ -1010,20 +1037,17 @@
                    style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:600;">
                   Refund Amount
                 </p>
-               <h4 class="mb-0 fw-bold mt-1" style="color:#dc2626;">
+                <h4 class="mb-0 fw-bold mt-1" style="color:#dc2626;">
                   ₹{{ total_paid|floatformat:2 }}
-              </h4>
-              <input type="hidden" name="refund_amount" value="{{ total_paid }}">
+                </h4>
               </div>
               <div class="rounded-circle d-flex align-items-center justify-content-center"
                    style="width:44px;height:44px;background:#fef2f2;border:1px solid #fecaca;">
                 <i class="fas fa-indian-rupee-sign" style="color:#dc2626;font-size:18px;"></i>
               </div>
             </div>
-            <input type="hidden" name="refund_amount" value="{{ order.amount_paid }}">
+            <input type="hidden" name="refund_amount" value="{{ total_paid }}">
           </div>
-
-          <!-- Refund To -->
           <div class="mb-4">
             <p class="mb-2 text-muted"
                style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:600;">
@@ -1047,8 +1071,6 @@
               </div>
             </div>
           </div>
-
-          <!-- Refund Via -->
           <div class="mb-4">
             <p class="mb-2 text-muted"
                style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:600;">
@@ -1061,21 +1083,18 @@
                      style="font-size:12px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 16px;">
                 <i class="fas fa-money-bill me-1" style="color:#16a34a;"></i>Cash
               </label>
-
               <input type="radio" class="btn-check" name="refund_payment_method"
                      id="method_upi" value="upi">
               <label class="btn btn-sm refund-method-label" for="method_upi"
                      style="font-size:12px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 16px;">
                 <i class="fas fa-mobile-alt me-1" style="color:#7c3aed;"></i>UPI
               </label>
-
               <input type="radio" class="btn-check" name="refund_payment_method"
                      id="method_card" value="card">
               <label class="btn btn-sm refund-method-label" for="method_card"
                      style="font-size:12px;border:1px solid #e2e8f0;border-radius:10px;padding:8px 16px;">
                 <i class="fas fa-credit-card me-1" style="color:#2563eb;"></i>Card
               </label>
-
               <input type="radio" class="btn-check" name="refund_payment_method"
                      id="method_bank" value="bank_transfer">
               <label class="btn btn-sm refund-method-label" for="method_bank"
@@ -1084,8 +1103,6 @@
               </label>
             </div>
           </div>
-
-          <!-- Note -->
           <div class="mb-0">
             <p class="mb-2 text-muted"
                style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:600;">
@@ -1095,7 +1112,6 @@
                       placeholder="Reason for refund..."
                       style="border-radius:8px;font-size:13px;resize:none;"></textarea>
           </div>
-
         </div>
         <div class="modal-footer border-0 pt-0"
              style="background:#fafafa;padding:12px 24px;">
@@ -1109,13 +1125,11 @@
           </button>
         </div>
       </form>
-
     </div>
   </div>
 </div>
 {% endif %}
 <!-- ════ END REFUND MODAL ════ -->
-
 
 <style>
   .btn-check:checked + .refund-method-label {

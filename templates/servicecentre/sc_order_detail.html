@@ -25,13 +25,21 @@
         </div>
 
         <div class="d-flex gap-2 flex-wrap">
-            <span class="badge p-2
-                {% if order.payment_status == 'Paid' %}bg-success
+            <!-- Payment status badge -->
+            {% comment %} <span class="badge p-2
+                {% if order.payment_status == 'Refunded' %}bg-danger
+                {% elif order.payment_status == 'Paid' %}bg-success
                 {% elif order.payment_status == 'Advance' %}bg-warning text-dark
                 {% elif order.payment_status == 'Failed' %}bg-danger
                 {% else %}bg-secondary{% endif %}">
-                <i class="fa fa-credit-card me-1"></i>{{ order.payment_status }}
-            </span>
+                {% if order.payment_status == 'Refunded' %}
+                    <i class="fa fa-rotate-left me-1"></i>
+                {% else %}
+                    <i class="fa fa-credit-card me-1"></i>
+                {% endif %}
+                {{ order.payment_status }}
+            </span> {% endcomment %}
+            <!-- Order status badge -->
             <span class="badge p-2
                 {% if order.order_status == 'Delivered' %}bg-success
                 {% elif order.order_status == 'Processing' %}bg-warning text-dark
@@ -40,7 +48,8 @@
                 {% else %}bg-secondary{% endif %}">
                 <i class="fa fa-box me-1"></i>{{ order.order_status }}
             </span>
-            {% if latest_sc_status %}
+            <!-- Latest SC status badge — hidden when cancelled -->
+            {% if latest_sc_status and order.order_status != 'Cancelled' %}
             <span class="badge p-2 bg-dark">
                 <i class="fa fa-circle-check me-1"></i>{{ latest_sc_status.display_label }}
             </span>
@@ -74,6 +83,49 @@
                     </span>
                 </div>
                 <div class="card-body">
+
+                    {% if order.order_status == 'Cancelled' %}
+                    <!-- Blocked — order cancelled -->
+                    <div class="d-flex align-items-start gap-3 p-3 rounded-3"
+                         style="background:#fef2f2; border:1.5px solid #fecaca;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:42px;height:42px;background:#fecaca;">
+                            <i class="fa fa-ban" style="color:#dc2626; font-size:17px;"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold mb-1" style="color:#dc2626; font-size:14px;">
+                                Order Cancelled
+                            </div>
+                            <div style="font-size:13px; color:#ef4444; line-height:1.5;">
+                                This order has been cancelled
+                                {% if order.payment_status == 'Refunded' %}
+                                    and a refund has been processed.
+                                {% else %}
+                                    . No further status updates are allowed.
+                                {% endif %}
+                            </div>
+                            <div class="mt-2 d-flex gap-2 flex-wrap">
+                                <span class="badge rounded-pill px-2 py-1"
+                                      style="font-size:10px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;">
+                                    <i class="fa fa-times me-1"></i>{{ order.order_status }}
+                                </span>
+                                <span class="badge rounded-pill px-2 py-1" style="font-size:10px;
+                                    {% if order.payment_status == 'Refunded' %}
+                                        background:#fef2f2;color:#dc2626;border:1px solid #fecaca;
+                                    {% elif order.payment_status == 'Paid' %}
+                                        background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;
+                                    {% else %}
+                                        background:#f8fafc;color:#94a3b8;border:1px solid #e2e8f0;
+                                    {% endif %}">
+                                    <i class="fa fa-credit-card me-1" style="font-size:8px;"></i>
+                                    {{ order.payment_status }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% else %}
+                    <!-- Normal update form -->
                     <form method="POST" id="scStatusForm">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="sc_status_update">
@@ -102,6 +154,8 @@
                             </div>
                         </div>
                     </form>
+                    {% endif %}
+
                 </div>
             </div>
 
@@ -129,7 +183,6 @@
                                 {% elif update.status == 'shoes_collected' %}<i class="fa fa-box"></i>
                                 {% elif update.status == 'inspection' %}<i class="fa fa-magnifying-glass"></i>
                                 {% elif update.status == 'work_in_progress' %}<i class="fa fa-broom"></i>
-                                
                                 {% elif update.status == 'finishing_polishing' %}<i class="fa fa-star"></i>
                                 {% elif update.status == 'quality_check' %}<i class="fa fa-clipboard-check"></i>
                                 {% elif update.status == 'ready_for_delivery' %}<i class="fa fa-truck-ramp-box"></i>
@@ -186,9 +239,9 @@
                                 <tr class="small text-uppercase text-muted">
                                     <th class="ps-4">Service</th>
                                     <th>Category</th>
-                                    <th>Unit Price</th>
+                                    {% comment %} <th>Unit Price</th> {% endcomment %}
                                     <th class="text-center">Qty</th>
-                                    <th class="text-end pe-4">Total</th>
+                                    {% comment %} <th class="text-end pe-4">Total</th> {% endcomment %}
                                 </tr>
                             </thead>
                             <tbody>
@@ -208,9 +261,9 @@
                                     <td class="text-muted small">
                                         {% if item.service and item.service.category %}{{ item.service.category.category_name }}{% else %}—{% endif %}
                                     </td>
-                                    <td>₹{{ item.price|floatformat:2 }}</td>
+                                    {% comment %} <td>₹{{ item.price|floatformat:2 }}</td> {% endcomment %}
                                     <td class="text-center">{{ item.quantity }}</td>
-                                    <td class="text-end pe-4 fw-bold">₹{{ item.total_price|floatformat:2 }}</td>
+                                    {% comment %} <td class="text-end pe-4 fw-bold">₹{{ item.total_price|floatformat:2 }}</td> {% endcomment %}
                                 </tr>
                                 {% empty %}
                                 <tr><td colspan="5" class="text-center text-muted py-4">No items found</td></tr>
@@ -219,7 +272,7 @@
                         </table>
                     </div>
                 </div>
-                <div class="card-footer bg-white border-top py-3">
+                {% comment %} <div class="card-footer bg-white border-top py-3">
                     <div class="col-md-5 ms-auto">
                         <div class="d-flex justify-content-between mb-2 text-muted">
                             <span>Subtotal</span><span>₹{{ subtotal|floatformat:2 }}</span>
@@ -249,6 +302,13 @@
                             <span>₹{{ amount_paid|floatformat:2 }}</span>
                         </div>
                         {% endif %}
+                        {% if order.payment_status == 'Refunded' %}
+                        <div class="d-flex justify-content-between mb-2"
+                             style="color:#dc2626;">
+                            <span><i class="fa fa-rotate-left me-1"></i>Refunded</span>
+                            <span class="fw-bold">₹{{ total_paid_txn|floatformat:2 }}</span>
+                        </div>
+                        {% endif %}
                         <div class="d-flex justify-content-between fw-bold">
                             <span>Balance Due</span>
                             <span class="{% if balance_due == 0 %}text-success{% else %}text-danger{% endif %}">
@@ -257,7 +317,7 @@
                             </span>
                         </div>
                     </div>
-                </div>
+                </div> {% endcomment %}
             </div>
 
             <!-- PRODUCT DETAILS -->
@@ -349,7 +409,7 @@
             {% endwith %}
 
             <!-- ADMIN STATUS HISTORY (read-only) -->
-            <div class="card shadow-sm border-0 mb-4">
+            {% comment %} <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-clock-rotate-left text-muted"></i>
                     <h6 class="mb-0 fw-bold">Admin Order Status History</h6>
@@ -365,8 +425,8 @@
                                 <tr>
                                     <th class="ps-3">#</th>
                                     <th>Date &amp; Time</th>
-                                    <th>Payment</th>
-                                    <th>Order Status</th>
+                                    {% comment %} <th>Payment</th> {% endcomment %}
+                                    {% comment %} <th>Order Status</th>
                                     <th>Note</th>
                                     <th>By</th>
                                 </tr>
@@ -375,17 +435,21 @@
                                 {% for log in status_logs %}
                                 <tr>
                                     <td class="ps-3">{{ forloop.counter }}</td>
-                                    <td>{{ log.created_at|date:"d M Y H:i" }}</td>
-                                    <td>
+                                    <td>{{ log.created_at|date:"d M Y H:i" }}</td>  {% endcomment %}
+                                    {% comment %} <td>
                                         <span class="badge
-                                            {% if log.payment_status == 'Paid' %}bg-success
+                                            {% if log.payment_status == 'Refunded' %}bg-danger
+                                            {% elif log.payment_status == 'Paid' %}bg-success
                                             {% elif log.payment_status == 'Advance' %}bg-warning text-dark
                                             {% elif log.payment_status == 'Failed' %}bg-danger
                                             {% else %}bg-secondary{% endif %}">
+                                            {% if log.payment_status == 'Refunded' %}
+                                                <i class="fa fa-rotate-left me-1"></i>
+                                            {% endif %}
                                             {{ log.payment_status }}
                                         </span>
-                                    </td>
-                                    <td>
+                                    </td> {% endcomment %}
+                                    {% comment %} <td>
                                         <span class="badge
                                             {% if log.order_status == 'Delivered' %}bg-success
                                             {% elif log.order_status == 'Processing' %}bg-warning text-dark
@@ -399,13 +463,17 @@
                                     <td>{{ log.updated_by }}</td>
                                 </tr>
                                 {% empty %}
-                                <tr><td colspan="6" class="text-center text-muted py-3">No status updates yet</td></tr>
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted py-3">
+                                        No status updates yet
+                                    </td>
+                                </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
                 </div>
-            </div>
+            </div> {% endcomment %}
 
         </div><!-- /col-lg-8 -->
 
@@ -423,14 +491,17 @@
                     <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.store.owner_phone }}</p>
                     <p class="mb-1 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.store.location }}</p>
                     {% if order.store.pincode %}
-                    <p class="mb-0 small text-muted"><i class="fa fa-map-pin me-2"></i>Pincode: <strong class="text-dark">{{ order.store.pincode }}</strong></p>
+                    <p class="mb-0 small text-muted">
+                        <i class="fa fa-map-pin me-2"></i>Pincode:
+                        <strong class="text-dark">{{ order.store.pincode }}</strong>
+                    </p>
                     {% endif %}
                 </div>
             </div>
 
             <!-- COLLECTION POINT INFO -->
             {% if order.collection_point %}
-            <div class="card border-0 shadow-sm mb-4" style="border-left: 3px solid #6f42c1 !important;">
+            <div class="card border-0 shadow-sm mb-4" style="border-left:3px solid #6f42c1 !important;">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3 text-uppercase small" style="color:#6f42c1;">
                         <i class="fa fa-box-open me-1"></i>Collection Point
@@ -442,7 +513,10 @@
                     <p class="mb-1 small text-muted"><i class="fa fa-phone me-2"></i>{{ order.collection_point.operator_phone }}</p>
                     <p class="mb-1 small text-muted"><i class="fa fa-map-marker-alt me-2"></i>{{ order.collection_point.location }}</p>
                     {% if order.collection_point.pincode %}
-                    <p class="mb-1 small text-muted"><i class="fa fa-map-pin me-2"></i>Pincode: <strong class="text-dark">{{ order.collection_point.pincode }}</strong></p>
+                    <p class="mb-1 small text-muted">
+                        <i class="fa fa-map-pin me-2"></i>Pincode:
+                        <strong class="text-dark">{{ order.collection_point.pincode }}</strong>
+                    </p>
                     {% endif %}
                     {% if order.collection_point.address %}
                     <p class="mb-0 small text-muted"><i class="fa fa-location-dot me-2"></i>{{ order.collection_point.address }}</p>
@@ -452,7 +526,7 @@
             {% endif %}
 
             <!-- CUSTOMER INFO -->
-            <div class="card border-0 shadow-sm mb-4">
+            {% comment %} <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <h6 class="fw-bold mb-3 text-uppercase small text-muted">
                         <i class="fa fa-user me-1"></i>Customer
@@ -469,7 +543,8 @@
                     </div>
                     <p class="mb-1 small">
                         <i class="fa fa-phone me-2 text-muted"></i>
-                        <a href="tel:{{ order.customer.phone }}" class="text-dark text-decoration-none fw-semibold">
+                        <a href="tel:{{ order.customer.phone }}"
+                           class="text-dark text-decoration-none fw-semibold">
                             {{ order.customer.phone }}
                         </a>
                     </p>
@@ -477,7 +552,7 @@
                     <p class="mb-0 small text-muted ps-4">{{ order.customer.address }}</p>
                     {% endif %}
                 </div>
-            </div>
+            </div> {% endcomment %}
 
             <!-- DELIVERY INFO -->
             <div class="card border-0 shadow-sm mb-4">
@@ -493,25 +568,37 @@
                     <p class="mb-1 small"><i class="fa fa-map-marker-alt me-2 text-muted"></i>{{ order.delivery_city }}</p>
                     {% endif %}
                     {% if order.delivery_pincode %}
-                    <p class="mb-1 small"><i class="fa fa-map-pin me-2 text-muted"></i>Pincode: <strong class="text-dark">{{ order.delivery_pincode }}</strong></p>
+                    <p class="mb-1 small">
+                        <i class="fa fa-map-pin me-2 text-muted"></i>Pincode:
+                        <strong class="text-dark">{{ order.delivery_pincode }}</strong>
+                    </p>
                     {% endif %}
                     {% if order.delivery_address %}
                     <p class="mb-2 small text-muted ps-4">{{ order.delivery_address }}</p>
                     {% endif %}
                     {% if order.delivery_type == 'home' and order.delivery_charge > 0 %}
-                    <p class="mb-1 small"><i class="fa fa-indian-rupee-sign me-2 text-muted"></i>Delivery charge: <strong class="text-dark">₹{{ order.delivery_charge|floatformat:2 }}</strong></p>
+                    <p class="mb-1 small">
+                        <i class="fa fa-indian-rupee-sign me-2 text-muted"></i>
+                        Delivery charge: <strong class="text-dark">₹{{ order.delivery_charge|floatformat:2 }}</strong>
+                    </p>
                     {% endif %}
                     {% if order.pickup_date %}
-                    <p class="mb-1 small"><i class="fa fa-calendar me-2 text-muted"></i>Pickup: <strong>{{ order.pickup_date|date:"d M Y" }}</strong></p>
+                    <p class="mb-1 small">
+                        <i class="fa fa-calendar me-2 text-muted"></i>
+                        Pickup: <strong>{{ order.pickup_date|date:"d M Y" }}</strong>
+                    </p>
                     {% endif %}
                     {% if order.delivery_date %}
-                    <p class="mb-0 small"><i class="fa fa-calendar-check me-2 text-muted"></i>Est. Delivery: <strong>{{ order.delivery_date|date:"d M Y" }}</strong></p>
+                    <p class="mb-0 small">
+                        <i class="fa fa-calendar-check me-2 text-muted"></i>
+                        Est. Delivery: <strong>{{ order.delivery_date|date:"d M Y" }}</strong>
+                    </p>
                     {% endif %}
                 </div>
             </div>
 
             <!-- PAYMENT TRANSACTIONS -->
-            {% with txns=order.transactions.all %}
+            {% comment %} {% with txns=order.transactions.all %}
             <div class="card border-0 shadow-sm mb-4" style="overflow:hidden;">
                 <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
                     <i class="fa fa-credit-card text-muted"></i>
@@ -533,7 +620,11 @@
                                     <span class="badge-full">Full</span>
                                 {% endif %}
                                 <span class="badge-method">
-                                    {% if txn.payment_method == 'upi' %}<i class="fa fa-mobile-alt me-1"></i>{% else %}<i class="fa fa-money-bill me-1"></i>{% endif %}
+                                    {% if txn.payment_method == 'upi' %}
+                                        <i class="fa fa-mobile-alt me-1"></i>
+                                    {% else %}
+                                        <i class="fa fa-money-bill me-1"></i>
+                                    {% endif %}
                                     {{ txn.payment_method|capfirst }}
                                 </span>
                             </div>
@@ -544,24 +635,34 @@
                             <span>{{ txn.created_at|date:"d M Y, h:i A" }}</span>
                             <span class="txn-dot">·</span>
                             <span class="badge-paid-check"><i class="fa fa-check-circle"></i> Paid</span>
-                            {% if txn.paid_by %}<span class="txn-dot">·</span><span>{{ txn.paid_by }}</span>{% endif %}
+                            {% if txn.paid_by %}
+                                <span class="txn-dot">·</span>
+                                <span>{{ txn.paid_by }}</span>
+                            {% endif %}
                         </div>
                         {% if txn.razorpay_payment_id %}
                         <div class="rz-block">
-                            <div class="rz-label"><i class="fa fa-check-circle text-success"></i> Payment ID</div>
+                            <div class="rz-label">
+                                <i class="fa fa-check-circle text-success"></i> Payment ID
+                            </div>
                             <div class="rz-value rz-primary">{{ txn.razorpay_payment_id }}</div>
                             {% if txn.razorpay_order_id %}
-                            <div class="rz-label mt-1"><i class="fa fa-hashtag"></i> Razorpay Order ID</div>
+                            <div class="rz-label mt-1">
+                                <i class="fa fa-hashtag"></i> Razorpay Order ID
+                            </div>
                             <div class="rz-value rz-secondary">{{ txn.razorpay_order_id }}</div>
                             {% endif %}
                         </div>
                         {% endif %}
                     </div>
                     {% endfor %}
+
                     <div class="txn-footer">
                         <div class="txn-footer-item">
                             <span class="txn-footer-label">Total Paid</span>
-                            <span class="txn-footer-value text-success">₹{{ total_paid_txn|floatformat:2 }}</span>
+                            <span class="txn-footer-value text-success">
+                                ₹{{ total_paid_txn|floatformat:2 }}
+                            </span>
                         </div>
                         <div class="txn-footer-item text-end">
                             <span class="txn-footer-label">Method</span>
@@ -570,6 +671,25 @@
                             </span>
                         </div>
                     </div>
+
+                    <!-- Refund notice -->
+                    {% if order.payment_status == 'Refunded' %}
+                    <div style="padding:12px 18px; background:#fef2f2; border-top:1px solid #fecaca;">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa fa-rotate-left" style="color:#dc2626; font-size:13px;"></i>
+                            <div>
+                                <div style="font-size:12px; font-weight:700; color:#dc2626;">
+                                    Refund Processed
+                                </div>
+                                <div style="font-size:11px; color:#ef4444;">
+                                    ₹{{ total_paid_txn|floatformat:2 }} refunded to
+                                    {{ order.customer.customer_name }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
                 {% else %}
                     <div class="txn-empty">
                         <i class="fa fa-credit-card fa-2x mb-2 d-block opacity-25"></i>
@@ -577,7 +697,7 @@
                     </div>
                 {% endif %}
             </div>
-            {% endwith %}
+            {% endwith %} {% endcomment %}
 
             <!-- SCANNER / QR CODE -->
             {% if scanner %}
@@ -592,14 +712,19 @@
                             {% elif scanner.status == 'in_use' %}bg-warning text-dark
                             {% else %}bg-secondary{% endif %}"
                             style="font-size:10px; padding:4px 10px;">
-                            {% if scanner.status == 'available' %}<i class="fa fa-circle-check me-1"></i>Available
-                            {% elif scanner.status == 'in_use' %}<i class="fa fa-link me-1"></i>In Use
-                            {% else %}<i class="fa fa-check-double me-1"></i>Completed{% endif %}
+                            {% if scanner.status == 'available' %}
+                                <i class="fa fa-circle-check me-1"></i>Available
+                            {% elif scanner.status == 'in_use' %}
+                                <i class="fa fa-link me-1"></i>In Use
+                            {% else %}
+                                <i class="fa fa-check-double me-1"></i>Completed
+                            {% endif %}
                         </span>
                     </div>
                     {% if scanner.qr_code %}
                     <div class="qr-wrapper mx-auto mb-3">
-                        <img src="{{ scanner.qr_code.url }}" alt="QR Code for {{ scanner.scanner_label }}" class="qr-img">
+                        <img src="{{ scanner.qr_code.url }}"
+                             alt="QR Code for {{ scanner.scanner_label }}" class="qr-img">
                     </div>
                     {% else %}
                     <div class="qr-placeholder mx-auto mb-3">
@@ -610,7 +735,9 @@
                     <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill mb-3"
                          style="background:#f1f5f9; border:1.5px solid #e2e8f0;">
                         <i class="fa fa-tag text-muted" style="font-size:12px;"></i>
-                        <span class="fw-bold" style="font-size:14px; letter-spacing:1px;">{{ scanner.scanner_label }}</span>
+                        <span class="fw-bold" style="font-size:14px; letter-spacing:1px;">
+                            {{ scanner.scanner_label }}
+                        </span>
                     </div>
                     {% if scanner.current_order_id == order.pk %}
                     <div class="pt-2 border-top mt-3">
@@ -624,7 +751,8 @@
                             </button>
                         </form>
                         <p class="text-muted mt-2 mb-0" style="font-size:11px; line-height:1.5;">
-                            Releases this tag for reuse on a new order.<br>Order data is kept safely in the database.
+                            Releases this tag for reuse on a new order.<br>
+                            Order data is kept safely in the database.
                         </p>
                     </div>
                     {% else %}
@@ -632,7 +760,9 @@
                         <span class="badge bg-success rounded-pill px-3 py-2" style="font-size:11px;">
                             <i class="fa fa-circle-check me-1"></i>Tag Released — Available for Reuse
                         </span>
-                        <p class="text-muted mt-2 mb-0" style="font-size:11px;">This tag is free for the next order.</p>
+                        <p class="text-muted mt-2 mb-0" style="font-size:11px;">
+                            This tag is free for the next order.
+                        </p>
                     </div>
                     {% endif %}
                 </div>
@@ -646,13 +776,15 @@
                     <span class="badge bg-dark px-3 py-2" style="font-size:13px; letter-spacing:1px;">
                         <i class="fa fa-tag me-1"></i>{{ order.scanner_label_used }}
                     </span>
-                    <p class="text-muted mt-2 mb-0 small">Tag record removed, but this order's audit data is preserved.</p>
+                    <p class="text-muted mt-2 mb-0 small">
+                        Tag record removed, but this order's audit data is preserved.
+                    </p>
                 </div>
             </div>
             {% endif %}
 
             <!-- CALL CUSTOMER -->
-            <div class="card shadow-sm border-0 mb-4">
+            {% comment %} <div class="card shadow-sm border-0 mb-4">
                 <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="fa fa-phone text-muted"></i>
                     <h6 class="fw-bold mb-0">Call Customer</h6>
@@ -676,10 +808,10 @@
                         </button>
                     </form>
                 </div>
-            </div>
+            </div> {% endcomment %}
 
             <!-- CALL HISTORY -->
-            <div class="card shadow-sm border-0">
+            {% comment %} <div class="card shadow-sm border-0">
                 <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="fa fa-clock-rotate-left text-muted"></i>
                     <h6 class="fw-bold mb-0">Call History</h6>
@@ -699,17 +831,21 @@
                                     </span>
                                 </td>
                                 <td class="text-muted small">{{ log.called_by }}</td>
-                                <td class="text-end pe-3 text-muted small">{{ log.called_at|date:"d M, H:i" }}</td>
+                                <td class="text-end pe-3 text-muted small">
+                                    {{ log.called_at|date:"d M, H:i" }}
+                                </td>
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="3" class="text-center text-muted py-3 small">No calls logged yet</td>
+                                <td colspan="3" class="text-center text-muted py-3 small">
+                                    No calls logged yet
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </div> {% endcomment %}
 
         </div><!-- /col-lg-4 -->
     </div><!-- /row -->
@@ -718,8 +854,12 @@
 <!-- LIGHTBOX -->
 <div id="scLightbox" onclick="scCloseLightboxBackdrop(event)">
     <button class="sc-lb-close" onclick="scCloseLightbox()">&times;</button>
-    <button class="sc-lb-nav prev" onclick="scShiftLightbox(-1)"><i class="fa fa-chevron-left"></i></button>
-    <button class="sc-lb-nav next" onclick="scShiftLightbox(1)"><i class="fa fa-chevron-right"></i></button>
+    <button class="sc-lb-nav prev" onclick="scShiftLightbox(-1)">
+        <i class="fa fa-chevron-left"></i>
+    </button>
+    <button class="sc-lb-nav next" onclick="scShiftLightbox(1)">
+        <i class="fa fa-chevron-right"></i>
+    </button>
     <div id="scLbMedia"></div>
     <div class="sc-lb-counter" id="scLbCounter"></div>
 </div>
@@ -749,52 +889,127 @@
     .sc-timeline-content { flex: 1; padding-top: 6px; }
 
     /* QR */
-    .qr-wrapper { width:160px; height:160px; padding:10px; background:white; border:2px solid #e2e8f0; border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+    .qr-wrapper {
+        width:160px; height:160px; padding:10px; background:white;
+        border:2px solid #e2e8f0; border-radius:12px;
+        display:flex; align-items:center; justify-content:center;
+        box-shadow:0 2px 8px rgba(0,0,0,0.06);
+    }
     .qr-img { width:100%; height:100%; object-fit:contain; image-rendering:pixelated; }
-    .qr-placeholder { width:160px; height:160px; background:#f8fafc; border:2px dashed #e2e8f0; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .qr-placeholder {
+        width:160px; height:160px; background:#f8fafc;
+        border:2px dashed #e2e8f0; border-radius:12px;
+        display:flex; flex-direction:column; align-items:center; justify-content:center;
+    }
 
     /* Media */
-    .sc-media-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; }
-    .sc-media-thumb { position:relative; border-radius:10px; overflow:hidden; aspect-ratio:1; background:#f1f5f9; border:1.5px solid #e2e8f0; cursor:pointer; transition:transform 0.15s, box-shadow 0.15s; }
+    .sc-media-grid {
+        display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px;
+    }
+    .sc-media-thumb {
+        position:relative; border-radius:10px; overflow:hidden;
+        aspect-ratio:1; background:#f1f5f9; border:1.5px solid #e2e8f0;
+        cursor:pointer; transition:transform 0.15s, box-shadow 0.15s;
+    }
     .sc-media-thumb:hover { transform:scale(1.04); box-shadow:0 4px 16px rgba(0,0,0,0.13); }
-    .sc-media-thumb img, .sc-media-thumb video { width:100%; height:100%; object-fit:cover; display:block; }
-    .sc-media-badge { position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.55); color:white; font-size:10px; padding:2px 7px; border-radius:4px; font-weight:600; pointer-events:none; }
-    .sc-video-play { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; color:rgba(255,255,255,0.9); pointer-events:none; }
+    .sc-media-thumb img, .sc-media-thumb video {
+        width:100%; height:100%; object-fit:cover; display:block;
+    }
+    .sc-media-badge {
+        position:absolute; bottom:5px; left:5px; background:rgba(0,0,0,0.55);
+        color:white; font-size:10px; padding:2px 7px; border-radius:4px;
+        font-weight:600; pointer-events:none;
+    }
+    .sc-video-play {
+        position:absolute; inset:0; display:flex; align-items:center;
+        justify-content:center; font-size:30px; color:rgba(255,255,255,0.9); pointer-events:none;
+    }
 
     /* Lightbox */
-    #scLightbox { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.93); align-items:center; justify-content:center; flex-direction:column; }
+    #scLightbox {
+        display:none; position:fixed; inset:0; z-index:9999;
+        background:rgba(0,0,0,0.93); align-items:center;
+        justify-content:center; flex-direction:column;
+    }
     #scLightbox.open { display:flex; }
-    #scLightbox img, #scLightbox video { max-width:92vw; max-height:82vh; border-radius:10px; object-fit:contain; box-shadow:0 8px 40px rgba(0,0,0,0.5); }
-    .sc-lb-close { position:absolute; top:18px; right:22px; color:white; font-size:30px; cursor:pointer; background:none; border:none; opacity:0.8; line-height:1; z-index:1; }
+    #scLightbox img, #scLightbox video {
+        max-width:92vw; max-height:82vh; border-radius:10px;
+        object-fit:contain; box-shadow:0 8px 40px rgba(0,0,0,0.5);
+    }
+    .sc-lb-close {
+        position:absolute; top:18px; right:22px; color:white;
+        font-size:30px; cursor:pointer; background:none; border:none;
+        opacity:0.8; line-height:1; z-index:1;
+    }
     .sc-lb-close:hover { opacity:1; }
-    .sc-lb-nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.15); border:none; color:white; font-size:22px; padding:12px 16px; border-radius:8px; cursor:pointer; z-index:1; }
+    .sc-lb-nav {
+        position:absolute; top:50%; transform:translateY(-50%);
+        background:rgba(255,255,255,0.15); border:none; color:white;
+        font-size:22px; padding:12px 16px; border-radius:8px; cursor:pointer; z-index:1;
+    }
     .sc-lb-nav:hover { background:rgba(255,255,255,0.28); }
-    .sc-lb-nav.prev { left:16px; } .sc-lb-nav.next { right:16px; }
+    .sc-lb-nav.prev { left:16px; }
+    .sc-lb-nav.next { right:16px; }
     .sc-lb-counter { color:rgba(255,255,255,0.6); font-size:13px; margin-top:14px; }
 
     /* Transactions */
-    .txn-item { padding:14px 18px; border-bottom:1px solid #f1f5f9; transition:background 0.15s; }
+    .txn-item {
+        padding:14px 18px; border-bottom:1px solid #f1f5f9; transition:background 0.15s;
+    }
     .txn-item:last-of-type { border-bottom:none; }
     .txn-item:hover { background:#fafcff; }
-    .txn-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:7px; flex-wrap:wrap; gap:5px; }
+    .txn-header {
+        display:flex; align-items:center; justify-content:space-between;
+        margin-bottom:7px; flex-wrap:wrap; gap:5px;
+    }
     .txn-badges { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
     .txn-label { font-size:13px; font-weight:700; color:#1e293b; }
     .txn-amount { font-size:15px; font-weight:800; color:#1e293b; white-space:nowrap; }
-    .txn-meta { display:flex; align-items:center; gap:6px; font-size:12px; color:#64748b; flex-wrap:wrap; margin-bottom:8px; }
+    .txn-meta {
+        display:flex; align-items:center; gap:6px; font-size:12px;
+        color:#64748b; flex-wrap:wrap; margin-bottom:8px;
+    }
     .txn-dot { color:#cbd5e1; }
-    .badge-advance { background:#ff6b35; color:white; font-size:10px; font-weight:700; border-radius:5px; padding:2px 8px; }
-    .badge-full { background:#16a34a; color:white; font-size:10px; font-weight:700; border-radius:5px; padding:2px 8px; }
-    .badge-method { background:#f1f5f9; color:#475569; font-size:10px; font-weight:600; border-radius:5px; padding:2px 8px; text-transform:capitalize; }
-    .badge-paid-check { display:inline-flex; align-items:center; gap:3px; background:#dcfce7; color:#16a34a; font-size:10px; font-weight:600; border-radius:20px; padding:2px 8px; }
-    .rz-block { background:#f0f7ff; border-left:3px solid #3b82f6; border-radius:6px; padding:9px 12px; font-size:12px; }
-    .rz-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#94a3b8; display:flex; align-items:center; gap:4px; margin-bottom:2px; }
+    .badge-advance {
+        background:#ff6b35; color:white; font-size:10px; font-weight:700;
+        border-radius:5px; padding:2px 8px;
+    }
+    .badge-full {
+        background:#16a34a; color:white; font-size:10px; font-weight:700;
+        border-radius:5px; padding:2px 8px;
+    }
+    .badge-method {
+        background:#f1f5f9; color:#475569; font-size:10px; font-weight:600;
+        border-radius:5px; padding:2px 8px; text-transform:capitalize;
+    }
+    .badge-paid-check {
+        display:inline-flex; align-items:center; gap:3px; background:#dcfce7;
+        color:#16a34a; font-size:10px; font-weight:600; border-radius:20px; padding:2px 8px;
+    }
+    .rz-block {
+        background:#f0f7ff; border-left:3px solid #3b82f6;
+        border-radius:6px; padding:9px 12px; font-size:12px;
+    }
+    .rz-label {
+        font-size:10px; font-weight:700; text-transform:uppercase;
+        letter-spacing:0.5px; color:#94a3b8; display:flex;
+        align-items:center; gap:4px; margin-bottom:2px;
+    }
     .rz-value { font-weight:600; word-break:break-all; margin-bottom:6px; }
     .rz-value:last-child { margin-bottom:0; }
     .rz-primary { color:#2563eb; font-size:12px; }
     .rz-secondary { color:#64748b; font-size:11px; }
-    .txn-footer { padding:12px 18px; background:#f8fafc; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid #f1f5f9; }
+    .txn-footer {
+        padding:12px 18px; background:#f8fafc;
+        display:flex; justify-content:space-between;
+        align-items:center; flex-wrap:wrap; gap:8px;
+        border-top:1px solid #f1f5f9;
+    }
     .txn-footer-item { display:flex; flex-direction:column; gap:1px; }
-    .txn-footer-label { font-size:10px; color:#94a3b8; font-weight:600; text-transform:uppercase; letter-spacing:0.4px; }
+    .txn-footer-label {
+        font-size:10px; color:#94a3b8; font-weight:600;
+        text-transform:uppercase; letter-spacing:0.4px;
+    }
     .txn-footer-value { font-size:15px; font-weight:800; }
     .txn-empty { text-align:center; padding:28px 20px; color:#94a3b8; font-size:13px; }
 </style>
@@ -804,6 +1019,7 @@
 function toggleNoteField(val) {
     const wrap  = document.getElementById('scNoteWrap');
     const input = document.getElementById('scNoteInput');
+    if (!wrap) return;
     const show  = val === 'other';
     wrap.style.display = show ? 'block' : 'none';
     input.required     = show;
@@ -811,27 +1027,30 @@ function toggleNoteField(val) {
 }
 
 /* ── Validate before submit ── */
-document.getElementById('scStatusForm').addEventListener('submit', function (e) {
-    const select = document.getElementById('scStatusSelect');
-    if (!select.value) {
-        e.preventDefault();
-        alert('Please select a service stage first.');
-        return;
-    }
-    if (select.value === 'other') {
-        const note = document.getElementById('scNoteInput').value.trim();
-        if (!note) {
+const scForm = document.getElementById('scStatusForm');
+if (scForm) {
+    scForm.addEventListener('submit', function (e) {
+        const select = document.getElementById('scStatusSelect');
+        if (!select.value) {
             e.preventDefault();
-            alert('Please add a note when selecting "Other".');
-            document.getElementById('scNoteInput').focus();
+            alert('Please select a service stage first.');
+            return;
         }
-    }
-});
+        if (select.value === 'other') {
+            const note = document.getElementById('scNoteInput').value.trim();
+            if (!note) {
+                e.preventDefault();
+                alert('Please add a note when selecting "Other".');
+                document.getElementById('scNoteInput').focus();
+            }
+        }
+    });
+}
 
 /* ── Media lightbox ── */
-const scMediaItems = Array.from(document.querySelectorAll('.sc-media-thumb')).map(el => ({
-    src: el.dataset.src, type: el.dataset.type
-}));
+const scMediaItems = Array.from(
+    document.querySelectorAll('.sc-media-thumb')
+).map(el => ({ src: el.dataset.src, type: el.dataset.type }));
 let scCurrentIndex = 0;
 
 function scOpenLightbox(index) {
@@ -858,7 +1077,8 @@ function scRenderLightbox() {
     const oldVid  = wrapper.querySelector('video'); if (oldVid) oldVid.pause();
     wrapper.innerHTML = item.type === 'photo'
         ? `<img src="${item.src}" alt="media ${scCurrentIndex + 1}">`
-        : `<video src="${item.src}" controls autoplay style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
+        : `<video src="${item.src}" controls autoplay
+               style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
     counter.textContent = `${scCurrentIndex + 1} / ${scMediaItems.length}`;
     const showNav = scMediaItems.length > 1;
     document.querySelector('.sc-lb-nav.prev').style.display = showNav ? '' : 'none';

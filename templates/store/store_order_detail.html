@@ -43,7 +43,7 @@
 
     .delivery-type-badge {
         display: inline-flex; align-items: center; gap: 6px;
-        padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+        padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
     }
     .delivery-type-badge.store { background: #eff6ff; color: #2563eb; }
     .delivery-type-badge.home  { background: #f0fdf4; color: #16a34a; }
@@ -58,7 +58,7 @@
         font-size: 18px; font-weight: 700; color: white;
         flex-shrink: 0;
     }
-    .customer-name { font-size: 15px; font-weight: 700; color: #1e293b; }
+    .customer-name  { font-size: 15px; font-weight: 700; color: #1e293b; }
     .customer-phone { font-size: 13px; color: #64748b; margin-top: 2px; }
 
     /* Media Gallery */
@@ -191,14 +191,16 @@
         display: flex; align-items: center; justify-content: center;
         flex-shrink: 0; font-size: 13px; z-index: 1; position: relative;
     }
-    .tl-dot.admin  { background: #dbeafe; color: #2563eb; border: 2px solid #bfdbfe; }
-    .tl-dot.sc     { background: #ccfbf1; color: #0d9488; border: 2px solid #99f6e4; }
-    .tl-dot.store  { background: #fef3c7; color: #d97706; border: 2px solid #fde68a; }
-    .tl-dot.done   { background: #dcfce7; color: #16a34a; border: 2px solid #86efac; }
-    .tl-dot.cancel { background: #fee2e2; color: #dc2626; border: 2px solid #fca5a5; }
-    .tl-dot.other  { background: #f1f5f9; color: #64748b; border: 2px solid #e2e8f0; }
-    .tl-dot.placed { background: #ede9fe; color: #7c3aed; border: 2px solid #ddd6fe; }
-    .tl-dot.edit   { background: #fff7ed; color: #ea580c; border: 2px solid #fed7aa; }
+    .tl-dot.admin   { background: #dbeafe; color: #2563eb; border: 2px solid #bfdbfe; }
+    .tl-dot.sc      { background: #ccfbf1; color: #0d9488; border: 2px solid #99f6e4; }
+    .tl-dot.store   { background: #fef3c7; color: #d97706; border: 2px solid #fde68a; }
+    .tl-dot.done    { background: #dcfce7; color: #16a34a; border: 2px solid #86efac; }
+    .tl-dot.cancel  { background: #fee2e2; color: #dc2626; border: 2px solid #fca5a5; }
+    .tl-dot.refund  { background: #fef2f2; color: #dc2626; border: 2px solid #fca5a5; }
+    .tl-dot.other   { background: #f1f5f9; color: #64748b; border: 2px solid #e2e8f0; }
+    .tl-dot.placed    { background: #ede9fe; color: #7c3aed; border: 2px solid #ddd6fe; }
+    .tl-dot.verified  { background: #ecfdf5; color: #059669; border: 2px solid #6ee7b7; }
+    .tl-dot.edit    { background: #fff7ed; color: #ea580c; border: 2px solid #fed7aa; }
 
     .tl-content { flex: 1; padding-top: 6px; }
     .tl-title { font-weight: 600; font-size: 13.5px; color: #1e293b; }
@@ -207,9 +209,15 @@
         font-size: 10px; font-weight: 600; border-radius: 4px;
         padding: 2px 7px; margin-left: 6px; vertical-align: middle;
     }
-    .tl-source-badge.admin { background: #dbeafe; color: #2563eb; }
-    .tl-source-badge.sc    { background: #ccfbf1; color: #0d9488; }
-    .tl-source-badge.store { background: #fef3c7; color: #d97706; }
+    .tl-source-badge.admin  { background: #dbeafe; color: #2563eb; }
+    .tl-source-badge.sc     { background: #ccfbf1; color: #0d9488; }
+    .tl-source-badge.store  { background: #fef3c7; color: #d97706; }
+    .tl-payment-badge {
+        display: inline-flex; align-items: center; gap: 4px;
+        font-size: 10px; font-weight: 600; border-radius: 4px;
+        padding: 2px 7px; margin-left: 4px; vertical-align: middle;
+        background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;
+    }
     .tl-note { font-size: 12px; color: #64748b; margin-top: 3px; border-left: 2px solid #e2e8f0; padding-left: 8px; }
     .tl-time { font-size: 11.5px; color: #94a3b8; margin-top: 3px; }
     .tl-empty { text-align: center; padding: 30px 20px; color: #94a3b8; font-size: 13px; border: 2px dashed #e2e8f0; border-radius: 10px; }
@@ -231,10 +239,19 @@
                 <span class="badge-status bg-warning bg-opacity-10 text-warning">Processing</span>
             {% elif order.order_status == 'Pending' %}
                 <span class="badge-status bg-secondary bg-opacity-10 text-secondary">Pending</span>
+            {% elif order.order_status == 'verified' %}
+                <span class="badge-status bg-success bg-opacity-10 text-success">Verified</span>
             {% elif order.order_status == 'Shipped' %}
                 <span class="badge-status bg-info bg-opacity-10 text-info">Shipped</span>
             {% elif order.order_status == 'Cancelled' %}
-                <span class="badge-status bg-danger bg-opacity-10 text-danger">Cancelled</span>
+                {% if order.payment_status == 'Refunded' %}
+                    <span class="badge-status bg-danger bg-opacity-10 text-danger">Cancelled</span>
+                    <span class="badge-status bg-danger bg-opacity-10 text-danger" style="font-size:11px;">
+                        <i class="fa fa-rotate-left me-1"></i>Refunded
+                    </span>
+                {% else %}
+                    <span class="badge-status bg-danger bg-opacity-10 text-danger">Cancelled</span>
+                {% endif %}
             {% endif %}
         </h1>
         <div class="text-muted fs-13px mt-1">Placed on {{ order.created_at|date:"d M Y, h:i A" }}</div>
@@ -276,12 +293,6 @@
         <div class="detail-card">
             <div class="detail-card-header">
                 <i class="fa fa-timeline"></i> Order Timeline
-                <span class="ms-auto d-flex gap-2">
-                    <span style="font-size:10px; background:#ede9fe; color:#7c3aed; border-radius:4px; padding:2px 7px; font-weight:600;">Order</span>
-                    <span style="font-size:10px; background:#dbeafe; color:#2563eb; border-radius:4px; padding:2px 7px; font-weight:600;">Admin</span>
-                    <span style="font-size:10px; background:#ccfbf1; color:#0d9488; border-radius:4px; padding:2px 7px; font-weight:600;">Service Centre</span>
-                    <span style="font-size:10px; background:#fef3c7; color:#d97706; border-radius:4px; padding:2px 7px; font-weight:600;">Store</span>
-                </span>
             </div>
             <div class="detail-card-body">
                 {% if timeline_events %}
@@ -292,35 +303,109 @@
                         {% if event.type == 'log' %}
                         {% with log=event.obj %}
                         <div class="tl-item">
+
+                            <!-- Dot -->
                             <div class="tl-dot
-                                {% if log.order_status == 'Delivered' %}done
+                                {% if log.order_status == 'Order Placed' %}placed
+                                {% elif log.order_status == 'Order Edited' %}edit
+                                {% elif log.order_status == 'verified' %}verified
+                                {% elif log.payment_status == 'Refunded' %}refund
+                                {% elif log.order_status == 'Delivered' %}done
                                 {% elif log.order_status == 'Cancelled' %}cancel
                                 {% elif log.updated_by == request.session.store_name %}store
                                 {% else %}admin{% endif %}">
-                                {% if log.order_status == 'Delivered' %}<i class="fa fa-check-double"></i>
-                                {% elif log.order_status == 'Cancelled' %}<i class="fa fa-times"></i>
-                                {% elif log.order_status == 'Shipped' %}<i class="fa fa-truck"></i>
-                                {% elif log.order_status == 'Processing' %}<i class="fa fa-gear"></i>
-                                {% elif log.note and 'updated' in log.note|lower %}<i class="fa fa-pen"></i>
-                                {% else %}<i class="fa fa-circle-info"></i>
+
+                                {% if log.order_status == 'Order Placed' %}
+                                    <i class="fa fa-file-circle-plus"></i>
+                                {% elif log.order_status == 'Order Edited' %}
+                                    <i class="fa fa-pen"></i>
+                                {% elif log.order_status == 'verified' %}
+                                    <i class="fa fa-circle-check"></i>
+                                {% elif log.payment_status == 'Refunded' %}
+                                    <i class="fa fa-rotate-left"></i>
+                                {% elif log.order_status == 'Delivered' %}
+                                    <i class="fa fa-check-double"></i>
+                                {% elif log.order_status == 'Cancelled' %}
+                                    <i class="fa fa-times"></i>
+                                {% elif log.order_status == 'Shipped' %}
+                                    <i class="fa fa-truck"></i>
+                                {% elif log.order_status == 'Processing' %}
+                                    <i class="fa fa-gear"></i>
+                                {% else %}
+                                    <i class="fa fa-circle-info"></i>
                                 {% endif %}
                             </div>
+
                             <div class="tl-content">
                                 <div class="tl-title">
-                                    {% if log.note and 'updated' in log.note|lower %}
-                                        Order Updated
+                                    {% if log.order_status == 'Order Placed' %}
+                                        Order Placed Successfully 
+                                    {% elif log.order_status == 'Order Edited' %}
+                                        Order Edited by {{ log.updated_by }}
+                                    {% elif log.order_status == 'verified' %}
+                                        Order Verified 
+                                    {% elif log.payment_status == 'Refunded' %}
+                                        Payment Refunded
+                                    {% elif log.order_status == 'Pending' %}
+                                        Order is Pending
+                                    {% elif log.order_status == 'Processing' %}
+                                        Order is being Processed
+                                    {% elif log.order_status == 'Shipped' %}
+                                        Order has been Shipped
+                                    {% elif log.order_status == 'Delivered' %}
+                                        Order Delivered Successfully 
+                                    {% elif log.order_status == 'Cancelled' %}
+                                        Order Cancelled
                                     {% else %}
                                         {{ log.order_status }}
                                     {% endif %}
-                                    {% if log.updated_by == request.session.store_name %}
+
+                                    <!-- Source badge -->
+                                    {% if order.collection_point and log.updated_by == order.collection_point.collection_point_name %}
+                                        <span class="tl-source-badge sc">Collection Point</span>
+                                    {% elif log.updated_by == request.session.store_name %}
                                         <span class="tl-source-badge store">Store</span>
                                     {% else %}
                                         <span class="tl-source-badge admin">Admin</span>
                                     {% endif %}
+
+                                    <!-- Refund payment badge -->
+                                    {% if log.payment_status == 'Refunded' %}
+                                        <span class="tl-payment-badge">
+                                            <i class="fa fa-credit-card" style="font-size:8px;"></i> Payment
+                                        </span>
+                                    {% endif %}
                                 </div>
+
+                                <!-- Status subtitle -->
+                                <div class="tl-subtitle" style="font-size:11px;color:#94a3b8;margin-top:3px;">
+                                    {% if log.order_status == 'Order Placed' %}
+                                         order has been received and is awaiting verification.
+                                    {% elif log.order_status == 'Order Edited' %}
+                                        Order details were updated by {{ log.updated_by }}.
+                                    {% elif log.order_status == 'verified' %}
+                                        Order has been verified by admin and is ready to process.
+                                    {% elif log.payment_status == 'Refunded' %}
+                                        Payment has been refunded to the customer.
+                                    {% elif log.order_status == 'Pending' %}
+                                        Order is waiting to be processed.
+                                    {% elif log.order_status == 'Processing' %}
+                                        Order is currently being worked on at the service centre.
+                                    {% elif log.order_status == 'Shipped' %}
+                                        Order has been dispatched and is on its way.
+                                    {% elif log.order_status == 'Delivered' %}
+                                        Order has been successfully delivered to the customer.
+                                    {% elif log.order_status == 'Cancelled' %}
+                                        This order has been cancelled.
+                                    {% else %}
+                                        Order status updated.
+                                    {% endif %}
+                                </div>
+
                                 {% if log.note %}
                                 <div class="tl-note">{{ log.note }}</div>
                                 {% endif %}
+
                                 <div class="tl-time">
                                     <i class="fa fa-clock me-1 opacity-50"></i>
                                     {{ log.created_at|date:"d M Y, h:i A" }}
@@ -369,21 +454,6 @@
                         {% endif %}
 
                     {% endfor %}
-
-                    <!-- Order Placed — always at the bottom -->
-                    <div class="tl-item">
-                        <div class="tl-dot placed"><i class="fa fa-file-circle-plus"></i></div>
-                        <div class="tl-content">
-                            <div class="tl-title">
-                                Order Placed
-                                <span class="tl-source-badge store">Store</span>
-                            </div>
-                            <div class="tl-time">
-                                <i class="fa fa-clock me-1 opacity-50"></i>
-                                {{ order.created_at|date:"d M Y, h:i A" }}
-                            </div>
-                        </div>
-                    </div>
 
                 </div>
                 {% else %}
@@ -502,37 +572,6 @@
             </div>
         </div>
 
-        <!-- Delivery Info -->
-        {% comment %} <div class="detail-card">
-            <div class="detail-card-header"><i class="fa fa-truck"></i> Delivery Information</div>
-            <div class="detail-card-body">
-                <div class="info-row">
-                    <span class="info-label">Delivery Type</span>
-                    <span class="info-value">
-                        {% if order.delivery_type == 'home' %}
-                            <span class="delivery-type-badge home"><i class="fa fa-home"></i> Home Delivery</span>
-                        {% else %}
-                            <span class="delivery-type-badge store"><i class="fa fa-store"></i> Store Pickup</span>
-                        {% endif %}
-                    </span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">City</span>
-                    <span class="info-value">{{ order.delivery_city|default:"—" }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Pincode</span>
-                    <span class="info-value">{{ order.delivery_pincode|default:"—" }}</span>
-                </div>
-                {% if order.delivery_type == 'home' %}
-                <div class="info-row">
-                    <span class="info-label">Delivery Address</span>
-                    <span class="info-value" style="max-width:260px;">{{ order.delivery_address|default:"—" }}</span>
-                </div>
-                {% endif %}
-            </div>
-        </div> {% endcomment %}
-
         <!-- Billing Summary -->
         <div class="detail-card">
             <div class="detail-card-header"><i class="fa fa-receipt"></i> Billing Summary</div>
@@ -615,6 +654,10 @@
                                 <span class="badge bg-success bg-opacity-10 text-success px-2 py-1">Paid</span>
                             {% elif order.payment_status == 'Advance' %}
                                 <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">Advance</span>
+                            {% elif order.payment_status == 'Refunded' %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1">
+                                    <i class="fa fa-rotate-left me-1"></i>Refunded
+                                </span>
                             {% elif order.payment_status == 'Failed' %}
                                 <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1">Failed</span>
                             {% else %}
@@ -632,6 +675,12 @@
                         <span class="info-value text-danger">&#8377;{{ order.balance_due|floatformat:2 }}</span>
                     </div>
                     {% endif %}
+                    {% if order.payment_status == 'Refunded' %}
+                    <div class="info-row">
+                        <span class="info-label">Refunded Amount</span>
+                        <span class="info-value text-danger">&#8377;{{ total_paid_txn|floatformat:2 }}</span>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -645,8 +694,8 @@
         <div class="detail-card">
             <div class="detail-card-header"><i class="fa fa-user"></i> Customer</div>
             <div class="detail-card-body">
-                <!-- Avatar + name row -->
-                <div class="d-flex align-items-center gap-3 mb-3 pb-3" style="border-bottom:1px solid #f1f5f9;">
+                <div class="d-flex align-items-center gap-3 mb-3 pb-3"
+                     style="border-bottom:1px solid #f1f5f9;">
                     <div class="customer-avatar">
                         {{ order.customer.customer_name|first|upper }}
                     </div>
@@ -659,14 +708,20 @@
                 </div>
                 {% if order.customer.email %}
                 <div class="info-row">
-                    <span class="info-label"><i class="fa fa-envelope me-1 opacity-40"></i> Email</span>
+                    <span class="info-label">
+                        <i class="fa fa-envelope me-1 opacity-40"></i> Email
+                    </span>
                     <span class="info-value" style="font-size:13px;">{{ order.customer.email }}</span>
                 </div>
                 {% endif %}
                 {% if order.customer.address %}
                 <div class="info-row">
-                    <span class="info-label"><i class="fa fa-map-marker-alt me-1 opacity-40"></i> Address</span>
-                    <span class="info-value" style="font-size:13px; max-width:180px;">{{ order.customer.address }}</span>
+                    <span class="info-label">
+                        <i class="fa fa-map-marker-alt me-1 opacity-40"></i> Address
+                    </span>
+                    <span class="info-value" style="font-size:13px; max-width:180px;">
+                        {{ order.customer.address }}
+                    </span>
                 </div>
                 {% endif %}
                 {% if not order.customer.email and not order.customer.address %}
@@ -677,19 +732,23 @@
             </div>
         </div>
 
-
-
-
+        <!-- ── DELIVERY INFORMATION ── -->
         <div class="detail-card">
-            <div class="detail-card-header"><i class="fa fa-truck"></i> Delivery Information</div>
+            <div class="detail-card-header">
+                <i class="fa fa-truck"></i> Delivery Information
+            </div>
             <div class="detail-card-body">
                 <div class="info-row">
                     <span class="info-label">Delivery Type</span>
                     <span class="info-value">
                         {% if order.delivery_type == 'home' %}
-                            <span class="delivery-type-badge home"><i class="fa fa-home"></i> Home Delivery</span>
+                            <span class="delivery-type-badge home">
+                                <i class="fa fa-home"></i> Home Delivery
+                            </span>
                         {% else %}
-                            <span class="delivery-type-badge store"><i class="fa fa-store"></i> Store Pickup</span>
+                            <span class="delivery-type-badge store">
+                                <i class="fa fa-store"></i> Store Pickup
+                            </span>
                         {% endif %}
                     </span>
                 </div>
@@ -703,15 +762,14 @@
                 </div>
                 {% if order.delivery_type == 'home' %}
                 <div class="info-row">
-                    <span class="info-label">Delivery Address</span>
-                    <span class="info-value" style="max-width:260px;">{{ order.delivery_address|default:"—" }}</span>
+                    <span class="info-label">Address</span>
+                    <span class="info-value" style="max-width:200px;">
+                        {{ order.delivery_address|default:"—" }}
+                    </span>
                 </div>
                 {% endif %}
             </div>
         </div>
-
-
-
 
         <!-- Scanner Tag Card -->
         <div class="scanner-tag-card">
@@ -727,7 +785,8 @@
                             <i class="fa fa-check-circle"></i> Released
                         </span>
                     {% else %}
-                        <span class="scanner-status-badge" style="background:#f1f5f9; color:#94a3b8; border:1.5px solid #e2e8f0;">
+                        <span class="scanner-status-badge"
+                              style="background:#f1f5f9; color:#94a3b8; border:1.5px solid #e2e8f0;">
                             <i class="fa fa-minus"></i> None
                         </span>
                     {% endif %}
@@ -780,8 +839,11 @@
             </div>
             {% else %}
             <div class="scanner-released-box" style="padding:30px 20px;">
-                <i class="bi bi-qr-code" style="font-size:36px; color:#e2e8f0; display:block; margin-bottom:10px;"></i>
-                <div style="font-size:13px; color:#94a3b8;">No scanner tag was used for this order.</div>
+                <i class="bi bi-qr-code"
+                   style="font-size:36px; color:#e2e8f0; display:block; margin-bottom:10px;"></i>
+                <div style="font-size:13px; color:#94a3b8;">
+                    No scanner tag was used for this order.
+                </div>
             </div>
             {% endif %}
         </div>
@@ -792,7 +854,8 @@
             <div class="detail-card-header">
                 <i class="fa fa-credit-card"></i> Payment Transactions
                 <span class="ms-auto badge bg-primary bg-opacity-10 text-primary"
-                      style="font-size:11px; border-radius:20px; padding:3px 10px; text-transform:none; letter-spacing:0;">
+                      style="font-size:11px; border-radius:20px; padding:3px 10px;
+                             text-transform:none; letter-spacing:0;">
                     {{ txns.count }}
                 </span>
             </div>
@@ -823,7 +886,9 @@
                         <i class="fa fa-clock"></i>
                         <span>{{ txn.created_at|date:"d M Y, h:i A" }}</span>
                         <span class="dot">·</span>
-                        <span class="badge-paid-check"><i class="fa fa-check-circle"></i> Paid</span>
+                        <span class="badge-paid-check">
+                            <i class="fa fa-check-circle"></i> Paid
+                        </span>
                         {% if txn.paid_by %}
                             <span class="dot">·</span>
                             <span>{{ txn.paid_by }}</span>
@@ -831,10 +896,14 @@
                     </div>
                     {% if txn.razorpay_payment_id %}
                     <div class="razorpay-block">
-                        <div class="rz-label"><i class="fa fa-check-circle text-success"></i> Payment ID</div>
+                        <div class="rz-label">
+                            <i class="fa fa-check-circle text-success"></i> Payment ID
+                        </div>
                         <div class="rz-value primary">{{ txn.razorpay_payment_id }}</div>
                         {% if txn.razorpay_order_id %}
-                        <div class="rz-label"><i class="fa fa-hashtag"></i> Razorpay Order ID</div>
+                        <div class="rz-label">
+                            <i class="fa fa-hashtag"></i> Razorpay Order ID
+                        </div>
                         <div class="rz-value secondary">{{ txn.razorpay_order_id }}</div>
                         {% endif %}
                     </div>
@@ -845,15 +914,36 @@
                 <div class="txn-footer">
                     <div class="txn-footer-item">
                         <span class="txn-footer-label">Total Paid</span>
-                        <span class="txn-footer-value text-success">&#8377;{{ total_paid_txn|floatformat:2 }}</span>
+                        <span class="txn-footer-value text-success">
+                            &#8377;{{ total_paid_txn|floatformat:2 }}
+                        </span>
                     </div>
                     <div class="txn-footer-item" style="text-align:right;">
                         <span class="txn-footer-label">Payment Method</span>
-                        <span class="txn-footer-value text-dark" style="font-size:13px; text-transform:capitalize;">
+                        <span class="txn-footer-value text-dark"
+                              style="font-size:13px; text-transform:capitalize;">
                             {% if last_txn %}{{ last_txn.payment_method|capfirst }}{% endif %}
                         </span>
                     </div>
                 </div>
+
+                {% if order.payment_status == 'Refunded' %}
+                <div style="padding:14px 20px; background:#fef2f2; border-top:1px solid #fecaca;
+                            border-radius:0 0 12px 12px;">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa fa-rotate-left" style="color:#dc2626; font-size:14px;"></i>
+                        <div>
+                            <div style="font-size:12px; font-weight:700; color:#dc2626;">
+                                Refund Processed
+                            </div>
+                            <div style="font-size:11px; color:#ef4444;">
+                                ₹{{ total_paid_txn|floatformat:2 }} has been refunded to the customer.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
             {% else %}
                 <div class="txn-empty">
                     <i class="fa fa-credit-card fa-2x mb-2 d-block opacity-25"></i>
@@ -869,8 +959,12 @@
 <!-- Lightbox -->
 <div id="mediaLightbox" onclick="closeLightboxOnBackdrop(event)">
     <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
-    <button class="lightbox-nav prev" onclick="shiftLightbox(-1)"><i class="fa fa-chevron-left"></i></button>
-    <button class="lightbox-nav next" onclick="shiftLightbox(1)"><i class="fa fa-chevron-right"></i></button>
+    <button class="lightbox-nav prev" onclick="shiftLightbox(-1)">
+        <i class="fa fa-chevron-left"></i>
+    </button>
+    <button class="lightbox-nav next" onclick="shiftLightbox(1)">
+        <i class="fa fa-chevron-right"></i>
+    </button>
     <div id="lightboxMedia"></div>
     <div class="lightbox-counter" id="lightboxCounter"></div>
 </div>
@@ -899,16 +993,19 @@ function shiftLightbox(dir) {
     renderLightbox();
 }
 function renderLightbox() {
-    const item = mediaItems[currentIndex];
+    const item    = mediaItems[currentIndex];
     const wrapper = document.getElementById('lightboxMedia');
     const counter = document.getElementById('lightboxCounter');
-    const oldVid = wrapper.querySelector('video'); if (oldVid) oldVid.pause();
+    const oldVid  = wrapper.querySelector('video'); if (oldVid) oldVid.pause();
     wrapper.innerHTML = item.type === 'photo'
         ? `<img src="${item.src}" alt="media ${currentIndex + 1}">`
-        : `<video src="${item.src}" controls autoplay style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
+        : `<video src="${item.src}" controls autoplay
+               style="max-width:92vw;max-height:82vh;border-radius:10px;"></video>`;
     counter.textContent = (currentIndex + 1) + ' / ' + mediaItems.length;
-    document.querySelector('.lightbox-nav.prev').style.display = mediaItems.length > 1 ? '' : 'none';
-    document.querySelector('.lightbox-nav.next').style.display = mediaItems.length > 1 ? '' : 'none';
+    document.querySelector('.lightbox-nav.prev').style.display =
+        mediaItems.length > 1 ? '' : 'none';
+    document.querySelector('.lightbox-nav.next').style.display =
+        mediaItems.length > 1 ? '' : 'none';
 }
 document.addEventListener('keydown', (e) => {
     const lb = document.getElementById('mediaLightbox');

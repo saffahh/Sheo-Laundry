@@ -55,15 +55,6 @@ def verify_razorpay_signature(rz_order_id, rz_payment_id, rz_signature):
 
 
 def calculate_razorpay_fee(base_amount):
-    """
-    Calculates the Razorpay platform fee, GST on the fee, and final grand total.
-
-    Args:
-        base_amount: float, int, or Decimal — order total BEFORE gateway charges
-
-    Returns:
-        (fee, gst_on_fee, grand_total) — all as Decimal, rounded to 2 decimal places
-    """
     amount      = Decimal(str(base_amount))
     fee         = (amount * RAZORPAY_FEE_RATE).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     gst_on_fee  = (fee * RAZORPAY_GST_RATE).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
@@ -72,7 +63,7 @@ def calculate_razorpay_fee(base_amount):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 1. CP QR LANDING PAGE  — /cp-scan/<cp_code>/
+# 1. CP QR LANDING PAGE
 # ─────────────────────────────────────────────────────────────────────────────
 
 def cp_qr_landing(request, cp_code):
@@ -83,7 +74,7 @@ def cp_qr_landing(request, cp_code):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 2. AJAX TAG LOOKUP  — /cp-scan/<cp_code>/lookup/?tag=TAG-001
+# 2. AJAX TAG LOOKUP
 # ─────────────────────────────────────────────────────────────────────────────
 
 def cp_qr_tag_lookup(request, cp_code):
@@ -136,7 +127,7 @@ def cp_qr_tag_lookup(request, cp_code):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. CUSTOMER PHONE LOOKUP (AJAX)  — /cp-scan/customer-lookup/?phone=9876543210
+# 3. CUSTOMER PHONE LOOKUP (AJAX)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def cp_customer_lookup(request):
@@ -159,7 +150,7 @@ def cp_customer_lookup(request):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 4. RAZORPAY CREATE ORDER (AJAX)  — /cp-scan/payment/create/
+# 4. RAZORPAY CREATE ORDER (AJAX)
 # ─────────────────────────────────────────────────────────────────────────────
 
 @csrf_exempt
@@ -192,7 +183,7 @@ def cp_scan_payment_create(request):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 5. NEW ORDER  — /cp-scan/<cp_code>/order/new/?tag=TAG-001
+# 5. NEW ORDER
 # ─────────────────────────────────────────────────────────────────────────────
 
 def cp_qr_new_order(request, cp_code):
@@ -234,7 +225,7 @@ def cp_qr_new_order(request, cp_code):
         except ValueError:
             delivery_charge = Decimal('150.00')
 
-        # ── Validation ─────────────────────────────────────────────────────────
+        # ── Validation ────────────────────────────────────────────────────────
         errors = []
         if not customer_name: errors.append('Customer name is required.')
         if not phone:         errors.append('Phone number is required.')
@@ -257,7 +248,7 @@ def cp_qr_new_order(request, cp_code):
                 'razorpay_key': settings.RAZORPAY_KEY_ID,
             })
 
-        # ── Verify Razorpay signature ──────────────────────────────────────────
+        # ── Verify Razorpay signature ─────────────────────────────────────────
         if not verify_razorpay_signature(rz_order_id, rz_payment_id, rz_signature):
             messages.error(request, 'Payment verification failed. Please try again.')
             return render(request, 'cp/cp_qr_new_order.html', {
@@ -269,7 +260,7 @@ def cp_qr_new_order(request, cp_code):
                 'razorpay_key': settings.RAZORPAY_KEY_ID,
             })
 
-        # ── Resolve customer & store ───────────────────────────────────────────
+        # ── Resolve customer & store ──────────────────────────────────────────
         if store:
             customer, _ = Customer_db.objects.get_or_create(
                 store=store, phone=phone,
@@ -307,7 +298,7 @@ def cp_qr_new_order(request, cp_code):
 
         rz_fee, rz_gst, grand_total = calculate_razorpay_fee(base_total)
 
-        # ── Parse paid_now & enforce 50% minimum for advance ──────────────────
+        # ── Parse paid_now & enforce 50% minimum for advance ─────────────────
         try:
             paid_now = Decimal(str(round(float(advance_amount), 2)))
         except Exception:
@@ -315,7 +306,7 @@ def cp_qr_new_order(request, cp_code):
 
         paid_now = min(paid_now, grand_total)
 
-        # ── SERVER-SIDE MINIMUM ADVANCE CHECK ─────────────────────────────────
+        # ── SERVER-SIDE MINIMUM ADVANCE CHECK ────────────────────────────────
         if payment_type_p == 'advance':
             min_advance = (grand_total * Decimal('0.50')).quantize(
                 Decimal('0.01'), rounding=ROUND_HALF_UP
@@ -402,17 +393,14 @@ def cp_qr_new_order(request, cp_code):
         for f in request.FILES.getlist('videos'):
             ServiceOrderMedia_db.objects.create(order=order, file=f, media_type='video')
 
+        # ✅ FIX: Use 'Order Placed' — note shows services only, no payment details
+        service_names = ', '.join(svc.get_service_name_display() for svc in selected_services)
         OrderStatusLog_db.objects.create(
-            order=order,
-            order_status='Pending',
-            payment_status=pay_status,
-            note=(
-                f'Order created via {"independent " if not cp.store else ""}CP QR scan '
-                f'({cp.collection_point_name}). '
-                f'Payment: {pay_status} ₹{paid_now} via Razorpay ({rz_payment_id}). '
-                f'Includes gateway fee ₹{rz_fee} + GST ₹{rz_gst}.'
-            ),
-            updated_by=cp.collection_point_name,
+            order          = order,
+            order_status   = 'Order Placed',
+            payment_status = pay_status,
+            note           = f'Services: {service_names}.',
+            updated_by     = cp.collection_point_name,
         )
 
         messages.success(request, f'Order {order.order_id} created & payment confirmed!')
@@ -428,8 +416,9 @@ def cp_qr_new_order(request, cp_code):
         'razorpay_key': settings.RAZORPAY_KEY_ID,
     })
 
+
 # ─────────────────────────────────────────────────────────────────────────────
-# 6. EDIT ORDER  — /cp-scan/<cp_code>/order/<pk>/edit/
+# 6. EDIT ORDER
 # ─────────────────────────────────────────────────────────────────────────────
 
 def cp_qr_edit_order(request, cp_code, pk):
@@ -444,6 +433,18 @@ def cp_qr_edit_order(request, cp_code, pk):
         pk=pk
     )
 
+    # ✅ CP can only edit orders in Pending or Verified status
+    # Once admin moves to Processing/Shipped/Delivered/Cancelled, CP cannot edit
+    cp_editable_statuses = ('Pending', 'verified')
+    if order.order_status not in cp_editable_statuses:
+        return render(request, 'cp/cp_qr_edit_order.html', {
+            'cp':          cp,
+            'cp_code':     cp_code,
+            'order':       order,
+            'edit_blocked': True,
+            'edit_blocked_reason': f'This order cannot be edited because it is currently "{order.get_order_status_display()}". Only Pending or Verified orders can be edited.',
+        })
+
     services    = Service_db.objects.filter(status=True).select_related('category')
     categories  = Category_db.objects.filter(status='active').order_by('category_name')
     order_items = list(order.items.select_related('service', 'service__category'))
@@ -453,13 +454,18 @@ def cp_qr_edit_order(request, cp_code, pk):
     balance_due = max(order.grand_total - total_paid, Decimal('0'))
 
     if request.method == 'POST':
+        # Double-check edit is still allowed (guard against direct POST)
+        if order.order_status not in cp_editable_statuses:
+            messages.error(request, f'Order cannot be edited — current status: {order.get_order_status_display()}.')
+            return redirect(f'/cp-scan/{cp_code}/order/{order.pk}/success/')
+
         payment_done  = request.POST.get('hid_payment_done', '0') == '1'
         rz_payment_id = request.POST.get('razorpay_payment_id', '').strip()
         rz_order_id   = request.POST.get('razorpay_order_id', '').strip()
         rz_signature  = request.POST.get('razorpay_signature', '').strip()
         skip_payment  = request.POST.get('hid_skip_payment', '0') == '1'
 
-        # ── Update customer ────────────────────────────────────────────────────
+        # ── Update customer ───────────────────────────────────────────────────
         customer               = order.customer
         customer.customer_name = request.POST.get('customer_name', customer.customer_name).strip()
         customer.phone         = request.POST.get('phone', customer.phone).strip()
@@ -467,7 +473,10 @@ def cp_qr_edit_order(request, cp_code, pk):
         customer.address       = request.POST.get('address', '').strip() or customer.address
         customer.save()
 
-        # ── Update basic order fields ──────────────────────────────────────────
+        # ── Update basic order fields ─────────────────────────────────────────
+        # ✅ Track if order was verified so we can reset and log it
+        was_verified = order.order_status == 'verified'
+
         order.product_type         = request.POST.get('product_type', order.product_type).strip()
         order.product_brand        = request.POST.get('product_brand', '').strip() or None
         order.product_color        = request.POST.get('product_color', '').strip() or None
@@ -478,6 +487,10 @@ def cp_qr_edit_order(request, cp_code, pk):
         order.delivery_address     = request.POST.get('delivery_address', '').strip() or None
         order.delivery_pincode     = request.POST.get('delivery_pincode', '').strip() or None
         order.delivery_charge      = Decimal('150.00')
+
+        # ✅ Reset to Pending if admin had verified — details changed, needs re-verification
+        if was_verified:
+            order.order_status = 'Pending'
 
         # ── Update services & recalculate total with Razorpay fee ─────────────
         new_service_ids = request.POST.getlist('service_id')
@@ -507,8 +520,7 @@ def cp_qr_edit_order(request, cp_code, pk):
                 f'Gateway Fee (2%): ₹{rz_fee} | GST on Fee (18%): ₹{rz_gst}'
             )
 
-        # ── Handle full balance payment ────────────────────────────────────────
-        # Only 'full' payment type is accepted on the edit page.
+        # ── Handle full balance payment ───────────────────────────────────────
         note_payment = ''
         if not skip_payment and payment_done and rz_payment_id:
             if not verify_razorpay_signature(rz_order_id, rz_payment_id, rz_signature):
@@ -517,7 +529,6 @@ def cp_qr_edit_order(request, cp_code, pk):
                     'Payment verification failed. Order details saved but payment not recorded.'
                 )
             else:
-                # Recalculate current balance before recording the transaction
                 current_paid    = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
                 current_balance = max(order.total_amount - current_paid, Decimal('0'))
 
@@ -535,7 +546,7 @@ def cp_qr_edit_order(request, cp_code, pk):
                     )
                     note_payment = f' | Full balance ₹{current_balance} paid via Razorpay ({rz_payment_id})'
 
-        # ── Recalculate payment status ─────────────────────────────────────────
+        # ── Recalculate payment status ────────────────────────────────────────
         new_total_paid = order.transactions.aggregate(t=Sum('amount'))['t'] or Decimal('0')
         new_balance    = max(order.total_amount - new_total_paid, Decimal('0'))
 
@@ -546,22 +557,31 @@ def cp_qr_edit_order(request, cp_code, pk):
             order.payment_status = 'Advance'
             order.advance_amount = new_total_paid
 
-        order.save()
+        # ✅ Save including order_status (reset to Pending if was verified)
+        order.save(update_fields=[
+            'customer', 'product_type', 'product_brand', 'product_color',
+            'product_condition', 'special_instructions', 'delivery_type',
+            'delivery_city', 'delivery_address', 'delivery_pincode',
+            'delivery_charge', 'total_amount', 'service', 'notes',
+            'payment_status', 'advance_amount', 'order_status',
+        ])
 
-        # ── Media uploads ──────────────────────────────────────────────────────
+        # ── Media uploads ─────────────────────────────────────────────────────
         for f in request.FILES.getlist('photos'):
             ServiceOrderMedia_db.objects.create(order=order, file=f, media_type='photo')
         for f in request.FILES.getlist('videos'):
             ServiceOrderMedia_db.objects.create(order=order, file=f, media_type='video')
 
-        # ── Status log ─────────────────────────────────────────────────────────
+        reset_note = ' | Reset to Pending — order edited after verification.' if was_verified else ''
+
+        # ✅ FIX: Use 'Order Edited' so timeline shows it distinctly
         OrderStatusLog_db.objects.create(
             order          = order,
-            order_status   = order.order_status,
+            order_status   = 'Order Edited',
             payment_status = order.payment_status,
             note           = (
-                f'Order updated via CP QR scan ({cp.collection_point_name}){note_payment}. '
-                f'Total recalculated with gateway fee.'
+                f'Order updated via CP ({cp.collection_point_name}){note_payment}. '
+                f'Total recalculated with gateway fee.{reset_note}'
             ),
             updated_by     = cp.collection_point_name,
         )
@@ -585,7 +605,7 @@ def cp_qr_edit_order(request, cp_code, pk):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 7. SUCCESS PAGE  — /cp-scan/<cp_code>/order/<pk>/success/
+# 7. SUCCESS PAGE
 # ─────────────────────────────────────────────────────────────────────────────
 
 def cp_qr_success(request, cp_code, pk):
