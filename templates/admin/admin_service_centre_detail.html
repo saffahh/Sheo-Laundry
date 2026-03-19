@@ -579,100 +579,75 @@
 </div>
 
 <script>
-  // ── Run everything after the full DOM is ready ────────────────────────────
   document.addEventListener('DOMContentLoaded', function () {
 
-    // ── Set Service Centre login URL ────────────────────────────────────────
     var scLoginUrl = window.location.origin + '/servicecentre/';
-    var loginUrlEl = document.getElementById('scLoginUrl');
-    if (loginUrlEl) loginUrlEl.textContent = scLoginUrl;
 
-    var copyUrlBtn = document.getElementById('copyLoginUrlBtn');
-    if (copyUrlBtn) {
-      copyUrlBtn.addEventListener('click', function () {
-        var text = scLoginUrl;
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(text).then(function () { showUrlCopiedToast(); }).catch(function () { legacyCopyText(text); });
-        } else {
-          legacyCopyText(text);
-        }
-      });
-    }
+    // ── Unified copy function ─────────────────────────────────────────────
+    function copyToClipboard(text, successMessage) {
+      function onSuccess() {
+        showToast(successMessage);
+      }
+      function onFail() {
+        window.prompt('Copy this manually:', text);
+      }
 
-    function legacyCopyText(text) {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;';
-      document.body.appendChild(ta);
-      ta.focus(); ta.select(); ta.setSelectionRange(0, 99999);
-      try { document.execCommand('copy'); } catch(e) {}
-      document.body.removeChild(ta);
-      showUrlCopiedToast();
-    }
-
-    function showUrlCopiedToast() {
-      if (typeof Swal !== 'undefined') {
-        Swal.fire({ toast: true, position: 'top-end', icon: 'success',
-          title: 'Login URL copied!', showConfirmButton: false,
-          timer: 2000, timerProgressBar: true });
+      // Modern API (HTTPS only)
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(onSuccess).catch(function() {
+          legacyCopy(text, onSuccess, onFail);
+        });
+      } else {
+        legacyCopy(text, onSuccess, onFail);
       }
     }
 
-    // ── Copy Login Details ──────────────────────────────────────────────────
-    var btn = document.getElementById('copyCredBtn');
-    if (btn) {
-      btn.addEventListener('click', function () {
-        var username = btn.getAttribute('data-username') || '';
-        var password = btn.getAttribute('data-password') || '';
-        var text     = 'Username: ' + username + '\nPassword: ' + password;
+    function legacyCopy(text, onSuccess, onFail) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      ok ? onSuccess() : onFail();
+    }
 
-        // Method 1: Modern Clipboard API (requires HTTPS or localhost)
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(text)
-            .then(function () { showCopiedToast(); })
-            .catch(function () { legacyCopy(text); });
-        } else {
-          // Method 2: execCommand fallback (works on plain HTTP)
-          legacyCopy(text);
-        }
+    function showToast(message) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          toast: true, position: 'top-end', icon: 'success',
+          title: message, showConfirmButton: false,
+          timer: 2500, timerProgressBar: true
+        });
+      } else {
+        alert(message);
+      }
+    }
+
+    // ── Copy Login URL ────────────────────────────────────────────────────
+    var copyUrlBtn = document.getElementById('copyLoginUrlBtn');
+    if (copyUrlBtn) {
+      copyUrlBtn.addEventListener('click', function () {
+        copyToClipboard(scLoginUrl, 'Login URL copied!');
       });
     }
 
-  }); // end DOMContentLoaded
-
-  // ── Legacy copy (execCommand) ─────────────────────────────────────────────
-  function legacyCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:0;';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    ta.setSelectionRange(0, 99999); // mobile support
-    var success = false;
-    try { success = document.execCommand('copy'); } catch (e) { success = false; }
-    document.body.removeChild(ta);
-    if (success) {
-      showCopiedToast();
-    } else {
-      // Absolute last resort — show a prompt so user can copy manually
-      window.prompt('Copy these login details:', text);
-    }
-  }
-
-  // ── Toast helper ──────────────────────────────────────────────────────────
-  function showCopiedToast() {
-    if (typeof Swal !== 'undefined') {
-      Swal.fire({
-        toast: true, position: 'top-end', icon: 'success',
-        title: 'Login details copied!', showConfirmButton: false,
-        timer: 2000, timerProgressBar: true
+    // ── Copy Login Credentials ────────────────────────────────────────────
+    var copyCredBtn = document.getElementById('copyCredBtn');
+    if (copyCredBtn) {
+      copyCredBtn.addEventListener('click', function () {
+        var username = copyCredBtn.getAttribute('data-username') || '';
+        var password = copyCredBtn.getAttribute('data-password') || '';
+        var text = 'Username: ' + username + '\nPassword: ' + password;
+        copyToClipboard(text, 'Login details copied!');
       });
-    } else {
-      alert('Login details copied to clipboard!');
     }
-  }
+
+  });
 
   // ── Delete confirm ────────────────────────────────────────────────────────
   function confirmDelete(url) {
@@ -688,9 +663,7 @@
         if (result.isConfirmed) window.location.href = url;
       });
     } else {
-      if (confirm('Are you sure you want to delete this service centre?')) {
-        window.location.href = url;
-      }
+      if (confirm('Are you sure you want to delete?')) window.location.href = url;
     }
   }
 </script>

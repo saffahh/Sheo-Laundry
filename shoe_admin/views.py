@@ -112,6 +112,14 @@ def home(request):
         .order_by('-created_at')[:5]
     )
 
+    # ── Latest order for the alert banner ──
+    latest_order = (
+        ServiceOrder_db.objects
+        .select_related('customer', 'store')
+        .order_by('-created_at')
+        .first()
+    )
+
     return render(request, 'admin/admin_home.html', {
         'total_orders':     total_orders,
         'weekly_orders':    weekly_orders,
@@ -133,8 +141,8 @@ def home(request):
         'top_stores':       top_stores,
         'top_customers':    top_customers,
         'recent_orders':    recent_orders,
+        'latest_order':     latest_order,   # ← added
     })
-
 
 # ─────────────────────────────────────────────
 # MANAGERS

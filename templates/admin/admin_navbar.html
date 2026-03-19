@@ -9668,7 +9668,6 @@ function confirmSignOutNav() {
 }
 .notif-close:hover { color: #64748b; }
 
-/* Progress bar */
 .notif-progress-bar {
     position: absolute;
     bottom: 0; left: 0;
@@ -9703,9 +9702,16 @@ function confirmSignOutNav() {
 
 <script>
 (function () {
-    const TOAST_MS  = 7000;
-    const container = document.getElementById('notifContainer');
-    const sound     = document.getElementById('notificationSound');
+    const TOAST_MS   = 7000;
+    const POLL_MS    = 2000; // ✅ poll every 5 seconds — no persistent connection
+    const container  = document.getElementById('notifContainer');
+    const sound      = document.getElementById('notificationSound');
+
+    // ── Track seen IDs so we never show a duplicate toast ─────────────────
+    const seenIds = new Set();
+
+    // ── Track last poll time (ISO string sent to server) ──────────────────
+    let lastSince = new Date(Date.now() - 10000).toISOString(); // last 10s on first load
 
     // ── Icon map ──────────────────────────────────────────────────────────
     const icons = {
@@ -9770,7 +9776,6 @@ function confirmSignOutNav() {
             <div class="notif-progress-bar" style="--duration:${TOAST_MS}ms;"></div>
         `;
 
-        // Click toast body → navigate
         if (notif.order_id) {
             toast.style.cursor = 'pointer';
             toast.addEventListener('click', (e) => {
@@ -9779,7 +9784,6 @@ function confirmSignOutNav() {
             });
         }
 
-        // Close button
         toast.querySelector('.notif-close').addEventListener('click', (e) => {
             e.stopPropagation();
             dismiss(toast);
@@ -9787,17 +9791,14 @@ function confirmSignOutNav() {
 
         container.appendChild(toast);
 
-        // Start progress bar
         requestAnimationFrame(() => {
             const bar = toast.querySelector('.notif-progress-bar');
             if (bar) bar.classList.add('animate');
         });
 
-        // Auto-dismiss
         const timer = setTimeout(() => dismiss(toast), TOAST_MS);
         toast._timer = timer;
 
-        // Pause timer on hover
         toast.addEventListener('mouseenter', () => clearTimeout(toast._timer));
         toast.addEventListener('mouseleave', () => {
             toast._timer = setTimeout(() => dismiss(toast), 1500);
@@ -9811,36 +9812,92 @@ function confirmSignOutNav() {
         setTimeout(() => toast.remove(), 380);
     }
 
-    // ── SSE Connection ────────────────────────────────────────────────────
-    function connect() {
-        const es = new EventSource('/web/notifications/stream/');
+    // ── ✅ POLLING (replaces SSE) ─────────────────────────────────────────
+    // Simple fetch every 5s — no persistent connection, no thread blocking.
+    // Each request takes ~10ms and frees the thread immediately.
+    async function poll() {
+        try {
+            const url  = `/web/notifications/poll/?since=${encodeURIComponent(lastSince)}`;
+            const resp = await fetch(url, { credentials: 'same-origin' });
 
-        es.addEventListener('notification', (e) => {
-            try {
-                const notif = JSON.parse(e.data);
-                playSound();
-                showToast(notif);
-            } catch (err) {
-                console.warn('Notif parse error:', err);
+            if (!resp.ok) return; // silently skip on auth/server errors
+
+            const data = await resp.json();
+
+            if (data.notifications && data.notifications.length > 0) {
+                // Update lastSince to the most recent notification time
+                // so next poll only fetches newer ones
+                const latest = data.notifications[0]; // already sorted newest first
+                if (latest && latest.time) {
+                    lastSince = latest.time;
+                }
+
+                // Show toasts for any we haven't seen yet
+                for (const notif of data.notifications) {
+                    if (!seenIds.has(notif.id)) {
+                        seenIds.add(notif.id);
+                        playSound();
+                        showToast(notif);
+                    }
+                }
             }
-        });
-
-        es.addEventListener('heartbeat', () => {
-            // Connection alive — do nothing
-        });
-
-        es.onerror = () => {
-            es.close();
-            // Reconnect after 5 seconds
-            setTimeout(connect, 5000);
-        };
+        } catch (err) {
+            // Network error — silently ignore, next poll will retry
+        }
     }
 
-    // ── Start ─────────────────────────────────────────────────────────────
-    connect();
+    // ── Start polling immediately, then every 5s ───────────────────────────
+    poll(); // first check right away on page load
+    setInterval(poll, POLL_MS);
 
+})();
+
+// ── Navbar active state ───────────────────────────────────────────────────
+(function() {
+    const currentPath = window.location.pathname;
+    const navMap = {
+        'nav1':  '/web/home',
+        'nav2':  '/web/managers',
+        'nav3':  '/web/service-centres',
+        'nav4':  '/web/services',
+        'nav5':  '/web/categories',
+        'nav8':  '/web/orders/stores',
+        'nav7':  '/web/cp-orders',
+        'nav6':  '/web/orders',
+        'nav9':  '/web/invoices',
+        'nav10': '/web/reports/sales',
+        'nav11': '/web/reports/best-service',
+        'nav12': '/web/reports/invoices',
+        'nav13': '/web/reports/customers',
+        'nav14': '/web/reports/customer-dues',
+        'nav15': '/web/reports/income',
+        'nav16': '/web/reports/annual',
+        'nav17': '/web/customers',
+        'nav18': '/web/stores',
+        'nav19': '/web/collection-points',
+        'nav20': '/web/scanners',
+        'nav21': '/web/reviews',
+        'nav22': '/web/settings',
+        'nav23': '/web/support',
+        'nav24': '/web/enquiries',
+    };
+
+    let bestMatch = null, bestLen = 0;
+    for (const [id, prefix] of Object.entries(navMap)) {
+        if (currentPath.startsWith(prefix) && prefix.length > bestLen) {
+            bestMatch = id;
+            bestLen   = prefix.length;
+        }
+    }
+
+    if (bestMatch) {
+        const el = document.getElementById(bestMatch);
+        if (el) {
+            el.classList.add('active');
+            el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }
 })();
 </script>
 </body>
-
 </html>

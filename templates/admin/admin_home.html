@@ -12,6 +12,35 @@
         <h5 class="text-body-tertiary fw-semibold">Here's what's going on at your business right now</h5>
       </div>
 
+      <!-- ── Latest Order Alert ── -->
+      {% if latest_order %}
+      <div class="alert alert-subtle-warning alert-dismissible fade show d-flex align-items-center gap-3"
+           role="alert" id="latest-order-alert">
+        <i class="fas fa-bell fa-lg text-warning flex-shrink-0"></i>
+        <div class="flex-grow-1">
+          <strong>New Order!</strong>
+          <span class="ms-1">
+            From <span class="fw-bold">{{ latest_order.customer.customer_name }}</span>
+            &mdash; ₹ <span class="fw-bold">{{ latest_order.total_amount|floatformat:2 }}</span>
+            &mdash;
+            {% if latest_order.order_status == "Delivered" %}
+              <span class="badge badge-phoenix fs-10 badge-phoenix-success">{{ latest_order.order_status }}</span>
+            {% elif latest_order.order_status == "Cancelled" %}
+              <span class="badge badge-phoenix fs-10 badge-phoenix-danger">{{ latest_order.order_status }}</span>
+            {% else %}
+              <span class="badge badge-phoenix fs-10 badge-phoenix-warning">{{ latest_order.order_status }}</span>
+            {% endif %}
+            <span class="text-muted ms-1" style="font-size:12px;">{{ latest_order.created_at|timesince }} ago</span>
+          </span>
+        </div>
+        <a href="{% url 'admin_order_detail' latest_order.pk %}"
+           class="btn btn-sm btn-warning fw-semibold flex-shrink-0">
+          <i class="fas fa-eye me-1"></i> View
+        </a>
+        <button class="btn-close ms-1" type="button" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endif %}
+
       <!-- ── ROW 1: KPI Cards ── -->
       <div class="row g-4 mb-4">
 

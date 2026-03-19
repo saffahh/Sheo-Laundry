@@ -526,53 +526,61 @@ document.querySelectorAll('.store-tab').forEach(function(tab) {
   });
 });
 
-function copyCredentials(username, password) {
-  const text = `Username: ${username}\nPassword: ${password}`;
+// ── Unified copy helper ───────────────────────────────────────────────────
+function copyToClipboard(text, successTitle) {
   if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(() => {
-      Swal.fire({ toast: true, position: 'top-end', icon: 'success',
-        title: 'Credentials copied!', showConfirmButton: false, timer: 2000, timerProgressBar: true });
-    }).catch(() => fallbackCopy(text));
+    navigator.clipboard.writeText(text)
+      .then(() => showToast(successTitle))
+      .catch(() => fallbackCopy(text, successTitle));
   } else {
-    fallbackCopy(text);
+    fallbackCopy(text, successTitle);
   }
 }
 
-function fallbackCopy(text) {
+function fallbackCopy(text, successTitle) {
   const ta = document.createElement('textarea');
-  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
-  document.body.appendChild(ta); ta.focus(); ta.select();
-  try {
-    document.execCommand('copy');
-    Swal.fire({ toast: true, position: 'top-end', icon: 'success',
-      title: 'Credentials copied!', showConfirmButton: false, timer: 2000, timerProgressBar: true });
-  } catch(e) { alert('Copy failed:\n\n' + text); }
-  document.body.removeChild(ta);
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, 99999); // mobile support
+  let success = false;
+  try { success = document.execCommand('copy'); } catch (e) { success = false; }
+  document.body.removeChild(ta); // always remove before any UI action
+  if (success) {
+    showToast(successTitle);
+  } else {
+    window.prompt('Copy manually:', text); // last resort
+  }
 }
 
+function showToast(title) {
+  Swal.fire({
+    toast: true, position: 'top-end', icon: 'success',
+    title: title, showConfirmButton: false,
+    timer: 2000, timerProgressBar: true
+  });
+}
+
+// ── Copy credentials ──────────────────────────────────────────────────────
+function copyCredentials(username, password) {
+  const text = `Username: ${username}\nPassword: ${password}`;
+  copyToClipboard(text, 'Credentials copied!');
+}
+
+// ── Copy login URL ────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', function () {
   var btn = document.getElementById('copyStoreLoginUrlBtn');
   if (btn) {
     btn.addEventListener('click', function () {
       var loginUrl = window.location.origin + '/store/';
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(loginUrl).then(showUrlToast).catch(function () { fbUrl(loginUrl); });
-      } else { fbUrl(loginUrl); }
+      copyToClipboard(loginUrl, 'Login URL copied!');
     });
-  }
-  function fbUrl(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
-    document.body.appendChild(ta); ta.focus(); ta.select();
-    try { document.execCommand('copy'); showUrlToast(); } catch(e) {}
-    document.body.removeChild(ta);
-  }
-  function showUrlToast() {
-    Swal.fire({ toast: true, position: 'top-end', icon: 'success',
-      title: 'Login URL copied!', showConfirmButton: false, timer: 2000, timerProgressBar: true });
   }
 });
 
+// ── Delete confirm ────────────────────────────────────────────────────────
 function confirmDeleteStore(url) {
   Swal.fire({
     title: 'Delete this store?',
@@ -587,6 +595,7 @@ function confirmDeleteStore(url) {
   });
 }
 </script>
+
 <script>
   var navLink = document.getElementById('nav18');
   if (navLink) navLink.classList.add('active');

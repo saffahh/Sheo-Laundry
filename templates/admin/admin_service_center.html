@@ -270,18 +270,37 @@
       var ta = document.createElement('textarea');
       ta.value = text;
       ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:0;';
+
+      // ── FIX: must be visible in viewport for execCommand to work ──
+      ta.style.cssText = [
+        'position:fixed',
+        'top:0',
+        'left:0',          // NOT -9999px
+        'width:2em',
+        'height:2em',
+        'padding:0',
+        'border:none',
+        'outline:none',
+        'box-shadow:none',
+        'background:transparent',
+        'opacity:0',
+        'z-index:-1',
+      ].join(';');
+
       document.body.appendChild(ta);
       ta.focus();
       ta.select();
-      ta.setSelectionRange(0, 99999);
+      ta.setSelectionRange(0, 99999); // iOS support
+
       var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) {}
+      try { ok = document.execCommand('copy'); } catch (err) {}
       document.body.removeChild(ta);
+
       if (ok) {
         showCopiedToast();
       } else {
-        window.prompt('Copy the login details below:', text);
+        // Last resort: show prompt so user can copy manually
+        window.prompt('Copy the login details below (Ctrl+A, Ctrl+C):', text);
       }
     }
 
@@ -299,12 +318,12 @@
 
   }); // end DOMContentLoaded
 
-  // confirmDelete needs to be global (called from inline onclick)
+  // ── confirmDelete must be global (called from inline onclick) ──
   function confirmDelete(url) {
     if (typeof Swal !== 'undefined') {
       Swal.fire({
         title: 'Are you sure?',
-        text: 'This service centre will be permanently removed!',
+        text: 'This will be permanently removed!',
         icon: 'warning', showCancelButton: true,
         confirmButtonColor: '#d33',
         confirmButtonText: 'Yes, Delete',
@@ -313,7 +332,7 @@
         if (result.isConfirmed) window.location.href = url;
       });
     } else {
-      if (confirm('Delete this service centre?')) window.location.href = url;
+      if (confirm('Delete this item?')) window.location.href = url;
     }
   }
 </script>

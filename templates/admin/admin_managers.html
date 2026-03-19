@@ -200,40 +200,62 @@
   // ── Copy credentials ──────────────────────────────────────────────────────
   function copyCredentials(username, password) {
     const text = `Username: ${username}\nPassword: ${password}`;
-
-    if (navigator.clipboard && window.isSecureContext) {
-      // HTTPS / localhost — use modern Clipboard API
-      navigator.clipboard.writeText(text).then(() => {
-        showCopiedToast();
-      }).catch(err => {
-        fallbackCopy(text);
-      });
-    } else {
-      // HTTP dev server — use execCommand fallback
-      fallbackCopy(text);
-    }
+    copyToClipboard(text);
   }
 
-  function fallbackCopy(text) {
+  function copyToClipboard(text) {
+    // Method 1: Modern Clipboard API (HTTPS only)
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text)
+        .then(() => showCopiedToast())
+        .catch(() => execCommandCopy(text));
+      return;
+    }
+
+    // Method 2: execCommand fallback (HTTP)
+    execCommandCopy(text);
+  }
+
+  function execCommandCopy(text) {
     const textarea = document.createElement("textarea");
     textarea.value = text;
+
+    // Must be in viewport and visible for some browsers
     textarea.style.position = "fixed";
-    textarea.style.left = "-9999px";
+    textarea.style.top = "0";
+    textarea.style.left = "0";
+    textarea.style.width = "2em";
+    textarea.style.height = "2em";
+    textarea.style.padding = "0";
+    textarea.style.border = "none";
+    textarea.style.outline = "none";
+    textarea.style.boxShadow = "none";
+    textarea.style.background = "transparent";
     textarea.style.opacity = "0";
+    textarea.setAttribute("readonly", "");
+
     document.body.appendChild(textarea);
     textarea.focus();
     textarea.select();
+
+    // For iOS
+    textarea.setSelectionRange(0, 99999);
+
+    let success = false;
     try {
-      const success = document.execCommand('copy');
-      if (success) {
-        showCopiedToast();
-      } else {
-        alert("Copy failed. Please copy manually:\n\n" + text);
-      }
+      success = document.execCommand("copy");
     } catch (err) {
-      alert("Copy failed: " + err);
+      success = false;
     }
+
     document.body.removeChild(textarea);
+
+    if (success) {
+      showCopiedToast();
+    } else {
+      // Method 3: Last resort — show a prompt so user can copy manually
+      showManualCopyModal(text);
+    }
   }
 
   function showCopiedToast() {
@@ -245,6 +267,24 @@
       showConfirmButton: false,
       timer: 2000,
       timerProgressBar: true
+    });
+  }
+
+  // Fallback: show credentials in a modal so user can copy manually
+  function showManualCopyModal(text) {
+    Swal.fire({
+      title: 'Copy Credentials',
+      html: `<textarea class="form-control" rows="3" id="manual-copy-box" 
+               style="font-family:monospace;font-size:14px;">${text}</textarea>
+             <p class="text-muted mt-2 mb-0" style="font-size:12px;">
+               Press <strong>Ctrl+A</strong> then <strong>Ctrl+C</strong> to copy
+             </p>`,
+      confirmButtonText: 'Done',
+      didOpen: () => {
+        const box = document.getElementById('manual-copy-box');
+        box.focus();
+        box.select();
+      }
     });
   }
 
@@ -275,6 +315,7 @@
     });
   });
 </script>
+
 
 <script>
   var navLink = document.getElementById('nav2');
