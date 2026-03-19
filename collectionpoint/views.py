@@ -140,12 +140,22 @@ def cp_customer_lookup(request):
         return JsonResponse({'found': False})
 
     order_count = ServiceOrder_db.objects.filter(customer=customer).count()
+
+    # Get last order for delivery prefill
+    last_order = ServiceOrder_db.objects.filter(
+        customer=customer
+    ).order_by('-created_at').first()
+
     return JsonResponse({
-        'found':         True,
-        'customer_name': customer.customer_name,
-        'email':         customer.email or '',
-        'address':       customer.address or '',
-        'order_count':   order_count,
+        'found':            True,
+        'customer_name':    customer.customer_name,
+        'email':            customer.email or '',
+        'address':          customer.address or '',
+        'order_count':      order_count,
+        'delivery_city':    last_order.delivery_city    if last_order else '',
+        'delivery_pincode': last_order.delivery_pincode if last_order else '',
+        'delivery_address': last_order.delivery_address if last_order else '',
+        'delivery_type':    last_order.delivery_type    if last_order else 'store',
     })
 
 

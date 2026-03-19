@@ -2156,9 +2156,6 @@ function confirmSignOutNav() {
      data-list='{"valueNames":["title"]}' style="width:25rem;">
 
   <form class="position-relative" data-bs-toggle="search" data-bs-display="static">
-  <span class="fas fa-search"
-        style="position:absolute; left:14px; top:50%; transform:translateY(-50%);
-               color:#94a3b8; font-size:12px; pointer-events:none; z-index:1;"></span>
   <input
     id="phoenixSearchInput"
     class="form-control search-input fuzzy-search rounded-pill form-control-sm"
@@ -2166,7 +2163,6 @@ function confirmSignOutNav() {
     placeholder="Search orders, customers, stores…"
     aria-label="Search"
     autocomplete="off"
-    style="padding-left: 36px;"
   >
 </form>
 
@@ -2181,7 +2177,7 @@ function confirmSignOutNav() {
 
       <!-- Default hint -->
       <div id="psDefault" class="text-center py-4 px-3">
-        <span class="fas fa-search fs-5 text-body-quaternary d-block mb-2 opacity-50"></span>
+       
         <p class="text-body-tertiary fs-9 mb-0">
           Search orders, customers, stores&hellip;
         </p>
@@ -9617,20 +9613,9 @@ function confirmSignOutNav() {
 }
 .notif-toast.type-cancel { border-left-color: #dc2626; }
 .notif-toast.type-refund { border-left-color: #dc2626; }
-.notif-toast.type-edit   { border-left-color: #ea580c; }
-.notif-toast.type-store  { border-left-color: #d97706; }
+.notif-toast.type-edit   { border-left-color: #2563eb; }
+.notif-toast.type-store  { border-left-color: #2563eb; }
 .notif-toast.type-sc     { border-left-color: #0d9488; }
-
-.notif-icon {
-    width: 38px; height: 38px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0; font-size: 15px;
-}
-.type-cancel .notif-icon,
-.type-refund .notif-icon { background: #fee2e2; color: #dc2626; }
-.type-edit   .notif-icon { background: #fff7ed; color: #ea580c; }
-.type-store  .notif-icon { background: #fef3c7; color: #d97706; }
-.type-sc     .notif-icon { background: #ccfbf1; color: #0d9488; }
 
 .notif-body-wrap { flex: 1; min-width: 0; }
 .notif-title {
@@ -9655,8 +9640,8 @@ function confirmSignOutNav() {
 }
 .type-cancel .notif-view-btn,
 .type-refund .notif-view-btn { background:#fee2e2; color:#dc2626; }
-.type-edit   .notif-view-btn { background:#fff7ed; color:#ea580c; }
-.type-store  .notif-view-btn { background:#fef3c7; color:#d97706; }
+.type-edit   .notif-view-btn { background:#dbeafe; color:#2563eb; }
+.type-store  .notif-view-btn { background:#dbeafe; color:#2563eb; }
 .type-sc     .notif-view-btn { background:#ccfbf1; color:#0d9488; }
 .notif-view-btn:hover { opacity: 0.8; }
 
@@ -9677,8 +9662,8 @@ function confirmSignOutNav() {
 }
 .type-cancel .notif-progress-bar,
 .type-refund .notif-progress-bar { background: #dc2626; }
-.type-edit   .notif-progress-bar { background: #ea580c; }
-.type-store  .notif-progress-bar { background: #d97706; }
+.type-edit   .notif-progress-bar { background: #2563eb; }
+.type-store  .notif-progress-bar { background: #2563eb; }
 .type-sc     .notif-progress-bar { background: #0d9488; }
 .notif-progress-bar.animate {
     animation: progressShrink var(--duration, 6000ms) linear forwards;
@@ -9702,60 +9687,39 @@ function confirmSignOutNav() {
 
 <script>
 (function () {
-    const TOAST_MS   = 7000;
-    const POLL_MS    = 2000; // ✅ poll every 5 seconds — no persistent connection
-    const container  = document.getElementById('notifContainer');
-    const sound      = document.getElementById('notificationSound');
+    const TOAST_MS  = 7000;
+    const POLL_MS   = 2000;
+    const container = document.getElementById('notifContainer');
+    const sound     = document.getElementById('notificationSound');
 
-    // ── Track seen IDs so we never show a duplicate toast ─────────────────
     const seenIds = new Set();
+    let lastSince = new Date(Date.now() - 10000).toISOString();
 
-    // ── Track last poll time (ISO string sent to server) ──────────────────
-    let lastSince = new Date(Date.now() - 10000).toISOString(); // last 10s on first load
-
-    // ── Icon map ──────────────────────────────────────────────────────────
-    const icons = {
-        cancel:  'fa-times-circle',
-        refund:  'fa-rotate-left',
-        edit:    'fa-pen',
-        store:   'fa-store',
-        sc:      'fa-screwdriver-wrench',
-        default: 'fa-circle-info',
-    };
-
-    // ── Escape HTML ───────────────────────────────────────────────────────
     function esc(s) {
         const d = document.createElement('div');
         d.textContent = s || '';
         return d.innerHTML;
     }
 
-    // ── Format time ───────────────────────────────────────────────────────
     function fmtTime(iso) {
         return new Date(iso).toLocaleTimeString('en-IN', {
             hour: '2-digit', minute: '2-digit'
         });
     }
 
-    // ── Play sound ────────────────────────────────────────────────────────
     function playSound() {
         if (!sound) return;
         sound.currentTime = 0;
         sound.play().catch(() => {});
     }
 
-    // ── Show toast ────────────────────────────────────────────────────────
     function showToast(notif) {
-        const type    = notif.type || 'default';
-        const iconCls = icons[type] || icons.default;
-
+        const type  = notif.type || 'default';
         const toast = document.createElement('div');
         toast.className = `notif-toast type-${type}`;
 
+        // ✅ No icons — title, body, meta only
         toast.innerHTML = `
-            <div class="notif-icon">
-                <i class="fas ${iconCls}"></i>
-            </div>
             <div class="notif-body-wrap">
                 <div class="notif-title">${esc(notif.title)}</div>
                 <div class="notif-body-text">${esc(notif.body)}</div>
@@ -9812,27 +9776,18 @@ function confirmSignOutNav() {
         setTimeout(() => toast.remove(), 380);
     }
 
-    // ── ✅ POLLING (replaces SSE) ─────────────────────────────────────────
-    // Simple fetch every 5s — no persistent connection, no thread blocking.
-    // Each request takes ~10ms and frees the thread immediately.
     async function poll() {
         try {
             const url  = `/web/notifications/poll/?since=${encodeURIComponent(lastSince)}`;
             const resp = await fetch(url, { credentials: 'same-origin' });
-
-            if (!resp.ok) return; // silently skip on auth/server errors
+            if (!resp.ok) return;
 
             const data = await resp.json();
 
             if (data.notifications && data.notifications.length > 0) {
-                // Update lastSince to the most recent notification time
-                // so next poll only fetches newer ones
-                const latest = data.notifications[0]; // already sorted newest first
-                if (latest && latest.time) {
-                    lastSince = latest.time;
-                }
+                const latest = data.notifications[0];
+                if (latest && latest.time) lastSince = latest.time;
 
-                // Show toasts for any we haven't seen yet
                 for (const notif of data.notifications) {
                     if (!seenIds.has(notif.id)) {
                         seenIds.add(notif.id);
@@ -9842,12 +9797,11 @@ function confirmSignOutNav() {
                 }
             }
         } catch (err) {
-            // Network error — silently ignore, next poll will retry
+            // silently retry next interval
         }
     }
 
-    // ── Start polling immediately, then every 5s ───────────────────────────
-    poll(); // first check right away on page load
+    poll();
     setInterval(poll, POLL_MS);
 
 })();
@@ -9899,5 +9853,7 @@ function confirmSignOutNav() {
     }
 })();
 </script>
+
+
 </body>
 </html>

@@ -727,8 +727,40 @@ function handleLookup(phone) {
     },500);
 }
 function fillCustomerFields(data) {
-    const map={'field-name':data.customer_name||'','field-phone':data.phone||'','field-email':data.email||'','field-address':data.address||''};
-    Object.entries(map).forEach(([id,val])=>{const el=document.getElementById(id);el.value=val;el.readOnly=true;el.classList.add('auto-filled');});
+    // Fill customer fields
+    const map = {
+        'field-name':    data.customer_name || '',
+        'field-phone':   data.phone         || '',
+        'field-email':   data.email         || '',
+        'field-address': data.address       || '',
+    };
+    Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        el.value = val;
+        el.readOnly = true;
+        el.classList.add('auto-filled');
+    });
+
+    // Prefill delivery fields
+    if (data.delivery_city) {
+        const cityEl = document.getElementById('delivery_city');
+        cityEl.value = data.delivery_city;
+        cityEl.classList.add('auto-filled');
+    }
+    if (data.delivery_pincode) {
+        const pinEl = document.getElementById('delivery_pincode');
+        pinEl.value = data.delivery_pincode;
+        pinEl.classList.add('auto-filled');
+        validatePincode(pinEl);
+    }
+    if (data.delivery_type) {
+        setDelivery(data.delivery_type);
+    }
+    if (data.delivery_address && data.delivery_type === 'home') {
+        const addrEl = document.getElementById('delivery_address');
+        addrEl.value = data.delivery_address;
+        addrEl.classList.add('auto-filled');
+    }
 }
 function validatePhone(input) {
     const val=input.value.replace(/\D/g,'');

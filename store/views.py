@@ -433,12 +433,22 @@ def customer_lookup(request):
     try:
         store    = Store_db.objects.get(id=store_id)
         customer = Customer_db.objects.get(store=store, phone=phone)
+
+        # Get last order for delivery prefill
+        last_order = ServiceOrder_db.objects.filter(
+            store=store, customer=customer
+        ).order_by('-created_at').first()
+
         return JsonResponse({
-            'found':         True,
-            'customer_name': customer.customer_name,
-            'phone':         customer.phone,
-            'email':         customer.email or '',
-            'address':       customer.address or '',
+            'found':           True,
+            'customer_name':   customer.customer_name,
+            'phone':           customer.phone,
+            'email':           customer.email or '',
+            'address':         customer.address or '',
+            'delivery_city':    last_order.delivery_city    if last_order else '',
+            'delivery_pincode': last_order.delivery_pincode if last_order else '',
+            'delivery_address': last_order.delivery_address if last_order else '',
+            'delivery_type':    last_order.delivery_type    if last_order else 'store',
         })
     except Customer_db.DoesNotExist:
         return JsonResponse({'found': False})

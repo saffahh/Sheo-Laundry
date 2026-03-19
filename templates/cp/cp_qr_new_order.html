@@ -423,6 +423,24 @@ function onPhoneInput(el) {
                 autoFill('field-name',    data.customer_name || '');
                 autoFill('field-email',   data.email || '');
                 autoFill('field-address', data.address || '');
+
+                // ── Prefill delivery fields ──────────────────────────
+                if (data.delivery_city) {
+                    const cityInputs = document.querySelectorAll('input[name="delivery_city"]');
+                    cityInputs.forEach(el => { el.value = data.delivery_city; el.classList.add('autofilled'); });
+                }
+                if (data.delivery_pincode) {
+                    const pinEl = document.getElementById('delivery-pincode');
+                    if (pinEl) { pinEl.value = data.delivery_pincode; pinEl.classList.add('autofilled'); }
+                }
+                if (data.delivery_type) {
+                    setDelivery(data.delivery_type);
+                }
+                if (data.delivery_address && data.delivery_type === 'home') {
+                    const addrInputs = document.querySelectorAll('textarea[name="delivery_address"]');
+                    addrInputs.forEach(el => { el.value = data.delivery_address; el.classList.add('autofilled'); });
+                }
+
                 card.className = 'customer-card found';
                 document.getElementById('cust-name-display').textContent = '👋 Welcome back, ' + data.customer_name + '!';
                 document.getElementById('cust-meta-display').textContent =

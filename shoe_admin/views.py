@@ -2476,8 +2476,9 @@ from datetime import timedelta
 
 def admin_notifications_poll(request):
     """
-    Returns recent timeline events (status logs + SC updates)
-    since the 'since' timestamp passed by the frontend.
+    Returns recent timeline events since the 'since' timestamp.
+    ✅ Excludes logs created by Admin/managers — only shows
+       store, collection point, and service centre updates.
     """
     if not request.session.get('manager_name') and not request.user.is_authenticated:
         return JsonResponse({'notifications': []})
@@ -2491,13 +2492,23 @@ def admin_notifications_poll(request):
     except (ValueError, TypeError):
         since = timezone.now() - timedelta(minutes=2)
 
+    # ✅ Get all manager/admin names to exclude
+    admin_names = set(
+        Managers_db.objects
+        .filter(is_active=True)
+        .values_list('full_name', flat=True)
+    )
+    admin_names.add('Admin')   # default fallback name used in views
+    admin_names.add('admin')
+
     notifications = []
 
-    # ── Order Status Logs (store edits, cancellations) ────────────────────
+    # ── Order Status Logs — skip anything updated by Admin/managers ────────
     logs = (
         OrderStatusLog_db.objects
         .select_related('order', 'order__store', 'order__customer')
         .filter(created_at__gt=since)
+        .exclude(updated_by__in=admin_names)  # ✅ exclude admin updates
         .order_by('-created_at')[:20]
     )
 
@@ -2533,7 +2544,7 @@ def admin_notifications_poll(request):
             'order_id': log.order.order_id,
         })
 
-    # ── SC Status Updates ─────────────────────────────────────────────────
+    # ── SC Status Updates — these are always from service centre, keep all ─
     sc_updates = (
         SCStatusUpdate_db.objects
         .select_related('order', 'order__store', 'order__customer')
@@ -2555,9 +2566,7 @@ def admin_notifications_poll(request):
             'order_id': update.order.order_id,
         })
 
-    # Sort all by time descending
     notifications.sort(key=lambda x: x['time'], reverse=True)
-
     return JsonResponse({'notifications': notifications[:15]})
 
 import time
