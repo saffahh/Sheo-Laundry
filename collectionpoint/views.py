@@ -25,10 +25,8 @@ except ImportError:
 # CONSTANTS
 # ─────────────────────────────────────────────────────────────────────────────
 
-RAZORPAY_FEE_RATE = Decimal('0.02')   # 2%
-RAZORPAY_GST_RATE = Decimal('0.18')   # 18% on fee
-
-
+RAZORPAY_FEE_RATE = settings.RAZORPAY_FEE_RATE
+RAZORPAY_GST_RATE = settings.RAZORPAY_GST_RATE
 # ─────────────────────────────────────────────────────────────────────────────
 # HELPERS
 # ─────────────────────────────────────────────────────────────────────────────

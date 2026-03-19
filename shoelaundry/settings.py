@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import os
+from decimal import Decimal
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -140,3 +141,6 @@ RAZORPAY_KEY_SECRET = 'O3YsIZkA6vmd42YDAX10FQMQ'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# ── Razorpay Gateway Fee Configuration ──────────────────────────────────────
+RAZORPAY_FEE_RATE = Decimal('0.02')   # 2%  — change here to update everywhere
+RAZORPAY_GST_RATE = Decimal('0.18')   # 18% on fee

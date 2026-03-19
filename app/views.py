@@ -5,6 +5,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Sum
 from decimal import Decimal
 import json, hmac, hashlib
+from django.contrib.auth import authenticate, login, logout
 
 from app.models import *
 
@@ -24,9 +25,6 @@ except ImportError:
 
 
 
-
-def index(request):
-    return render(request, 'index.html')
     
 def admin_login(request):
     saved_message = None
@@ -356,32 +354,32 @@ def about_us(request):
     return render(request, 'about_us.html')
 
 
-def contact_us(request):
-    form_success = False
-    form_error   = None
-    form_data    = {}
+# def contact_us(request):
+#     form_success = False
+#     form_error   = None
+#     form_data    = {}
 
-    if request.method == 'POST':
-        name    = request.POST.get('name', '').strip()
-        phone   = request.POST.get('phone', '').strip()
-        email   = request.POST.get('email', '').strip()
-        subject = request.POST.get('subject', '').strip()
-        message = request.POST.get('message', '').strip()
+#     if request.method == 'POST':
+#         name    = request.POST.get('name', '').strip()
+#         phone   = request.POST.get('phone', '').strip()
+#         email   = request.POST.get('email', '').strip()
+#         subject = request.POST.get('subject', '').strip()
+#         message = request.POST.get('message', '').strip()
 
-        form_data = {'name': name, 'phone': phone, 'email': email, 'subject': subject, 'message': message}
+#         form_data = {'name': name, 'phone': phone, 'email': email, 'subject': subject, 'message': message}
 
-        if not all([name, phone, email, message]):
-            form_error = 'All fields are required.'
-        else:
-            # TODO: send email / save to model
-            form_success = True
-            form_data    = {}
+#         if not all([name, phone, email, message]):
+#             form_error = 'All fields are required.'
+#         else:
+#             # TODO: send email / save to model
+#             form_success = True
+#             form_data    = {}
 
-    return render(request, 'contact_us.html', {
-        'form_success': form_success,
-        'form_error':   form_error,
-        'form_data':    form_data,
-    })
+#     return render(request, 'contact_us.html', {
+#         'form_success': form_success,
+#         'form_error':   form_error,
+#         'form_data':    form_data,
+#     })
 
 
 def support(request):

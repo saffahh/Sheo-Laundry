@@ -21,9 +21,8 @@ razorpay_client = razorpay.Client(
     auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET)
 )
 
-RZ_FEE_RATE = Decimal('0.02')
-RZ_GST_RATE = Decimal('0.18')
-
+RZ_FEE_RATE = settings.RAZORPAY_FEE_RATE
+RZ_GST_RATE = settings.RAZORPAY_GST_RATE
 
 def calculate_gateway_fee(base_amount):
     from decimal import ROUND_HALF_UP

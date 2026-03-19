@@ -2797,3 +2797,5 @@ def admin_search(request):
         'query':   q,
         'total':   len(results),
     })
+
+    
