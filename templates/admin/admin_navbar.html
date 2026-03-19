@@ -2230,16 +2230,7 @@ function confirmSignOutNav() {
     color: var(--phoenix-body-color, #1e293b) !important;
     text-decoration: none;
 }
-.ps-icon {
-    width: 32px; height: 32px; border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 12px; flex-shrink: 0;
-}
-.ps-icon.t-order    { background:#ede9fe; color:#7c3aed; }
-.ps-icon.t-customer { background:#dbeafe; color:#2563eb; }
-.ps-icon.t-store    { background:#fef3c7; color:#d97706; }
-.ps-icon.t-cp       { background:#f3e8ff; color:#9333ea; }
-.ps-icon.t-sc       { background:#ccfbf1; color:#0d9488; }
+
 .ps-body { flex:1; min-width:0; }
 .ps-title {
     font-size:13px; font-weight:600;
@@ -2358,12 +2349,9 @@ function confirmSignOutNav() {
 
             groups[type].forEach(item => {
                 html += `
-                  <a href="${esc(item.url)}"
-                     class="dropdown-item ps-item"
-                     data-url="${esc(item.url)}">
-                    <div class="ps-icon t-${esc(item.type)} me-2">
-                      <i class="fas ${esc(TYPE_ICONS[item.type] || 'fa-circle')}"></i>
-                    </div>
+                    <a href="${esc(item.url)}"
+                      class="dropdown-item ps-item"
+                      data-url="${esc(item.url)}">
                     <div class="flex-1 ps-body overflow-hidden">
                       <h6 class="ps-title title mb-0">
                         ${hl(item.title, q)}
@@ -2773,8 +2761,8 @@ function confirmSignOutNav() {
                   
                   </div>
                   <div class="my-2 text-center fw-bold fs-10 text-body-quaternary"><a class="text-body-quaternary me-1"
-                      href="#!">Privacy policy</a>•<a class="text-body-quaternary mx-1" href="#!">Terms</a>•<a
-                      class="text-body-quaternary ms-1" href="#!">Cookies</a></div>
+                      href="#!"></a><a class="text-body-quaternary mx-1" href="#!"></a><a
+                      class="text-body-quaternary ms-1" href="#!"></a></div>
                 </div>
               </div>
             </div>
