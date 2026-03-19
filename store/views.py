@@ -1504,7 +1504,6 @@ def store_edit_order(request, order_id):
 
     services   = Service_db.objects.filter(status=True).select_related('category')
     categories = Category_db.objects.filter(status='active').order_by('category_name')
-
     current_service_ids = list(order.items.values_list('service_id', flat=True))
     if not current_service_ids and order.service_id:
         current_service_ids = [order.service_id]
@@ -1520,13 +1519,10 @@ def store_edit_order(request, order_id):
         product_model     = request.POST.get('product_model', '').strip() or None
         product_color     = request.POST.get('product_color', '').strip() or None
         product_condition = request.POST.get('product_condition', '').strip() or None
-
         service_ids          = request.POST.getlist('service_id')
         special_instructions = request.POST.get('special_instructions', '').strip() or None
-
         pickup_date   = request.POST.get('pickup_date') or None
         delivery_date = request.POST.get('delivery_date') or None
-
         delivery_type    = request.POST.get('delivery_type', 'store')
         delivery_city    = request.POST.get('delivery_city', '').strip() or None
         delivery_pincode = request.POST.get('delivery_pincode', '').strip() or None
