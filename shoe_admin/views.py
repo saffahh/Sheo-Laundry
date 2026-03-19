@@ -1,13 +1,10 @@
-import random
-import string
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from app.models import *
 from .utils import generate_manager_id, generate_centre_code, generate_username, generate_password
-import uuid
 import io
 import zipfile
-from django.http import HttpResponse
+from django.http import HttpResponse,StreamingHttpResponse,JsonResponse
 from django.conf import settings
 from django.db.models import Sum, Count, Q
 from decimal import Decimal
@@ -15,16 +12,13 @@ from django.core.paginator import Paginator
 from django.utils import timezone
 from datetime import timedelta
 from django.views.decorators.http import require_POST
-from django.http import JsonResponse
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages as django_messages
-
+import time
+from datetime import timedelta
 
 def home(request):
-    from django.db.models import Sum, Count
-    from django.utils import timezone
-    from datetime import timedelta
     import json
 
     today    = timezone.now().date()
@@ -2470,9 +2464,6 @@ def admin_update_order_status(request, pk):
 
 # In shoe_admin/views.py
 
-from django.http import JsonResponse
-from django.utils import timezone
-from datetime import timedelta
 
 def admin_notifications_poll(request):
     """
@@ -2569,9 +2560,6 @@ def admin_notifications_poll(request):
     notifications.sort(key=lambda x: x['time'], reverse=True)
     return JsonResponse({'notifications': notifications[:15]})
 
-import time
-from django.http import StreamingHttpResponse
-from django.utils import timezone
 
 def admin_notifications_stream(request):
     """SSE endpoint — pushes notifications instantly when they arrive."""

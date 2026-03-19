@@ -1,38 +1,33 @@
-from django.shortcuts import render
-from django.shortcuts import render,redirect
-from django.contrib.auth import authenticate,login
-from django.contrib.auth.models import User
+from django.shortcuts import render, redirect
 from django.contrib import messages
-from django.contrib.auth import authenticate, login
-from django.contrib.auth import logout
+from django.http import JsonResponse, Http404
+from django.views.decorators.csrf import csrf_exempt
+from django.db.models import Sum
+from decimal import Decimal
+import json, hmac, hashlib
+
 from app.models import *
+
+try:
+    import razorpay
+    from django.conf import settings
+    RAZORPAY_AVAILABLE = True
+except ImportError:
+    RAZORPAY_AVAILABLE = False
+
+
+
+
+
+
+
+
+
 
 
 def index(request):
     return render(request, 'index.html')
     
-
-# def admin_login(request):
-#     if request.method == 'POST':
-#         u = request.POST.get('username')
-#         p = request.POST.get('password')
-#         user = authenticate(request, username=u, password=p)
-        
-#         if user is not None:
-#             login(request, user)
-#             return redirect('admin_home')  # Redirect to your home page
-#         else:
-#             messages.error(request, "Invalid username or password.")
-            
-#     return render(request, 'admin/admin_login.html') 
-
-# def admin_logout(request):
-#     del request.session['Adm_id']
-#     return redirect('/')
-
-
-
-
 def admin_login(request):
     saved_message = None
 
@@ -55,11 +50,6 @@ def admin_login(request):
 def admin_logout(request):
     logout(request)
     return redirect('admin_login')
-
-from django.shortcuts import redirect
-from django.http import Http404
-
-from app.models import CollectionPoint_db, Scanner_db
 
 
 def qr_redirect(request):
@@ -99,27 +89,7 @@ def qr_redirect(request):
 
  
 
-# Create your views here.
-from django.shortcuts import render, redirect
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Sum
-from decimal import Decimal
-import json, hmac, hashlib
 
-from app.models import (
-    ServiceOrder_db,
-    ServiceOrderItem_db,
-    Customer_db,
-    PaymentTransaction_db,
-)
-
-try:
-    import razorpay
-    from django.conf import settings
-    RAZORPAY_AVAILABLE = True
-except ImportError:
-    RAZORPAY_AVAILABLE = False
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

@@ -1,11 +1,14 @@
-from django.shortcuts import render, redirect
-from django.db.models import Sum, Count, Q
+from django.shortcuts import render, redirect, get_object_or_404
+from django.db.models import Sum, Count, Q, Avg, DecimalField as DF
+from django.db.models.functions import Coalesce, TruncDay
 from django.utils import timezone
-from datetime import timedelta
-from django.core.paginator import Paginator
-import json
 from django.contrib import messages
+from django.core.paginator import Paginator
+from django.http import JsonResponse, HttpResponse
+from urllib.parse import urlparse, parse_qs
+from datetime import timedelta
 from decimal import Decimal
+import json, csv
 
 from app.models import *
 
@@ -167,7 +170,7 @@ def sc_home(request):
         'cancelled':  pct(cancelled_count),
     }
 
-    from django.db.models.functions import TruncDay
+    
     today = timezone.now().date()
     weekly_rows = (
         orders
@@ -420,8 +423,7 @@ def sc_store_detail(request, store_id):
         return redirect('sc_stores')
 
     if request.GET.get('export') == 'csv':
-        import csv
-        from django.http import HttpResponse
+       
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = f'attachment; filename="{store.store_code}_orders.csv"'
         writer = csv.writer(response)
@@ -512,8 +514,7 @@ def sc_cp_detail(request, cp_id):
     )
 
     if request.GET.get('export') == 'csv':
-        import csv
-        from django.http import HttpResponse
+       
         response = HttpResponse(content_type='text/csv')
         cp_name  = cp.collection_point_name or f'cp_{cp_id}'
         response['Content-Disposition'] = f'attachment; filename="{cp_name}_orders.csv"'
@@ -649,8 +650,7 @@ def sc_scan(request):
 
 @sc_login_required
 def sc_scan_lookup(request):
-    from urllib.parse import urlparse, parse_qs
-    from django.http import JsonResponse
+    
     raw = request.GET.get('barcode', '').strip()
     if not raw:
         return JsonResponse({'status': 'not_found'})
@@ -942,9 +942,7 @@ def sc_customer_report(request):
     date_from = request.GET.get('date_from', '').strip()
     date_to   = request.GET.get('date_to', '').strip()
 
-    from django.db.models import DecimalField as DF
-    from django.db.models.functions import Coalesce
-
+   
     customers = (
         Customer_db.objects
         .filter(Q(store__in=stores) | Q(orders__collection_point__in=cps))
@@ -1056,8 +1054,6 @@ def sc_profile(request):
 
 # ─── Reviews ──────────────────────────────────────────────────────────────────
 
-from django.db.models import Avg
-from django.shortcuts import get_object_or_404
 
 
 @sc_login_required
@@ -1173,7 +1169,7 @@ def sc_review_detail(request, review_id):
 
 @sc_login_required
 def sc_service_report(request):
-    from app.models import ServiceOrderItem_db
+    
 
     sc = get_sc(request)
     if not sc:
