@@ -90,5 +90,8 @@ urlpatterns = [
     path('enquiries/',            views.admin_enquiries,        name='admin_enquiries'),
     path('enquiries/update/',     views.enquiry_update_status,  name='enquiry_update_status'),
     path('enquiries/delete/',     views.enquiry_delete,         name='enquiry_delete'),
+    path('notifications/poll/', views.admin_notifications_poll, name='admin_notifications_poll'),
+    path('notifications/stream/', views.admin_notifications_stream, name='admin_notifications_stream'),
+    path('search/', views.admin_search, name='admin_search'),
 
 ] 

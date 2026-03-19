@@ -2457,3 +2457,338 @@ def admin_update_order_status(request, pk):
 
     
     return redirect('admin_order_detail', pk=pk)
+
+
+
+# In shoe_admin/views.py
+
+from django.http import JsonResponse
+from django.utils import timezone
+from datetime import timedelta
+
+def admin_notifications_poll(request):
+    """
+    Returns recent timeline events (status logs + SC updates)
+    since the 'since' timestamp passed by the frontend.
+    """
+    if not request.session.get('manager_name') and not request.user.is_authenticated:
+        return JsonResponse({'notifications': []})
+
+    since_str = request.GET.get('since', '')
+    try:
+        from django.utils.dateparse import parse_datetime
+        since = parse_datetime(since_str)
+        if since is None:
+            raise ValueError
+    except (ValueError, TypeError):
+        since = timezone.now() - timedelta(minutes=2)
+
+    notifications = []
+
+    # ── Order Status Logs (store edits, cancellations) ────────────────────
+    logs = (
+        OrderStatusLog_db.objects
+        .select_related('order', 'order__store', 'order__customer')
+        .filter(created_at__gt=since)
+        .order_by('-created_at')[:20]
+    )
+
+    for log in logs:
+        note_lower = (log.note or '').lower()
+
+        if log.order_status == 'Cancelled':
+            notif_type = 'cancel'
+            title      = f'Order Cancelled — #{log.order.order_id}'
+            body       = (
+                f'{log.updated_by} cancelled order for '
+                f'{log.order.customer.customer_name}'
+            )
+        elif 'updated' in note_lower or 'edit' in note_lower:
+            notif_type = 'edit'
+            title      = f'Order Edited — #{log.order.order_id}'
+            body       = log.note or f'Order updated by {log.updated_by}'
+        elif log.payment_status == 'Refunded':
+            notif_type = 'cancel'
+            title      = f'Refund Processed — #{log.order.order_id}'
+            body       = log.note or f'Refund processed by {log.updated_by}'
+        else:
+            notif_type = 'store'
+            title      = f'Order Updated — #{log.order.order_id}'
+            body       = log.note or f'Status: {log.order_status} · {log.updated_by}'
+
+        notifications.append({
+            'id':       f'log_{log.id}',
+            'type':     notif_type,
+            'title':    title,
+            'body':     body,
+            'time':     log.created_at.isoformat(),
+            'order_id': log.order.order_id,
+        })
+
+    # ── SC Status Updates ─────────────────────────────────────────────────
+    sc_updates = (
+        SCStatusUpdate_db.objects
+        .select_related('order', 'order__store', 'order__customer')
+        .filter(created_at__gt=since)
+        .order_by('-created_at')[:20]
+    )
+
+    for update in sc_updates:
+        notifications.append({
+            'id':       f'sc_{update.id}',
+            'type':     'sc',
+            'title':    f'Service Centre Update — #{update.order.order_id}',
+            'body':     (
+                f'{update.display_label} · '
+                f'{update.order.customer.customer_name} · '
+                f'{update.updated_by}'
+            ),
+            'time':     update.created_at.isoformat(),
+            'order_id': update.order.order_id,
+        })
+
+    # Sort all by time descending
+    notifications.sort(key=lambda x: x['time'], reverse=True)
+
+    return JsonResponse({'notifications': notifications[:15]})
+
+import time
+from django.http import StreamingHttpResponse
+from django.utils import timezone
+
+def admin_notifications_stream(request):
+    """SSE endpoint — pushes notifications instantly when they arrive."""
+    if not request.session.get('manager_name') and not request.user.is_authenticated:
+        return StreamingHttpResponse(status=403)
+
+    def event_stream():
+        last_log_id    = OrderStatusLog_db.objects.order_by('-id').values_list('id', flat=True).first() or 0
+        last_sc_id     = SCStatusUpdate_db.objects.order_by('-id').values_list('id', flat=True).first() or 0
+
+        # Send heartbeat immediately so connection is confirmed
+        yield "event: heartbeat\ndata: connected\n\n"
+
+        while True:
+            time.sleep(3)  # check every 3 seconds
+
+            new_notifications = []
+
+            # ── New Status Logs ───────────────────────────────────────────
+            new_logs = (
+                OrderStatusLog_db.objects
+                .select_related('order', 'order__customer', 'order__store')
+                .filter(id__gt=last_log_id)
+                .order_by('id')
+            )
+
+            for log in new_logs:
+                last_log_id = log.id
+                note_lower  = (log.note or '').lower()
+
+                if log.order_status == 'Cancelled':
+                    notif_type = 'cancel'
+                    title      = f'Order Cancelled — #{log.order.order_id}'
+                    body       = (
+                        f'{log.updated_by} cancelled order for '
+                        f'{log.order.customer.customer_name}'
+                    )
+                elif log.payment_status == 'Refunded':
+                    notif_type = 'refund'
+                    title      = f'Refund Processed — #{log.order.order_id}'
+                    body       = log.note or f'Refund by {log.updated_by}'
+                elif 'updated' in note_lower or 'services:' in note_lower:
+                    notif_type = 'edit'
+                    title      = f'Order Edited — #{log.order.order_id}'
+                    body       = log.note or f'Edited by {log.updated_by}'
+                else:
+                    notif_type = 'store'
+                    title      = f'Order Updated — #{log.order.order_id}'
+                    body       = log.note or f'Status: {log.order_status} · {log.updated_by}'
+
+                new_notifications.append({
+                    'id':       f'log_{log.id}',
+                    'type':     notif_type,
+                    'title':    title,
+                    'body':     body,
+                    'time':     log.created_at.isoformat(),
+                    'order_id': log.order.order_id,
+                })
+
+            # ── New SC Updates ────────────────────────────────────────────
+            new_sc = (
+                SCStatusUpdate_db.objects
+                .select_related('order', 'order__customer', 'order__store')
+                .filter(id__gt=last_sc_id)
+                .order_by('id')
+            )
+
+            for update in new_sc:
+                last_sc_id = update.id
+                new_notifications.append({
+                    'id':       f'sc_{update.id}',
+                    'type':     'sc',
+                    'title':    f'Service Centre — #{update.order.order_id}',
+                    'body':     (
+                        f'{update.display_label} · '
+                        f'{update.order.customer.customer_name} · '
+                        f'{update.updated_by}'
+                    ),
+                    'time':     update.created_at.isoformat(),
+                    'order_id': update.order.order_id,
+                })
+
+            # ── Send all new notifications ────────────────────────────────
+            for notif in new_notifications:
+                import json as _json
+                yield f"event: notification\ndata: {_json.dumps(notif)}\n\n"
+
+            # ── Heartbeat every 3s to keep connection alive ───────────────
+            yield "event: heartbeat\ndata: ping\n\n"
+
+    response = StreamingHttpResponse(
+        event_stream(),
+        content_type='text/event-stream'
+    )
+    response['Cache-Control']  = 'no-cache'
+    response['X-Accel-Buffering'] = 'no'
+    return response
+
+def admin_search(request):
+    """Live search endpoint for admin navbar."""
+    if not request.session.get('manager_name') and not request.user.is_authenticated:
+        return JsonResponse({'results': []})
+
+    q = request.GET.get('q', '').strip()
+    if len(q) < 2:
+        return JsonResponse({'results': []})
+
+    results = []
+
+    # ── Orders ────────────────────────────────────────────────────────────
+    orders = (
+        ServiceOrder_db.objects
+        .select_related('customer', 'store')
+        .filter(
+            Q(order_id__icontains=q) |
+            Q(customer__customer_name__icontains=q) |
+            Q(customer__phone__icontains=q) |
+            Q(product_type__icontains=q)
+        )
+        .order_by('-created_at')[:5]
+    )
+
+    for order in orders:
+        status_color = {
+            'Pending':    '#94a3b8',
+            'Processing': '#d97706',
+            'Shipped':    '#0ea5e9',
+            'Delivered':  '#16a34a',
+            'Cancelled':  '#dc2626',
+        }.get(order.order_status, '#94a3b8')
+
+        results.append({
+            'type':     'order',
+            'icon':     'fa-receipt',
+            'title':    f'#{order.order_id}',
+            'subtitle': f'{order.customer.customer_name} · {order.store.store_name}',
+            'meta':     order.order_status,
+            'meta_color': status_color,
+            'url':      f'/web/orders/{order.pk}/',
+        })
+
+    # ── Customers ─────────────────────────────────────────────────────────
+    customers = (
+        Customer_db.objects
+        .select_related('store')
+        .filter(
+            Q(customer_name__icontains=q) |
+            Q(phone__icontains=q)         |
+            Q(email__icontains=q)
+        )
+        .order_by('-created_at')[:4]
+    )
+
+    for customer in customers:
+        results.append({
+            'type':     'customer',
+            'icon':     'fa-user',
+            'title':    customer.customer_name,
+            'subtitle': f'{customer.phone} · {customer.store.store_name if customer.store else ""}',
+            'meta':     'Customer',
+            'meta_color': '#2563eb',
+            'url':      f'/web/customers/{customer.id}/',
+        })
+
+    # ── Stores ────────────────────────────────────────────────────────────
+    stores = (
+        Store_db.objects
+        .filter(
+            Q(store_name__icontains=q) |
+            Q(store_code__icontains=q) |
+            Q(owner_full_name__icontains=q) |
+            Q(owner_phone__icontains=q)     |
+            Q(location__icontains=q)
+        )
+        .order_by('store_name')[:3]
+    )
+
+    for store in stores:
+        results.append({
+            'type':     'store',
+            'icon':     'fa-store',
+            'title':    store.store_name,
+            'subtitle': f'{store.store_code} · {store.location}',
+            'meta':     store.status.capitalize(),
+            'meta_color': '#16a34a' if store.status == 'active' else '#dc2626',
+            'url':      f'/web/stores/{store.id}/',
+        })
+
+    # ── Collection Points ─────────────────────────────────────────────────
+    cps = (
+        CollectionPoint_db.objects
+        .filter(
+            Q(collection_point_name__icontains=q) |
+            Q(collection_point_code__icontains=q) |
+            Q(location__icontains=q)
+        )
+        .order_by('collection_point_name')[:3]
+    )
+
+    for cp in cps:
+        results.append({
+            'type':     'cp',
+            'icon':     'fa-box-open',
+            'title':    cp.collection_point_name,
+            'subtitle': f'{cp.collection_point_code} · {cp.location}',
+            'meta':     'Collection Point',
+            'meta_color': '#7c3aed',
+            'url':      f'/web/collection-points/{cp.id}/',
+        })
+
+    # ── Service Centres ───────────────────────────────────────────────────
+    scs = (
+        ServiceCentre_db.objects
+        .filter(
+            Q(service_centre_name__icontains=q) |
+            Q(service_centre_code__icontains=q) |
+            Q(location__icontains=q)
+        )
+        .order_by('service_centre_name')[:3]
+    )
+
+    for sc in scs:
+        results.append({
+            'type':     'sc',
+            'icon':     'fa-building',
+            'title':    sc.service_centre_name,
+            'subtitle': f'{sc.service_centre_code} · {sc.location}',
+            'meta':     'Service Centre',
+            'meta_color': '#0d9488',
+            'url':      f'/web/service-centres/{sc.id}/',
+        })
+
+    return JsonResponse({
+        'results': results,
+        'query':   q,
+        'total':   len(results),
+    })

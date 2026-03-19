@@ -1141,12 +1141,12 @@ function confirmSignOutNav() {
                   </ul>
                 </div>
               </div><!-- parent pages-->
-              <div class="nav-item-wrapper"><a class="nav-link label-1" href="pages/notifications.html" role="button"
+              {% comment %} <div class="nav-item-wrapper"><a class="nav-link label-1" href="pages/notifications.html" role="button"
                   data-bs-toggle="" aria-expanded="false">
                   <div class="d-flex align-items-center"><span class="nav-link-icon"><span
                         data-feather="bell"></span></span><span class="nav-link-text-wrapper"><span
                         class="nav-link-text">Notifications</span></span></div>
-                </a></div><!-- parent pages-->
+                </a></div><!-- parent pages--> {% endcomment %}
               <div class="nav-item-wrapper"><a class="nav-link label-1" href="pages/members.html" role="button"
                   data-bs-toggle="" aria-expanded="false">
                   <div class="d-flex align-items-center"><span class="nav-link-icon"><span
@@ -2132,162 +2132,344 @@ function confirmSignOutNav() {
 
 
     <nav class="navbar navbar-top fixed-top navbar-expand" id="navbarDefault" style="display:none;">
-      <div class="collapse navbar-collapse justify-content-between">
-        <div class="navbar-logo">
-          <button class="btn navbar-toggler navbar-toggler-humburger-icon hover-bg-transparent" type="button"
-            data-bs-toggle="collapse" data-bs-target="#navbarVerticalCollapse" aria-controls="navbarVerticalCollapse"
-            aria-expanded="false" aria-label="Toggle Navigation"><span class="navbar-toggle-icon"><span
-                class="toggle-line"></span></span></button>
-          <a class="navbar-brand me-1 me-sm-3" href="">
-            <div class="d-flex align-items-center">
-              <div class="d-flex align-items-center"><img src="{% static 'admin/images/logo.png' %}" alt="phoenix"
-                  width="70">
-                <!-- <h5 class="logo-text ms-2 d-none d-sm-block">Tayvor</h5> -->
-              </div>
-            </div>
-          </a>
-        </div>
-        <div class="search-box navbar-top-search-box d-none d-lg-block" data-list="{" valuenames":["title"]}"=""
-          style="width:25rem;">
-          <form class="position-relative" data-bs-toggle="search" data-bs-display="static"><input
-              class="form-control search-input fuzzy-search rounded-pill form-control-sm" type="search"
-              placeholder="Search..." aria-label="Search">
-            <span class="fas fa-search search-box-icon"></span>
-          </form>
-          <div class="btn-close position-absolute end-0 top-50 translate-middle cursor-pointer shadow-none"
-            data-bs-dismiss="search"><button class="btn btn-link p-0" aria-label="Close"></button></div>
-          <div class="dropdown-menu border start-0 py-0 overflow-hidden w-100">
-            <div class="scrollbar-overlay" style="max-height: 30rem;">
-              <div class="list pb-3">
-                <h6 class="dropdown-header text-body-highlight fs-10 py-2">24 <span
-                    class="text-body-quaternary">results</span></h6>
-                <hr class="my-0">
-                <h6 class="dropdown-header text-body-highlight fs-9 border-bottom border-translucent py-2 lh-sm">
-                  Recently Searched </h6>
-                <div class="py-2"><a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"><span class="fa-solid fa-clock-rotate-left"
-                          data-fa-transform="shrink-2"></span> Store Macbook</div>
-                    </div>
-                  </a>
-                  <a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"> <span class="fa-solid fa-clock-rotate-left"
-                          data-fa-transform="shrink-2"></span> MacBook Air - 13″</div>
-                    </div>
-                  </a>
-                </div>
-                <hr class="my-0">
-                <h6 class="dropdown-header text-body-highlight fs-9 border-bottom border-translucent py-2 lh-sm">
-                  Products</h6>
-                <div class="py-2"><a class="dropdown-item py-2 d-flex align-items-center"
-                    href="apps/e-commerce/landing/product-details.html">
-                    <div class="file-thumbnail me-2"><img class="h-100 w-100 object-fit-cover rounded-3"
-                        src="{% static 'admin/images/3.png' %}" alt=""></div>
-                    <div class="flex-1">
-                      <h6 class="mb-0 text-body-highlight title">MacBook Air - 13″</h6>
-                      <p class="fs-10 mb-0 d-flex text-body-tertiary"><span
-                          class="fw-medium text-body-tertiary text-opactity-85">8GB Memory - 1.6GHz - 128GB
-                          Storage</span></p>
-                    </div>
-                  </a>
-                  <a class="dropdown-item py-2 d-flex align-items-center"
-                    href="apps/e-commerce/landing/product-details.html">
-                    <div class="file-thumbnail me-2"><img class="img-fluid" src="{% static 'admin/images/3.png' %}"
-                        alt=""></div>
-                    <div class="flex-1">
-                      <h6 class="mb-0 text-body-highlight title">MacBook Pro - 13″</h6>
-                      <p class="fs-10 mb-0 d-flex text-body-tertiary"><span
-                          class="fw-medium text-body-tertiary text-opactity-85">30 Sep at 12:30 PM</span></p>
-                    </div>
-                  </a>
-                </div>
-                <hr class="my-0">
-                <h6 class="dropdown-header text-body-highlight fs-9 border-bottom border-translucent py-2 lh-sm">Quick
-                  Links</h6>
-                <div class="py-2"><a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"><span class="fa-solid fa-link text-body"
-                          data-fa-transform="shrink-2"></span> Support MacBook House</div>
-                    </div>
-                  </a>
-                  <a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"> <span class="fa-solid fa-link text-body"
-                          data-fa-transform="shrink-2"></span> Store MacBook″</div>
-                    </div>
-                  </a>
-                </div>
-                <hr class="my-0">
-                <h6 class="dropdown-header text-body-highlight fs-9 border-bottom border-translucent py-2 lh-sm">Files
-                </h6>
-                <div class="py-2"><a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"><span class="fa-solid fa-file-zipper text-body"
-                          data-fa-transform="shrink-2"></span> Library MacBook folder.rar</div>
-                    </div>
-                  </a>
-                  <a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"> <span class="fa-solid fa-file-lines text-body"
-                          data-fa-transform="shrink-2"></span> Feature MacBook extensions.txt</div>
-                    </div>
-                  </a>
-                  <a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"> <span class="fa-solid fa-image text-body"
-                          data-fa-transform="shrink-2"></span> MacBook Pro_13.jpg</div>
-                    </div>
-                  </a>
-                </div>
-                <hr class="my-0">
-                <h6 class="dropdown-header text-body-highlight fs-9 border-bottom border-translucent py-2 lh-sm">Members
-                </h6>
-                <div class="py-2"><a class="dropdown-item py-2 d-flex align-items-center" href="pages/members.html">
-                    <div class="avatar avatar-l status-online  me-2 text-body">
-                      <img class="rounded-circle " src="{% static 'admin/images/10.webp' %}" alt="">
-                    </div>
-                    <div class="flex-1">
-                      <h6 class="mb-0 text-body-highlight title">Carry Anna</h6>
-                      <p class="fs-10 mb-0 d-flex text-body-tertiary">anna@technext.it</p>
-                    </div>
-                  </a>
-                  <a class="dropdown-item py-2 d-flex align-items-center" href="pages/members.html">
-                    <div class="avatar avatar-l  me-2 text-body">
-                      <img class="rounded-circle " src="{% static 'admin/images/12.webp' %}" alt="">
-                    </div>
-                    <div class="flex-1">
-                      <h6 class="mb-0 text-body-highlight title">John Smith</h6>
-                      <p class="fs-10 mb-0 d-flex text-body-tertiary">smith@technext.it</p>
-                    </div>
-                  </a>
-                </div>
-                <hr class="my-0">
-                <h6 class="dropdown-header text-body-highlight fs-9 border-bottom border-translucent py-2 lh-sm">Related
-                  Searches</h6>
-                <div class="py-2"><a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"><span
-                          class="fa-brands fa-firefox-browser text-body" data-fa-transform="shrink-2"></span> Search in
-                        the Web MacBook</div>
-                    </div>
-                  </a>
-                  <a class="dropdown-item" href="apps/e-commerce/landing/product-details.html">
-                    <div class="d-flex align-items-center">
-                      <div class="fw-normal text-body-highlight title"> <span class="fa-brands fa-chrome text-body"
-                          data-fa-transform="shrink-2"></span> Store MacBook″</div>
-                    </div>
-                  </a>
-                </div>
-              </div>
-              <div class="text-center">
-                <p class="fallback fw-bold fs-7 d-none">No Result Found.</p>
-              </div>
-            </div>
+  <div class="collapse navbar-collapse justify-content-between">
+
+    <!-- LOGO — unchanged -->
+    <div class="navbar-logo">
+      <button class="btn navbar-toggler navbar-toggler-humburger-icon hover-bg-transparent" type="button"
+        data-bs-toggle="collapse" data-bs-target="#navbarVerticalCollapse"
+        aria-controls="navbarVerticalCollapse" aria-expanded="false" aria-label="Toggle Navigation">
+        <span class="navbar-toggle-icon"><span class="toggle-line"></span></span>
+      </button>
+      <a class="navbar-brand me-1 me-sm-3" href="">
+        <div class="d-flex align-items-center">
+          <div class="d-flex align-items-center">
+            <img src="{% static 'admin/images/logo.png' %}" alt="phoenix" width="70">
           </div>
         </div>
+      </a>
+    </div>
+
+    <!-- SEARCH BOX — Phoenix structure kept, content replaced with live search -->
+    <!-- SEARCH BOX — Phoenix structure kept, live search added -->
+<div class="search-box navbar-top-search-box d-none d-lg-block"
+     data-list='{"valueNames":["title"]}' style="width:25rem;">
+
+  <form class="position-relative" data-bs-toggle="search" data-bs-display="static">
+  <span class="fas fa-search"
+        style="position:absolute; left:14px; top:50%; transform:translateY(-50%);
+               color:#94a3b8; font-size:12px; pointer-events:none; z-index:1;"></span>
+  <input
+    id="phoenixSearchInput"
+    class="form-control search-input fuzzy-search rounded-pill form-control-sm"
+    type="search"
+    placeholder="Search orders, customers, stores…"
+    aria-label="Search"
+    autocomplete="off"
+    style="padding-left: 36px;"
+  >
+</form>
+
+  <div class="btn-close position-absolute end-0 top-50 translate-middle cursor-pointer shadow-none"
+       data-bs-dismiss="search">
+    <button class="btn btn-link p-0" aria-label="Close"></button>
+  </div>
+
+  <!-- DROPDOWN — Phoenix class kept exactly, content is live -->
+  <div class="dropdown-menu border start-0 py-0 overflow-hidden w-100">
+    <div class="scrollbar-overlay" style="max-height:30rem;">
+
+      <!-- Default hint -->
+      <div id="psDefault" class="text-center py-4 px-3">
+        <span class="fas fa-search fs-5 text-body-quaternary d-block mb-2 opacity-50"></span>
+        <p class="text-body-tertiary fs-9 mb-0">
+          Search orders, customers, stores&hellip;
+        </p>
+        <p class="text-body-quaternary fs-10 mb-0 mt-1">
+          Type at least 2 characters
+        </p>
+      </div>
+
+      <!-- Loading -->
+      <div id="psLoading" class="text-center py-4" style="display:none;">
+        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+        <p class="text-body-tertiary fs-9 mb-0">Searching&hellip;</p>
+      </div>
+
+      <!-- No results — uses Phoenix .fallback class -->
+      <div id="psEmpty" style="display:none;">
+        <div class="text-center py-4 px-3">
+          <p class="fallback fw-bold fs-7 text-body-tertiary mb-1">
+            No Result Found.
+          </p>
+          <p id="psEmptyText" class="text-body-quaternary fs-10 mb-0"></p>
+        </div>
+      </div>
+
+      <!-- Live results -->
+      <div id="psList" class="list pb-3" style="display:none;"></div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ── Styles ── -->
+<style>
+.ps-item {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px !important;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--phoenix-body-color, #1e293b);
+    transition: background 0.1s;
+    border-left: 3px solid transparent;
+}
+.ps-item:hover,
+.ps-item.ps-active {
+    background: var(--phoenix-tertiary-bg, #f8f9fa) !important;
+    border-left-color: #2563eb;
+    color: var(--phoenix-body-color, #1e293b) !important;
+    text-decoration: none;
+}
+.ps-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; flex-shrink: 0;
+}
+.ps-icon.t-order    { background:#ede9fe; color:#7c3aed; }
+.ps-icon.t-customer { background:#dbeafe; color:#2563eb; }
+.ps-icon.t-store    { background:#fef3c7; color:#d97706; }
+.ps-icon.t-cp       { background:#f3e8ff; color:#9333ea; }
+.ps-icon.t-sc       { background:#ccfbf1; color:#0d9488; }
+.ps-body { flex:1; min-width:0; }
+.ps-title {
+    font-size:13px; font-weight:600;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    color: var(--phoenix-emphasis-color, #1e293b);
+    margin-bottom:0 !important;
+}
+.ps-sub {
+    font-size:11px; color: var(--phoenix-tertiary-color, #94a3b8);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    margin-top:1px; margin-bottom:0 !important;
+}
+.ps-badge {
+    font-size:10px; font-weight:600;
+    padding:2px 8px; border-radius:20px; flex-shrink:0;
+}
+.ps-hl {
+    background:#fef9c3; border-radius:2px;
+    padding:0 1px; font-weight:700; color:#854d0e;
+}
+</style>
+
+
+<!-- ── Script ── -->
+<script>
+(function () {
+
+    const searchInput = document.getElementById('phoenixSearchInput');
+    if (!searchInput) return;
+
+    const psDefault   = document.getElementById('psDefault');
+    const psLoading   = document.getElementById('psLoading');
+    const psEmpty     = document.getElementById('psEmpty');
+    const psEmptyText = document.getElementById('psEmptyText');
+    const psList      = document.getElementById('psList');
+
+    let timer     = null;
+    let currentQ  = '';
+    let activeIdx = -1;
+
+    const TYPE_LABELS = {
+        order:    'Orders',
+        customer: 'Customers',
+        store:    'Stores',
+        cp:       'Collection Points',
+        sc:       'Service Centres',
+    };
+    const TYPE_ICONS = {
+        order:    'fa-receipt',
+        customer: 'fa-user',
+        store:    'fa-store',
+        cp:       'fa-box-open',
+        sc:       'fa-building',
+    };
+
+    function esc(s) {
+        const d = document.createElement('div');
+        d.textContent = s || '';
+        return d.innerHTML;
+    }
+
+    function hl(text, q) {
+        if (!q) return esc(text);
+        const re = new RegExp(
+            `(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'
+        );
+        return esc(text).replace(re, '<span class="ps-hl">$1</span>');
+    }
+
+    function showState(s) {
+        psDefault.style.display = s === 'default' ? '' : 'none';
+        psLoading.style.display = s === 'loading' ? '' : 'none';
+        psEmpty.style.display   = s === 'empty'   ? '' : 'none';
+        psList.style.display    = s === 'results' ? '' : 'none';
+    }
+
+    function render(results, q) {
+        if (!results.length) {
+            psEmptyText.textContent = `No matches for "${q}"`;
+            showState('empty');
+            return;
+        }
+
+        // Group by type
+        const groups = {};
+        const order  = [];
+        results.forEach(r => {
+            if (!groups[r.type]) { groups[r.type] = []; order.push(r.type); }
+            groups[r.type].push(r);
+        });
+
+        let html = `
+          <h6 class="dropdown-header text-body-highlight fs-10 py-2">
+            ${results.length}
+            <span class="text-body-quaternary">
+              result${results.length !== 1 ? 's' : ''}
+            </span>
+          </h6>
+          <hr class="my-0">
+        `;
+
+        let first = true;
+        order.forEach(type => {
+            if (!first) html += '<hr class="my-0">';
+            first = false;
+
+            html += `
+              <h6 class="dropdown-header text-body-highlight fs-9
+                          border-bottom border-translucent py-2 lh-sm">
+                <i class="fas ${esc(TYPE_ICONS[type])} me-1 opacity-75"
+                   style="font-size:10px;"></i>
+                ${esc(TYPE_LABELS[type] || type)}
+              </h6>
+              <div class="py-1">
+            `;
+
+            groups[type].forEach(item => {
+                html += `
+                  <a href="${esc(item.url)}"
+                     class="dropdown-item ps-item"
+                     data-url="${esc(item.url)}">
+                    <div class="ps-icon t-${esc(item.type)} me-2">
+                      <i class="fas ${esc(TYPE_ICONS[item.type] || 'fa-circle')}"></i>
+                    </div>
+                    <div class="flex-1 ps-body overflow-hidden">
+                      <h6 class="ps-title title mb-0">
+                        ${hl(item.title, q)}
+                      </h6>
+                      <p class="ps-sub fs-10 mb-0">
+                        ${hl(item.subtitle, q)}
+                      </p>
+                    </div>
+                    <span class="ps-badge ms-2"
+                          style="color:${esc(item.meta_color)};
+                                 background:${esc(item.meta_color)}1a;">
+                      ${esc(item.meta)}
+                    </span>
+                  </a>
+                `;
+            });
+
+            html += '</div>';
+        });
+
+        psList.innerHTML = html;
+        showState('results');
+        activeIdx = -1;
+    }
+
+    // Keyboard navigation
+    searchInput.addEventListener('keydown', e => {
+        const items = psList.querySelectorAll('.ps-item');
+        if (!items.length) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            const next = Math.min(activeIdx + 1, items.length - 1);
+            items.forEach((el, i) => el.classList.toggle('ps-active', i === next));
+            items[next]?.scrollIntoView({ block: 'nearest' });
+            activeIdx = next;
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            const prev = Math.max(activeIdx - 1, 0);
+            items.forEach((el, i) => el.classList.toggle('ps-active', i === prev));
+            items[prev]?.scrollIntoView({ block: 'nearest' });
+            activeIdx = prev;
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (activeIdx >= 0 && items[activeIdx]) {
+                window.location.href = items[activeIdx].dataset.url;
+            }
+        }
+    });
+
+    // Fetch with debounce
+    async function doSearch(q) {
+        if (q.length < 2) { showState('default'); return; }
+        showState('loading');
+        try {
+            const res = await fetch(
+                `/web/search/?q=${encodeURIComponent(q)}`,
+                { headers: { 'X-Requested-With': 'XMLHttpRequest' } }
+            );
+            if (!res.ok) throw new Error();
+            const data = await res.json();
+            if (q === currentQ) render(data.results || [], q);
+        } catch {
+            showState('default');
+        }
+    }
+
+    // Input handler
+    searchInput.addEventListener('input', () => {
+        currentQ = searchInput.value.trim();
+        clearTimeout(timer);
+        if (currentQ.length < 2) { showState('default'); return; }
+        timer = setTimeout(() => doSearch(currentQ), 220);
+    });
+
+    // Clear on X
+    searchInput.addEventListener('search', () => {
+        if (!searchInput.value) showState('default');
+    });
+
+    // Re-show results on re-focus
+    searchInput.addEventListener('focus', () => {
+        if (currentQ.length >= 2 && psList.innerHTML.trim()) {
+            showState('results');
+        }
+    });
+
+    // Ctrl+K
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+        }
+    });
+
+    showState('default');
+
+})();
+</script>
         <ul class="navbar-nav navbar-nav-icons flex-row">
-          <li class="nav-item">
+          {% comment %} <li class="nav-item">
             <div class="theme-control-toggle feather-icon-wait px-2"><input
                 class="form-check-input ms-0 theme-control-toggle-input" type="checkbox"
                 data-theme-control="phoenixTheme" value="dark" id="themeControlToggle"><label
@@ -2297,25 +2479,25 @@ function confirmSignOutNav() {
                 class="mb-0 theme-control-toggle-label theme-control-toggle-dark" for="themeControlToggle"
                 data-bs-toggle="tooltip" data-bs-placement="left" data-bs-title="Switch theme"
                 style="height:32px;width:32px;"><span class="icon" data-feather="sun"></span></label></div>
-          </li>
+          </li> {% endcomment %}
           <li class="nav-item d-lg-none"><a class="nav-link" href="#" data-bs-toggle="modal"
               data-bs-target="#searchBoxModal"><span class="d-block" style="height:20px;width:20px;"><span
                   data-feather="search" style="height:19px;width:19px;margin-bottom: 2px;"></span></span></a></li>
           <li class="nav-item dropdown">
-            <a class="nav-link" href="#" style="min-width: 2.25rem" role="button" data-bs-toggle="dropdown"
+            {% comment %} <a class="nav-link" href="#" style="min-width: 2.25rem" role="button" data-bs-toggle="dropdown"
               aria-haspopup="true" aria-expanded="false" data-bs-auto-close="outside"><span class="d-block"
                 style="height:20px;width:20px;"><span data-feather="bell"
-                  style="height:20px;width:20px;"></span></span></a>
+                  style="height:20px;width:20px;"></span></span></a> {% endcomment %}
             <div
               class="dropdown-menu dropdown-menu-end notification-dropdown-menu py-0 shadow border navbar-dropdown-caret"
               id="navbarDropdownNotfication" aria-labelledby="navbarDropdownNotfication">
               <div class="card position-relative border-0">
-                <div class="card-header p-2">
+                {% comment %} <div class="card-header p-2">
                   <div class="d-flex justify-content-between">
                     <h5 class="text-body-emphasis mb-0">Notifications</h5><button
                       class="btn btn-link p-0 fs-9 fw-normal" type="button">Mark all as read</button>
                   </div>
-                </div>
+                </div> {% endcomment %}
                 <div class="card-body p-0">
                   <div class="scrollbar-overlay" style="height: 27rem;">
                     <div class="px-2 px-sm-3 py-3 notification-card position-relative read border-bottom">
@@ -2615,7 +2797,7 @@ function confirmSignOutNav() {
               class="text-body-highlight d-none d-sm-inline">slim</span></a>
         </div>
         <ul class="navbar-nav navbar-nav-icons flex-row">
-          <li class="nav-item">
+          {% comment %} <li class="nav-item">
             <div class="theme-control-toggle fa-ion-wait pe-2 theme-control-toggle-slim"><input
                 class="form-check-input ms-0 theme-control-toggle-input" id="themeControlToggle" type="checkbox"
                 data-theme-control="phoenixTheme" value="dark"><label
@@ -2627,7 +2809,7 @@ function confirmSignOutNav() {
                 data-bs-toggle="tooltip" data-bs-placement="left" title="Switch theme"><span
                   class="d-none d-sm-flex flex-center" style="height:16px;width:16px;"><span class="me-1 icon"
                     data-feather="sun"></span></span><span class="fs-9 fw-bold">Light</span></label></div>
-          </li>
+          </li> {% endcomment %}
           <li class="nav-item"> <a class="nav-link" href="#" data-bs-toggle="modal"
               data-bs-target="#searchBoxModal"><span class="d-inline-block" style="height:12px;width:12px;"><span
                   data-feather="search" style="height:12px;width:12px;"></span></span></a></li>
@@ -2636,7 +2818,7 @@ function confirmSignOutNav() {
               data-bs-auto-close="outside" aria-haspopup="true" aria-expanded="false"><span class="d-inline-block"
                 style="height:12px;width:12px;"><span data-feather="bell"
                   style="height:12px;width:12px;"></span></span></a> {% endcomment %}
-            <div
+            {% comment %} <div
               class="dropdown-menu dropdown-menu-end notification-dropdown-menu py-0 shadow border navbar-dropdown-caret"
               id="navbarDropdownNotfication" aria-labelledby="navbarDropdownNotfication">
               <div class="card position-relative border-0">
@@ -2714,7 +2896,7 @@ function confirmSignOutNav() {
                           <div class="dropdown-menu py-2"><a class="dropdown-item" href="#!">Mark as unread</a></div>
                         </div>
                       </div>
-                    </div>
+                    </div> {% endcomment %}
                     <div class="px-2 px-sm-3 py-3 notification-card position-relative unread border-bottom">
                       <div class="d-flex align-items-center justify-content-between position-relative">
                         <div class="d-flex">
@@ -3556,12 +3738,12 @@ function confirmSignOutNav() {
                   </li>
                 </ul>
               </li>
-              <li class="dropdown"><a class="dropdown-item dropdown-toggle" id="layouts" href="#"
+              {% comment %} <li class="dropdown"><a class="dropdown-item dropdown-toggle" id="layouts" href="#"
                   data-bs-toggle="dropdown" data-bs-auto-close="outside">
                   <div class="dropdown-item-wrapper"><span
                       class="uil fs-8 uil-angle-right lh-1 dropdown-indicator-icon"></span><span><span class="me-2 uil"
                         data-feather="layout"></span>Layouts</span></div>
-                </a>
+                </a> {% endcomment %}
                 <ul class="dropdown-menu">
                   <li><a class="dropdown-item" href="demo/vertical-sidenav.html">
                       <div class="dropdown-item-wrapper"><span class="me-2 uil"></span>Vertical sidenav</div>
@@ -3786,7 +3968,7 @@ function confirmSignOutNav() {
         </ul>
       </div>
       <ul class="navbar-nav navbar-nav-icons flex-row">
-        <li class="nav-item">
+        {% comment %} <li class="nav-item">
           <div class="theme-control-toggle feather-icon-wait px-2"><input
               class="form-check-input ms-0 theme-control-toggle-input" type="checkbox" data-theme-control="phoenixTheme"
               value="dark" id="themeControlToggle"><label
@@ -3796,10 +3978,10 @@ function confirmSignOutNav() {
               class="mb-0 theme-control-toggle-label theme-control-toggle-dark" for="themeControlToggle"
               data-bs-toggle="tooltip" data-bs-placement="left" data-bs-title="Switch theme"
               style="height:32px;width:32px;"><span class="icon" data-feather="sun"></span></label></div>
-        </li>
-        <li class="nav-item"><a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#searchBoxModal"><span
+        </li> {% endcomment %}
+        {% comment %} <li class="nav-item"><a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#searchBoxModal"><span
               class="d-block" style="height:20px;width:20px;"><span data-feather="search"
-                style="height:19px;width:19px;margin-bottom: 2px;"></span></span></a></li>
+                style="height:19px;width:19px;margin-bottom: 2px;"></span></span></a></li> {% endcomment %}
         <li class="nav-item dropdown">
           {% comment %} <a class="nav-link" href="#" style="min-width: 2.25rem" role="button" data-bs-toggle="dropdown"
             aria-haspopup="true" aria-expanded="false" data-bs-auto-close="outside"><span class="d-block"
@@ -4951,7 +5133,7 @@ function confirmSignOutNav() {
         </ul>
       </div>
       <ul class="navbar-nav navbar-nav-icons flex-row">
-        <li class="nav-item">
+        {% comment %} <li class="nav-item">
           <div class="theme-control-toggle fa-ion-wait pe-2 theme-control-toggle-slim"><input
               class="form-check-input ms-0 theme-control-toggle-input" id="themeControlToggle" type="checkbox"
               data-theme-control="phoenixTheme" value="dark"><label
@@ -4963,7 +5145,7 @@ function confirmSignOutNav() {
               data-bs-toggle="tooltip" data-bs-placement="left" title="Switch theme"><span
                 class="d-none d-sm-flex flex-center" style="height:16px;width:16px;"><span class="me-1 icon"
                   data-feather="sun"></span></span><span class="fs-9 fw-bold">Light</span></label></div>
-        </li>
+        </li> {% endcomment %}
         <li class="nav-item"> <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#searchBoxModal"><span
               class="d-inline-block" style="height:12px;width:12px;"><span data-feather="search"
                 style="height:12px;width:12px;"></span></span></a></li>
@@ -9069,7 +9251,7 @@ function confirmSignOutNav() {
         </div>
       </footer>
     </div>
-    <div class="modal fade" id="searchBoxModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="true"
+    {% comment %} <div class="modal fade" id="searchBoxModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="true"
       data-phoenix-modal="data-phoenix-modal" style="--phoenix-backdrop-opacity: 1;">
       <div class="modal-dialog">
         <div class="modal-content mt-15 rounded-pill">
@@ -9217,7 +9399,7 @@ function confirmSignOutNav() {
           </div>
         </div>
       </div>
-    </div>
+    </div> {% endcomment %}
 
   </main><!-- ===============================================-->
   <!--    End of Main Content-->
@@ -9402,7 +9584,263 @@ function confirmSignOutNav() {
   <script src="{% static 'admin/js/echarts.min.js' %}"></script>
   <script src="{% static 'admin/js/ecommerce-dashboard.js' %}"></script>
 
+<!-- ── INSTANT NOTIFICATIONS via SSE ── -->
+<audio id="notificationSound" src="{% static 'admin/sounds/notification.mp3' %}" preload="auto"></audio>
 
+<style>
+.notif-toast-container {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 400px;
+    pointer-events: none;
+}
+.notif-toast {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+    padding: 16px 18px 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    border-left: 4px solid #3b82f6;
+    position: relative;
+    overflow: hidden;
+    pointer-events: all;
+    cursor: default;
+    animation: toastIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    min-width: 340px;
+}
+.notif-toast.type-cancel { border-left-color: #dc2626; }
+.notif-toast.type-refund { border-left-color: #dc2626; }
+.notif-toast.type-edit   { border-left-color: #ea580c; }
+.notif-toast.type-store  { border-left-color: #d97706; }
+.notif-toast.type-sc     { border-left-color: #0d9488; }
+
+.notif-icon {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 15px;
+}
+.type-cancel .notif-icon,
+.type-refund .notif-icon { background: #fee2e2; color: #dc2626; }
+.type-edit   .notif-icon { background: #fff7ed; color: #ea580c; }
+.type-store  .notif-icon { background: #fef3c7; color: #d97706; }
+.type-sc     .notif-icon { background: #ccfbf1; color: #0d9488; }
+
+.notif-body-wrap { flex: 1; min-width: 0; }
+.notif-title {
+    font-size: 13px; font-weight: 700; color: #1e293b;
+    margin-bottom: 3px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+}
+.notif-body-text {
+    font-size: 12px; color: #64748b; line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+}
+.notif-meta {
+    font-size: 11px; color: #94a3b8; margin-top: 6px;
+    display: flex; align-items: center; gap: 6px;
+}
+.notif-view-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 600; padding: 3px 10px;
+    border-radius: 20px; text-decoration: none;
+    transition: all 0.2s;
+}
+.type-cancel .notif-view-btn,
+.type-refund .notif-view-btn { background:#fee2e2; color:#dc2626; }
+.type-edit   .notif-view-btn { background:#fff7ed; color:#ea580c; }
+.type-store  .notif-view-btn { background:#fef3c7; color:#d97706; }
+.type-sc     .notif-view-btn { background:#ccfbf1; color:#0d9488; }
+.notif-view-btn:hover { opacity: 0.8; }
+
+.notif-close {
+    background: none; border: none; font-size: 17px;
+    color: #cbd5e1; cursor: pointer; padding: 0;
+    line-height: 1; flex-shrink: 0; margin-top: -1px;
+    transition: color 0.15s;
+}
+.notif-close:hover { color: #64748b; }
+
+/* Progress bar */
+.notif-progress-bar {
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 3px; width: 100%;
+    border-radius: 0 0 16px 16px;
+    opacity: 0.5;
+}
+.type-cancel .notif-progress-bar,
+.type-refund .notif-progress-bar { background: #dc2626; }
+.type-edit   .notif-progress-bar { background: #ea580c; }
+.type-store  .notif-progress-bar { background: #d97706; }
+.type-sc     .notif-progress-bar { background: #0d9488; }
+.notif-progress-bar.animate {
+    animation: progressShrink var(--duration, 6000ms) linear forwards;
+}
+
+@keyframes toastIn {
+    0%   { opacity: 0; transform: translateX(120px) scale(0.92); }
+    100% { opacity: 1; transform: translateX(0)     scale(1); }
+}
+@keyframes toastOut {
+    0%   { opacity: 1; transform: translateX(0)     scale(1);    max-height: 120px; margin-bottom: 12px; }
+    100% { opacity: 0; transform: translateX(120px) scale(0.92); max-height: 0;     margin-bottom: 0; }
+}
+@keyframes progressShrink {
+    from { width: 100%; }
+    to   { width: 0%; }
+}
+</style>
+
+<div class="notif-toast-container" id="notifContainer"></div>
+
+<script>
+(function () {
+    const TOAST_MS  = 7000;
+    const container = document.getElementById('notifContainer');
+    const sound     = document.getElementById('notificationSound');
+
+    // ── Icon map ──────────────────────────────────────────────────────────
+    const icons = {
+        cancel:  'fa-times-circle',
+        refund:  'fa-rotate-left',
+        edit:    'fa-pen',
+        store:   'fa-store',
+        sc:      'fa-screwdriver-wrench',
+        default: 'fa-circle-info',
+    };
+
+    // ── Escape HTML ───────────────────────────────────────────────────────
+    function esc(s) {
+        const d = document.createElement('div');
+        d.textContent = s || '';
+        return d.innerHTML;
+    }
+
+    // ── Format time ───────────────────────────────────────────────────────
+    function fmtTime(iso) {
+        return new Date(iso).toLocaleTimeString('en-IN', {
+            hour: '2-digit', minute: '2-digit'
+        });
+    }
+
+    // ── Play sound ────────────────────────────────────────────────────────
+    function playSound() {
+        if (!sound) return;
+        sound.currentTime = 0;
+        sound.play().catch(() => {});
+    }
+
+    // ── Show toast ────────────────────────────────────────────────────────
+    function showToast(notif) {
+        const type    = notif.type || 'default';
+        const iconCls = icons[type] || icons.default;
+
+        const toast = document.createElement('div');
+        toast.className = `notif-toast type-${type}`;
+
+        toast.innerHTML = `
+            <div class="notif-icon">
+                <i class="fas ${iconCls}"></i>
+            </div>
+            <div class="notif-body-wrap">
+                <div class="notif-title">${esc(notif.title)}</div>
+                <div class="notif-body-text">${esc(notif.body)}</div>
+                <div class="notif-meta">
+                    <i class="fas fa-clock" style="font-size:10px;opacity:0.5;"></i>
+                    <span>${fmtTime(notif.time)}</span>
+                    ${notif.order_id
+                        ? `<a href="/web/orders/${esc(String(notif.order_id))}/"
+                              class="notif-view-btn"
+                              onclick="event.stopPropagation()">
+                              <i class="fas fa-arrow-right" style="font-size:9px;"></i>
+                              View Order
+                           </a>`
+                        : ''}
+                </div>
+            </div>
+            <button class="notif-close" title="Dismiss">&times;</button>
+            <div class="notif-progress-bar" style="--duration:${TOAST_MS}ms;"></div>
+        `;
+
+        // Click toast body → navigate
+        if (notif.order_id) {
+            toast.style.cursor = 'pointer';
+            toast.addEventListener('click', (e) => {
+                if (e.target.closest('.notif-close')) return;
+                window.location.href = `/web/orders/${notif.order_id}/`;
+            });
+        }
+
+        // Close button
+        toast.querySelector('.notif-close').addEventListener('click', (e) => {
+            e.stopPropagation();
+            dismiss(toast);
+        });
+
+        container.appendChild(toast);
+
+        // Start progress bar
+        requestAnimationFrame(() => {
+            const bar = toast.querySelector('.notif-progress-bar');
+            if (bar) bar.classList.add('animate');
+        });
+
+        // Auto-dismiss
+        const timer = setTimeout(() => dismiss(toast), TOAST_MS);
+        toast._timer = timer;
+
+        // Pause timer on hover
+        toast.addEventListener('mouseenter', () => clearTimeout(toast._timer));
+        toast.addEventListener('mouseleave', () => {
+            toast._timer = setTimeout(() => dismiss(toast), 1500);
+        });
+    }
+
+    function dismiss(toast) {
+        if (!toast.parentNode) return;
+        clearTimeout(toast._timer);
+        toast.style.animation = 'toastOut 0.4s ease forwards';
+        setTimeout(() => toast.remove(), 380);
+    }
+
+    // ── SSE Connection ────────────────────────────────────────────────────
+    function connect() {
+        const es = new EventSource('/web/notifications/stream/');
+
+        es.addEventListener('notification', (e) => {
+            try {
+                const notif = JSON.parse(e.data);
+                playSound();
+                showToast(notif);
+            } catch (err) {
+                console.warn('Notif parse error:', err);
+            }
+        });
+
+        es.addEventListener('heartbeat', () => {
+            // Connection alive — do nothing
+        });
+
+        es.onerror = () => {
+            es.close();
+            // Reconnect after 5 seconds
+            setTimeout(connect, 5000);
+        };
+    }
+
+    // ── Start ─────────────────────────────────────────────────────────────
+    connect();
+
+})();
+</script>
 </body>
 
 </html>
